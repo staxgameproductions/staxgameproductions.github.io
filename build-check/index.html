@@ -1765,6 +1765,7 @@ header #placeQ{width:150px;height:32px;border-radius:999px;padding:0 12px;font-s
 #guide .gwhy{font-size:12px;color:#cfc6a8;margin-top:3px;white-space:normal}#guide .gwhy b{color:#ffd36a}
 .varules p{margin:4px 0;font-size:14px}
 #tcard.go.short{animation-duration:.5s}
+#tcard.go{pointer-events:auto;cursor:pointer}   /* a tap on the card puts it away (Dec 26) */
 #roundCard{position:fixed;left:50%;top:84px;z-index:9210;pointer-events:none;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 30px;border-radius:10px;background:#efebe1;color:#1d1a14;border:1px solid #d8d0bd;box-shadow:0 12px 34px rgba(0,0,0,.35);opacity:0}
 #roundCard[hidden]{display:none}#roundCard b{font-family:'Big Shoulders Stencil Display',Impact,sans-serif;font-size:34px;letter-spacing:.05em;text-transform:uppercase}#roundCard span{font-size:14px;color:#4a4436}
 #roundCard.go{animation:ymIn 2.4s ease-out forwards}#roundCard.still{animation:none;opacity:1}
@@ -5827,7 +5828,11 @@ const PLAY_NATIONS=NATIONS.filter(n=>n.flag).map(n=>n.id);
 // plays by itself (cards, dice, flights, pop-ups, stack glides, the computer's turns, replay) takes PACE times as long as on Dec 26 morning. 1 = that speed.
 // His own controls (drag, zoom, hover, buttons, windows) are not paced. The win card's flame and fireworks are not paced.
 const PACE=1;   // Jon Dec 26, 9:05 AM: back to the original speed (his browser had been left on Instant); keep this value to tune later
-const CARD_PACE=1;   // the phase and battle cards alone, if they ever need to stay up longer
+// Jon Dec 26: "the dice need to be tied to that setting" / "And the slides". The game speed (bottom bar or Settings) now also sets how long the dice
+// tumble and the phase and battle cards stay up: Normal is the base, the others scale by the same share as the computer's turns, Instant has no tumble
+// and only a short flash of the card. Results never change, only how long they show.
+function spdK(){try{const v=aiSpeed0();return v>0?v/1800:0}catch(e){return 1}}
+const CARD_PACE=2;   // Jon Dec 26: "retrigger the slowing the transition slides by 2x". Phase and battle stage cards only: 0.95 s to 1.9 s (short cards 0.5 s to 1 s)
 const UNITS={Land:[['tank','Tanks','#2a7a38'],['art','Artillery','#6cc4ff'],['inf','Infantry','#f2c230']],
   Air:[['bmb','Bombers','#e0574b'],['ftr','Fighters','#2a7a38']],
   Naval:[['bb','Battleships','#e0574b'],['cv','Carriers','#2a7a38'],['cru','Cruisers','#6cc4ff'],['sub','Submarines','#f2c230']]};
@@ -6176,13 +6181,18 @@ function labText(t,x,y){t=String(t);if(!/[I1]/.test(t)){ctx.fillText(t,x,y);retu
 // coordinator Dec 26: a sea stack whose box reaches over a stack in a neighbouring territory moves a little inside its own sea zone
 function sbFoot(b){const U=(RC*b.mx-RS*b.my)*s,V=(RS*b.mx+RC*b.my)*s,x=U+b.dx,y=V+b.dy;const R=[[x,y,x+b.w,y+b.h]];if(sboxOn(b.S)&&b.strip){const M=sboxM(b.pile&&b.pile.grp?b.pile.grp:b.c,b.S);R.push([x+b.w/2-M.sw/2,y+b.h,x+b.w/2+M.sw/2,y+b.h+M.sh])}return R}
 function sbHit(A,B){for(const a of A)for(const b of B)if(Math.min(a[2],b[2])-Math.max(a[0],b[0])>0.5&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>0.5)return true;return false}
+function sbForeign(b,f){const r0=b.c.At;let n=0,t=0;for(const R of f){const w=R[2]-R[0],h=R[3]-R[1];for(const fu of [0.15,0.5,0.85])for(const fv of [0.15,0.5,0.85]){const U=R[0]+w*fu,V=R[1]+h*fv,x=(RC*U+RS*V)/s,y=(-RS*U+RC*V)/s;t++;
+    for(const q of REG){if(q.id===r0||q.kind==='sea'||q.kind==='oop'||!q.bb||x<q.bb[0]||x>q.bb[2]||y<q.bb[1]||y>q.bb[3])continue;if(ringsHas(q,x,y)){n++;break}}}}return t?n/t:0}
 function sboxNudge(){const L=tokenBoxes.filter(b=>!b.badge&&b.c);const F=new Map(L.map(b=>[b,sbFoot(b)]));
   const ctr=b=>[b.mx+(RC*(b.dx+b.w/2)+RS*(b.dy+b.h/2))/s,b.my+(-RS*(b.dx+b.w/2)+RC*(b.dy+b.h/2))/s];
   // also: any stack whose middle lands outside its own territory (the taller footprint can lift it over a border) moves back inside
-  for(const b of L){const r=REG[RIDX[b.c.At]];if(!r||!r.rings||!sboxOn(b.S))continue;const others=L.filter(o=>o.c.At!==b.c.At);const hit=f=>others.some(o=>sbHit(f,F.get(o)));const c0=ctr(b),outside=!ringsHas(r,c0[0],c0[1]);if(!outside&&(r.kind!=='sea'||!hit(F.get(b))))continue;
-    const mx0=b.mx,my0=b.my;let done=false;for(let k=1;k<=10&&!done;k++)for(const [du,dv] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const d=k*b.S*0.25/s,U=du*d,V=dv*d;b.mx=mx0+RC*U+RS*V;b.my=my0-RS*U+RC*V;
-      const [cx,cy]=ctr(b);if(!ringsHas(r,cx,cy))continue;const f=sbFoot(b);if(!hit(f)&&!L.some(o=>o!==b&&o.c.At===b.c.At&&sbHit(f,F.get(o)))){F.set(b,f);done=true;break}}
-    if(!done){b.mx=mx0;b.my=my0}}}
+  // browser check Dec 26: and at every zoom, a stack that stands partly on someone else's land (A5 fleet on Sweden, M1 on Spain, 53 on Northern Ireland) moves to where it doesn't
+  for(const b of L){const r=REG[RIDX[b.c.At]];if(!r||!r.rings)continue;const others=L.filter(o=>o.c.At!==b.c.At);const hit=f=>others.some(o=>sbHit(f,F.get(o)));const c0=ctr(b),outside=!ringsHas(r,c0[0],c0[1]);
+    const fr0=sbForeign(b,F.get(b));if(!outside&&fr0<0.12&&(r.kind!=='sea'||!sboxOn(b.S)||!hit(F.get(b))))continue;
+    const mx0=b.mx,my0=b.my;let done=false,best=null;for(let k=1;k<=12&&!done;k++)for(const [du,dv] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const d=k*b.S*0.25/s,U=du*d,V=dv*d;b.mx=mx0+RC*U+RS*V;b.my=my0-RS*U+RC*V;
+      const [cx,cy]=ctr(b);if(!ringsHas(r,cx,cy))continue;const f=sbFoot(b);if(hit(f)||L.some(o=>o!==b&&o.c.At===b.c.At&&sbHit(f,F.get(o))))continue;const fr=sbForeign(b,f);
+      if(fr<0.05){F.set(b,f);done=true;break}if(!best||fr<best.fr)best={fr,mx:b.mx,my:b.my,f}}
+    if(!done){if(best&&best.fr<fr0-0.1){b.mx=best.mx;b.my=best.my;F.set(b,best.f)}else{b.mx=mx0;b.my=my0}}}}
 function layoutPiles(id,r,list,Sd){const TORD={Land:0,Air:1,Naval:2};
     const S=Sd,step=S*0.3,gap=S*0.55;const nats=[...new Set(list.map(c=>c.Nation))];
     let piles=nats.map(n=>{const cs=list.filter(c=>c.Nation===n).sort((a,b)=>(TORD[b.Type]-TORD[a.Type])||(b.Cmd-a.Cmd));return {n,cs,w:Math.max(...cs.map(c=>c.Type==='Naval'?S*1.9:S))}});
@@ -6248,7 +6258,7 @@ function drawCapFlag(nat,x,y,rad){const n=NAT[nat]||NAT.Neutral,im=flagImg[n.fla
 // on the flat map the value card under a territory code is sized from the stack size and shows exactly where the stacks show their counts
 // on themselves (stack size BIG_MIN and up, standard zoom in), with no fade. Zoomed out past that it is hidden, as are cards whose
 // label had no clean spot in its own territory. VCARD_STACK=false brings back the old rule (fades in from map scale 0.26 to 0.38).
-const VCARD_STACK=false;   // held until Jon has seen the pictures (value-card-dec26)
+const VCARD_STACK=true;   // held until Jon has seen the pictures (value-card-dec26)
 function valueCardA(ia){if(!WRAP||!VCARD_STACK)return ia;if(SC.settings.mapInfo===false)return 0;return tokSize()>=BIG_MIN?1:0}
 function valueCardU(){return tokSize()*0.42*1.25/s}   // Jon Dec 26: "I would like the resource cards 25% larger"
 function drawResBar(items,cx,y,h){const w=h*0.9,n=items.length,x0=cx-n*w/2;
@@ -6629,7 +6639,7 @@ function setDisplayHTML(){const sk=k=>{const st=DEFAULT_SETTINGS.find(x=>x.key==
   return themeSelectHTML()+(OPTS_SCOPE==='game'?'':mapSelectHTML())
   +'<div class="lab" style="margin-top:10px">MAP</div>'+sk('showRail')+sk('mapInfo')+setChk('data-autotot',AUTOTOT,'Zoomed out: show nation badges instead of stacks')
   +'<label class="f">Summary below <b data-totzv>'+Math.round(TOTZ*100)+'%</b> zoom <input type="range" min="100" max="400" step="10" value="'+Math.round(TOTZ*100)+'" data-totz></label><p class="muted tiny">100% = whole map. Below this zoom you see the Axis vs Allies summary; above it, stacks side by side.</p>'
-  +'<div class="lab" style="margin-top:10px">EFFECTS AND SOUND</div>'+setChk('data-fxon',FXON,'Dice hit effect (dice fly to the unit, smoke)')+setChk('data-sndon',SNDON,'Sound effects')+'<label class="f">Transitions (phase and battle cards)<select data-cardmode><option value="full"'+(CARDSON&&!CARDSHORT?' selected':'')+'>Full</option><option value="short"'+(CARDSON&&CARDSHORT?' selected':'')+'>Short</option><option value="none"'+(!CARDSON?' selected':'')+'>None</option></select></label>'+setChk('data-camfol',CAMFOL,'Camera follows the computer\'s moves')+setChk('data-vaids',VAIDS,'Visual aids ("Your move", price tags on orders, stress and income notes)')
+  +'<div class="lab" style="margin-top:10px">EFFECTS AND SOUND</div>'+setChk('data-fxon',FXON,'Dice hit effect (dice fly to the unit, smoke)')+setChk('data-sndon',SNDON,'Sound effects')+'<label class="f">Transitions (phase and battle cards)<select data-cardmode><option value="full"'+(CARDSON&&!CARDSHORT?' selected':'')+'>Full</option><option value="short"'+(CARDSON&&CARDSHORT?' selected':'')+'>Short</option><option value="none"'+(!CARDSON?' selected':'')+'>None</option></select></label>'+'<label class="f">Game speed (dice, phase and battle cards, the computer\'s turns)<select data-aispeed>'+AI_SPEEDS.map(([v,l])=>'<option value="'+v+'"'+(aiSpeed0()===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label>'+setChk('data-camfol',CAMFOL,'Camera follows the computer\'s moves')+setChk('data-vaids',VAIDS,'Visual aids ("Your move", price tags on orders, stress and income notes)')
   +'<details class="tsec"><summary class="lab">LIGHTING AND CAMERA</summary>'+lampOptionsHTML()
   +(tiltOK()?'<label class="f">'+(GL3D?'Camera turn speed':'Spin speed')+' <b data-spinv>'+Math.round(SPINK*100)+'%</b> <input type="range" min="40" max="200" step="10" value="'+Math.round(SPINK*100)+'" data-spin></label><div class="f">Table tilt <b data-tiltv>'+Math.round(TILT)+'°</b> <button data-tilt0 class="sm">Flat</button><p class="muted tiny">'+(GL3D?'Right-drag to turn and tilt, scroll to zoom, W A S D or arrows to slide, Q / E to turn, R / F to tilt.':'Right-drag up/down, two-finger drag up/down, or W / S.')+'</p></div>':'')+'</details>'}
 function setAiHTML(){const g=G();if(!g)return '<p class="muted">Who plays each nation, the AI level and each AI nation\'s style are chosen in the new-game setup.</p>';if(!WR_PLAYER&&typeof aiOptionsHTML==='function')return aiOptionsHTML();const a=aiEnsure();return '<p class="muted">Set when this game started; they stay the same until it ends.</p><div class="aiset ro">'+PLAY_NATIONS.map(n=>{const x=a[n]||{};const st=x.style&&AI_TEMPLATES.find(t=>t.id===x.style);return '<div class="air" style="--n:'+NAT[n].color+'"><span class="ntok sm" style="--n:'+NAT[n].color+'"><b>'+esc(NAT[n].short||n)+'</b></span><span>'+(x.on?'AI · '+esc((AI_LEVELS[x.level]||AI_LEVELS.intermediate).label)+(st?' · '+esc(st.name):''):'Human')+'</span></div>'}).join('')+'</div>'}
@@ -7155,14 +7165,16 @@ function ordersOf(c){const g=G();return g?(g.orders[c.Nation]||[]).filter(o=>o.c
 function planBase(c){const m=SXV('ordersPer');return m>1?ordersOf(c).slice(0,m-1).pop()||null:null}
 function planFrom(c,fn){const b=planBase(c);if(!b)return fn();const at=c.At,tr=c.transport;c.At=b.dest;if(c.Type==='Land')c.transport=isSea(b.dest);try{return fn()}finally{c.At=at;c.transport=tr}}
 function dropLastOrder(c,list){const L=ordersOf(c);if(L.length>=SXV('ordersPer'))list.splice(list.indexOf(L[L.length-1]),1)}
-function addOrder(c,dest){const g=G(),list=g.orders[c.Nation];if(g.locked)return toast('Orders are locked');if((g.olock||{})[c.Nation])return toast(natS(c.Nation)+'\'s orders are locked: unlock them to change');if(typeof aiOn==='function'&&aiOn(c.Nation)&&!AI_ACTING)return toast((NAT[c.Nation].short||c.Nation)+' is played by the computer');const pb=planBase(c);dropLastOrder(c,list);
-  if(!freeOrd(c)&&ordUsed(c.Nation)>=ORDER_LIMIT(c.Nation))return toast((NAT[c.Nation].short||c.Nation)+' can write only '+ORDER_LIMIT(c.Nation)+' orders');
-  if(!g.hard&&planFrom(c,()=>breaksPactOnly(c,dest))){pactOrderAsk(c,dest);return}
-  if(moveShut(c)){const h=heldUntil(c.Nation),nm=(NAT[c.Nation]||{}).short||c.Nation;toast(h?nm+' can\'t move before round '+h:nm+' '+c.Type.toLowerCase()+' stacks move in Refit & Deploy in this scenario');return}const L=planFrom(c,()=>legalDests(c)),ok=!!L[dest];if(!ok&&!g.hard)return toast('Not a legal destination for '+c.Cmd);
+function addOrder(c,dest){const g=G(),list=g.orders[c.Nation];if(g.locked)return toast('Orders are locked');if((g.olock||{})[c.Nation])return toast(natS(c.Nation)+'\'s orders are locked: unlock them to change');if(typeof aiOn==='function'&&aiOn(c.Nation)&&!AI_ACTING)return toast((NAT[c.Nation].short||c.Nation)+' is played by the computer');const pb=planBase(c);
+  // browser check Dec 26: a refused move used to wipe the stack's earlier order (it was dropped before the checks). Keep a copy and put it back on any refusal.
+  const keep=list.slice(),back=()=>{list.length=0;list.push(...keep)};dropLastOrder(c,list);
+  if(!freeOrd(c)&&ordUsed(c.Nation)>=ORDER_LIMIT(c.Nation)){back();return toast((NAT[c.Nation].short||c.Nation)+' can write only '+ORDER_LIMIT(c.Nation)+' orders')}
+  if(!g.hard&&planFrom(c,()=>breaksPactOnly(c,dest))){back();pactOrderAsk(c,dest);return}
+  if(moveShut(c)){back();const h=heldUntil(c.Nation),nm=(NAT[c.Nation]||{}).short||c.Nation;toast(h?nm+' can\'t move before round '+h:nm+' '+c.Type.toLowerCase()+' stacks move in Refit & Deploy in this scenario');return}const L=planFrom(c,()=>legalDests(c)),ok=!!L[dest];if(!ok&&!g.hard){back();return toast('Not a legal destination for '+c.Cmd)}
   list.push({cmd:c.id,from:pb?pb.dest:c.At,dest,how:ok?L[dest].how:'?',path:ok?L[dest].path:null,legal:ok});if(!AI_ACTING&&typeof vaCostSet==='function')vaCostSet(c,dest);commit();renderAll()}
-function addPactOrder(c,dest){const g=G(),list=g.orders[c.Nation];if(typeof aiOn==='function'&&aiOn(c.Nation)&&!AI_ACTING)return toast((NAT[c.Nation].short||c.Nation)+' is played by the computer');dropLastOrder(c,list);
-  if(!freeOrd(c)&&ordUsed(c.Nation)>=ORDER_LIMIT(c.Nation))return toast((NAT[c.Nation].short||c.Nation)+' can write only '+ORDER_LIMIT(c.Nation)+' orders');
-  const L=planFrom(c,()=>withPactDests(c))[dest];if(!L)return;list.push({cmd:c.id,dest,how:L.how,path:L.path,legal:true,pact:true});
+function addPactOrder(c,dest){const g=G(),list=g.orders[c.Nation];if(typeof aiOn==='function'&&aiOn(c.Nation)&&!AI_ACTING)return toast((NAT[c.Nation].short||c.Nation)+' is played by the computer');const keep=list.slice(),back=()=>{list.length=0;list.push(...keep)};dropLastOrder(c,list);
+  if(!freeOrd(c)&&ordUsed(c.Nation)>=ORDER_LIMIT(c.Nation)){back();return toast((NAT[c.Nation].short||c.Nation)+' can write only '+ORDER_LIMIT(c.Nation)+' orders')}
+  const L=planFrom(c,()=>withPactDests(c))[dest];if(!L){back();return}list.push({cmd:c.id,dest,how:L.how,path:L.path,legal:true,pact:true});
   glog(c.Nation+' writes an order into '+dest+' that will break the Pact if carried out');commit();renderAll()}
 function removeOrder(n,i){if((G().olock||{})[n])return toast(natS(n)+'\'s orders are locked: unlock them to change');G().orders[n].splice(i,1);commit();renderAll()}
 function freeCmdId(n,type){const used=new Set(SC.cmds.filter(c=>c.Nation===n&&c.Type===type).map(c=>c.Cmd));const sup=((D.supply[n]||{})[type]||[]);return sup.find(x=>!used.has(x))}
@@ -7239,11 +7251,11 @@ function afterEnter(c,dest,from){const g=G();const t=T(dest);if(typeof entryPena
 // Battles at the start (Jon, Dec 23): wherever units of nations at war share a territory, or land troops stand in enemy land, the game starts with a battle there.
 //   No switch: in Global War this finds the Solomon Islands (US and Japanese troops).
 function startBattles(){const out=[];for(const id of new Set(SC.cmds.map(c=>c.At))){const here=SC.cmds.filter(c=>c.At===id&&unitTotal(c)>0);let act=false;
-    const al=here.filter(c=>cmdSide(c)==='Allies'),ax=here.filter(c=>cmdSide(c)==='Axis');const tt=c=>c.Type==='Land'&&isSea(id);act=al.some(a=>ax.some(b=>!pactPair(a.Nation,b.Nation)&&!(tt(a)&&tt(b))));
+    const al=here.filter(c=>cmdSide(c)==='Allies'),ax=here.filter(c=>cmdSide(c)==='Axis');const tt=c=>c.Type==='Land'&&isSea(id);act=al.some(a=>ax.some(b=>!pactPair(a.Nation,b.Nation)&&!(tt(a)||tt(b))));
     if(!act&&isLand(id)){const ts=terrSide(id);act=here.some(c=>c.Type==='Land'&&!c.transport&&cmdSide(c)&&ts&&ts!=='Collapsed'&&cmdSide(c)!==ts&&!pactPair(c.Nation,T(id).Owner))}if(act)out.push(id)}return out}
 function refreshHotspots(){const g=G();if(!g)return;const ids=new Set(SC.cmds.map(c=>c.At));
   for(const id of ids){const here=SC.cmds.filter(c=>c.At===id&&unitTotal(c)>0);const sides=new Set(here.map(cmdSide).filter(Boolean));let act=false;
-    if(sides.has('Allies')&&sides.has('Axis')){const al=here.filter(c=>cmdSide(c)==='Allies'),ax=here.filter(c=>cmdSide(c)==='Axis');const tt=c=>c.Type==='Land'&&isSea(id);act=al.some(a=>ax.some(b=>!pactPair(a.Nation,b.Nation)&&!(tt(a)&&tt(b))))}   // troop transports never fight enemy troop transports
+    if(sides.has('Allies')&&sides.has('Axis')){const al=here.filter(c=>cmdSide(c)==='Allies'),ax=here.filter(c=>cmdSide(c)==='Axis');const tt=c=>c.Type==='Land'&&isSea(id);act=al.some(a=>ax.some(b=>!pactPair(a.Nation,b.Nation)&&!(tt(a)||tt(b))))}   // troop transports never fight; a lone transport facing enemy ships gets no battle of its own (Jon Dec 26), it is checked once at the end of Combat
     if(!act&&isLand(id)){const ts=terrSide(id);act=here.some(c=>c.Type==='Land'&&!c.transport&&cmdSide(c)&&ts&&cmdSide(c)!==ts&&!(c.Nation==='USSR'&&T(id).Owner==='Japan'&&pactOn()))}
     if(!act&&isLand(id)&&SXV('airCapture')){const ts=terrSide(id);act=PLAY_NATIONS.includes(T(id).Owner)&&here.some(c=>c.Type==='Air'&&!c.cf&&ts&&cmdSide(c)&&cmdSide(c)!==ts&&!pactPair(c.Nation,T(id).Owner))}
     if(!act&&isSea(id))act=raidPossible(id,here);
@@ -7580,10 +7592,25 @@ function involves(id,n){return SC.cmds.some(c=>c.At===id&&c.Nation===n&&unitTota
   (isSea(id)&&(D.convoys||[]).some(v=>v.z===id&&convoyOwner(v)===n))}
 
 // ---------- start of phase 4 ----------
+// Jon Dec 26: "Transports shouldn't sink until after combat phase". Once every battle and raid of Combat is done, one check over every sea zone
+// sinks the troop transports left without friendly ships or planes there (or only subs, when enemy planes are present), with the same rules as
+// before (unguardedSunk switch, dived subs, carrier fighters still on their carriers count as planes). The losses show together on the
+// end-of-Combat card, which waits for a tap before Refit & Deploy.
+function sinkUnguarded(){const g=G(),lines=[];if(!SXV('unguardedSunk'))return lines;const zones=[...new Set(SC.cmds.map(c=>c.At))].filter(id=>isSea(id));
+  for(const id of zones){for(const sd of ['Axis','Allies']){const here=SC.cmds.filter(c=>c.At===id&&unitTotal(c)>0);const tr=here.filter(c=>cmdSide(c)===sd&&c.Type==='Land');if(!tr.length)continue;
+      const fr=here.filter(c=>cmdSide(c)===sd&&(c.Type==='Naval'||c.Type==='Air'));const en=here.filter(c=>cmdSide(c)===OTHER(sd)&&(c.Type==='Naval'||c.Type==='Air')&&!pactPair(c.Nation,tr[0].Nation));if(!en.length)continue;
+      const onlySubs=fr.length&&fr.every(c=>c.Type==='Naval'&&(c.units.sub||0)===navUnits(c)&&!(airUnits(c)));const enemyAir=en.some(c=>airUnits(c)>0||(c.Type==='Naval'&&(c.units.cv||0)>0&&cfAvail(c).total-cfAvail(c).out>0));
+      if(!fr.length||(onlySubs&&enemyAir)){for(const c of tr){for(const k of LANDT)if(c.units[k])g.casualties[c.Nation][k]=(g.casualties[c.Nation][k]||0)+c.units[k];const nu=landUnits(c);lines.push(((T(id)||{}).Name||id)+' ('+id+'): '+c.Nation+' troop transport '+c.Cmd+' sunk with '+nu+' unit'+(nu===1?'':'s'));glog(c.Nation+' troop transport '+c.Cmd+' sunk in '+id+' with '+nu+' unit'+(nu===1?'':'s')+' (unguarded at the end of Combat)');SC.cmds.splice(SC.cmds.indexOf(c),1)}}}}
+  return lines}
+function combatEndCheck(){const g=G();if(!g||g.phase!==4||!g.combat||g.combat.battle||(g.combat.left||[]).length||g.combat.sunkDone)return;g.combat.sunkDone=true;g.combat.sunk=sinkUnguarded();
+  if(g.combat.sunk.length){try{if(typeof tlPush==='function')tlPush('Unguarded troop transports sunk at the end of Combat: '+g.combat.sunk.join('; '),'battle')}catch(e){}}}
 function startCombat(){const g=cg();toPhase(4);
   for(const id of hotList())if(g.hot[id]==='embattled')g.hot[id]='active';
+  // a sea hotspot where one side is down to troop transports and nobody can raid a convoy has nothing to fight: no battle turn, the transports are checked at the end of Combat (Jon Dec 26)
+  for(const id of hotList()){if(!isSea(id))continue;const here=SC.cmds.filter(c=>c.At===id&&unitTotal(c)>0);const al=here.filter(c=>cmdSide(c)==='Allies'),ax=here.filter(c=>cmdSide(c)==='Axis');const tt=c=>c.Type==='Land';
+    const fight=al.some(a=>ax.some(b=>!pactPair(a.Nation,b.Nation)&&!(tt(a)||tt(b))));if(!fight&&!raidPossible(id,here)&&here.some(tt)){delete g.hot[id];glog('No battle in '+id+': only troop transports face enemy ships there; they are checked at the end of Combat')}}
   g.combat={left:hotList(),done:[],chooser:0,battle:null};glog('Phase 4: Combat · '+g.combat.left.length+' hotspot'+(g.combat.left.length===1?'':'s'));
-  nextChooser();commit();renderAll()}
+  nextChooser();combatEndCheck();commit();renderAll()}
 function nextChooser(){const g=G(),C=g.combat;if(!C.left.length){C.chooser=-1;return}
   for(let k=0;k<g.turn.length;k++){const n=g.turn[C.chooser%g.turn.length];if(C.left.some(id=>involves(id,n)))return;C.chooser++}
   C.chooser=C.chooser%g.turn.length}
@@ -7816,8 +7843,8 @@ function finishDebrief(){const g=cg(),B=g.combat.battle,D0=B.debrief;const lines
   for(const c of SC.cmds.slice()){if(!fought.has(c.id))continue;for(const k of UNIT_KEYS)if(BB[B.board][k])c.units[k]=(keep[c.id]||{})[k]||0;if(unitTotal(c)<=0)SC.cmds.splice(SC.cmds.indexOf(c),1)}
   if(elim.Neutral&&!SXV('neutralFree')){const nr=B.rows.find(r=>r.nat==='Neutral'),pay=nr&&PLAY_NATIONS.filter(n=>SIDE(n)===nr.side&&!isCollapsed(n)).sort((a,b)=>turnRank(a)-turnRank(b))[0];if(pay){const E=elim[pay]=elim[pay]||{};for(const k in elim.Neutral)E[k]=(E[k]||0)+elim.Neutral[k]}}
   for(const n in elim){if(n==='Neutral')continue;for(const k in elim[n])g.casualties[n][k]=(g.casualties[n][k]||0)+elim[n][k];lines.push(n+' loses '+Object.entries(elim[n]).map(([k,v])=>v+' '+UNAME[k]).join(', '))}
-  // C. unguarded troop transports
-  if(isSea(B.id)&&SXV('unguardedSunk')){for(const sd of ['Axis','Allies']){const here=SC.cmds.filter(c=>c.At===B.id&&unitTotal(c)>0);const tr=here.filter(c=>cmdSide(c)===sd&&c.Type==='Land');if(!tr.length)continue;
+  // C. unguarded troop transports: no longer here. Jon Dec 26: "Transports shouldn't sink until after combat phase". See sinkUnguarded below.
+  if(false){for(const sd of ['Axis','Allies']){const here=SC.cmds.filter(c=>c.At===B.id&&unitTotal(c)>0);const tr=here.filter(c=>cmdSide(c)===sd&&c.Type==='Land');if(!tr.length)continue;
       const fr=here.filter(c=>cmdSide(c)===sd&&(c.Type==='Naval'||c.Type==='Air'));const en=here.filter(c=>cmdSide(c)===OTHER(sd)&&(c.Type==='Naval'||c.Type==='Air'));if(!en.length)continue;
       const onlySubs=fr.length&&fr.every(c=>c.Type==='Naval'&&(c.units.sub||0)===navUnits(c)&&!(airUnits(c)));const enemyAir=en.some(c=>airUnits(c)>0||(c.Type==='Naval'&&(c.units.cv||0)>0&&cfAvail(c).total-cfAvail(c).out>0));   // a carrier's own fighter is an air unit
       if(!fr.length||(onlySubs&&enemyAir)){for(const c of tr){for(const k of LANDT)if(c.units[k])g.casualties[c.Nation][k]=(g.casualties[c.Nation][k]||0)+c.units[k];lines.push(c.Nation+' troop transport '+c.Cmd+' sunk with '+landUnits(c)+' unit'+(landUnits(c)===1?'':'s'));SC.cmds.splice(SC.cmds.indexOf(c),1)}}}}
@@ -7839,7 +7866,7 @@ function finishDebrief(){const g=cg(),B=g.combat.battle,D0=B.debrief;const lines
   else{const nav=sd=>SC.cmds.some(c=>c.At===id&&cmdSide(c)===sd&&c.Type==='Naval'&&navUnits(c)>0);embat=nav('Axis')&&nav('Allies')}
   if(embat){g.hot[id]='embattled';lines.push(id+' stays embattled')}else delete g.hot[id];
   for(const l of lines)B.log.push(l);TL_X={rolls:(B.rolls||[]).map(r=>({roll:r.t,dice:r.f.map(f=>DIE_NAME[f]),result:r.x||''})),log:B.log.slice()};glog('Battle in '+id+' resolved: '+(lines.join('; ')||'no change'));
-  g.combat.done.push({id,log:B.log.slice(-12),rolls:(B.rolls||[]).slice(-40),res:lines.slice(0,12),holder:T(id).Owner});g.combat.battle=null;g.combat.chooser++;nextChooser();if(!g.combat.left.length)glog('All hotspots resolved');winNow('battle');commit();renderAll()}
+  g.combat.done.push({id,log:B.log.slice(-12),rolls:(B.rolls||[]).slice(-40),res:lines.slice(0,12),holder:T(id).Owner});g.combat.battle=null;g.combat.chooser++;nextChooser();if(!g.combat.left.length){glog('All hotspots resolved');combatEndCheck()}winNow('battle');commit();renderAll()}
 // ---- show before commit: fly the camera to the place an action affects, highlight it, then confirm ----
 let FOCUS=null,flyRaf=0;
 // Jon Dec 26 ("It's zooming to stack even when the camera is already on the stack"): a flight to places already on screen doesn't move the camera;
@@ -7944,12 +7971,12 @@ let TUMBLE=null;const TUMBLE_MS=1500;
 // Jon, Dec 24: "all the dice can roll at once. But then one die is picking its side at a time, and then it auto organizes into color from there." Slower, easier to read.
 // Looks only: the result is rolled before this starts. All dice tumble together (0.7 s), then each settles in the order rolled (about 0.3 to 0.65 s each,
 // under 3.5 s in all since Dec 26), then they slide into colour order. Any tap on the board, or Reduce motion, lands them at once.
-function diceTumble(ms,after){try{if(TUMBLE)TUMBLE.end();const el=document.getElementById('bbo');if(!el||el.hidden)return;const box=el.querySelector('.drow.last .dd');if(!box)return;
-  const sorted=[...box.querySelectorAll('.die')];if(!sorted.length)return;if(typeof REDUCE!=='undefined'&&REDUCE)return;
+function diceTumble(ms,after){try{if(TUMBLE)TUMBLE.end();const now0=()=>{if(after)try{after()}catch(e){}};const el=document.getElementById('bbo');if(!el||el.hidden)return now0();const box=el.querySelector('.drow.last .dd');if(!box)return now0();
+  const sorted=[...box.querySelectorAll('.die')];if(!sorted.length)return now0();if(typeof REDUCE!=='undefined'&&REDUCE)return now0();const DK=spdK();if(DK<=0)return now0();   // Instant: the dice land at once   // Instant: the dice land at once
   const byRoll=sorted.slice().sort((x,y)=>(+x.dataset.oi||0)-(+y.dataset.oi||0));const fin=byRoll.map(d=>d.style.getPropertyValue('--dc'));const F=['y','b','g','r','k','w'];
   // D1 (Jon Dec 26): the dice also tumble in the row at the top of the board, where the player is looking, and ten land in about 3 s (was about 6)
   const top=new Map([...el.querySelectorAll('.dice .dz .die[data-oi]')].map(d=>[d.dataset.oi,{d,f:d.style.getPropertyValue('--dc')}]));
-  const n=byRoll.length,per=PACE*Math.max(180,Math.min(450,2200/n)),ALL=550*PACE;let tm=0,tick=0,idx=-1,t0=performance.now(),t1=0;
+  const n=byRoll.length,per=DK*PACE*Math.max(180,Math.min(450,2200/n)),ALL=DK*550*PACE;let tm=0,tick=0,idx=-1,t0=performance.now(),t1=0;
   top.forEach(q=>{q.d.classList.add('tumble');q.d.classList.remove('landed')});
   diceFill(box,byRoll);el.classList.add('rolling');byRoll.forEach(d=>{d.classList.add('tumble');d.classList.remove('landed')});
   const land=i=>{const d=byRoll[i];d.style.setProperty('--dc',fin[i]);d.classList.remove('tumble');d.classList.add('landed');const q=top.get(d.dataset.oi);if(q){q.d.style.setProperty('--dc',q.f);q.d.classList.remove('tumble');q.d.classList.add('landed')}};
@@ -7961,7 +7988,7 @@ function diceTumble(ms,after){try{if(TUMBLE)TUMBLE.end();const el=document.getEl
   const spin=d=>{tick++;const f=F[(tick*7+(+d.dataset.oi||0))%F.length];d.style.setProperty('--dc',DIE_HEX[f]);const q=top.get(d.dataset.oi);if(q)q.d.style.setProperty('--dc',DIE_HEX[f])};
   const step=()=>{if(!box.isConnected){clearTimeout(tm);TUMBLE=null;el.classList.remove('rolling');el.removeEventListener('pointerdown',skip,true);if(typeof after==='function')after();return}/* side menu thread Dec 26: this exit left the board's buttons switched off for good */const now=performance.now();
     if(idx<0){byRoll.forEach(spin);if(now-t0>=ALL){idx=0;t1=now}tm=setTimeout(step,70);return}
-    const k=(now-t1)/per;if(k>=1){land(idx);idx++;t1=now;if(idx>=n){tm=setTimeout(()=>end(true),300*PACE);return}}
+    const k=(now-t1)/per;if(k>=1){land(idx);idx++;t1=now;if(idx>=n){tm=setTimeout(()=>end(true),300*PACE*DK);return}}
     for(let i=idx;i<n;i++)if(i>idx||k<0.75)spin(byRoll[i]);tm=setTimeout(step,i0(k))};
   const i0=k=>70+Math.round(110*Math.max(0,k));
   TUMBLE={end:()=>end(false)};step()}catch(e){TUMBLE=null}}
@@ -7988,7 +8015,7 @@ function combatPanel(){const g=cg(),C=g.combat;let h='';
   // U17 (Dec 26): a convoy raid says what the raid did (read from the battle's own log), and a sea zone isn't "held"
   const rdL=lastDone&&lastDone.res?(lastDone.log||[]).filter(l=>/ raids .+: /.test(l)).map(l=>l.replace(/: [^:]*→ /,': ')):[],resL=lastDone&&lastDone.res?rdL.concat(lastDone.res):[],seaR=lastDone&&isSea(lastDone.id);
   const resCard=lastDone&&lastDone.res?'<div class="pcard bres"><div class="lab">'+ic('i-flag')+' RESULT · '+placeLbl(lastDone.id)+'</div>'+(seaR&&!(g.hot&&g.hot[lastDone.id]==='embattled')?'':'<p><b>'+(seaR?'':lastDone.holder&&NAT[lastDone.holder]?esc(natS(lastDone.holder))+' holds it.':esc(String(lastDone.holder||'')))+'</b>'+(g.hot&&g.hot[lastDone.id]==='embattled'?' Both sides are still there, so it stays embattled.':'')+'</p>')+(resL.length?'<ul class="tips">'+resL.map(l=>'<li>'+esc(l)+'</li>').join('')+'</ul>':'<p class="muted">No losses.</p>')+'</div>':'';
-  if(!B){h+=resCard+lastCard;if(!C.left.length){h+='<p class="okline">'+ic('i-star')+' All hotspots resolved.</p><div class="btns"><button id="cToRefit" class="pri big">Go to Refit &amp; Deploy →</button></div>';return h}
+  if(!B){h+=resCard+lastCard;if(!C.left.length){combatEndCheck();if(C.sunk&&C.sunk.length)h+='<div class="pcard bres"><div class="lab">'+ic('i-boom')+' TROOP TRANSPORTS LOST AT THE END OF COMBAT</div><p>'+C.sunk.length+' troop transport'+(C.sunk.length>1?'s were':' was')+' left without escort and sunk:</p><ul>'+C.sunk.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';h+='<p class="okline">'+ic('i-star')+' All hotspots resolved.</p><div class="btns"><button id="cToRefit" class="pri big">Go to Refit &amp; Deploy →</button></div>';return h}
     const n=chooserNat();let mine=C.left.filter(id=>involves(id,n));if(!mine.length)mine=C.left.slice();
     h+='<div class="nowres">'+g.turn.map(x=>'<span class="ntok'+(x===n?' on':'')+'" style="--n:'+NAT[x].color+'"><b>'+natS(x)+'</b></span>').join(ic('i-chev','sep'))+'</div>';
     h+='<div class="pcard"><div class="lab">'+ic('i-target')+' '+esc(NAT[n].name)+' PICKS THE NEXT BATTLE <span class="sp"></span><span class="capm">'+C.left.length+' left</span></div><div class="batg">'+mine.map(id=>{const S=sidesAt(id);const sum=sd=>{const t={};for(const c of S[sd])for(const k in c.units)if(c.units[k])t[k]=(t[k]||0)+c.units[k];return UNIT_KEYS.filter(k=>t[k]).map(k=>sqx(k,t[k],'','','mini')).join('')||'<small class="muted">'+(isSea(id)?'convoy only':garrisonOn()?'garrison only':'no units')+'</small>'};   // U17 (Dec 26): at sea it is a convoy, not a garrison
@@ -8242,9 +8269,12 @@ const CARD_PHASE={1:['economy','Economy','Collect oil, iron and OSR from the lan
 let CARD_T=0;
 function cardOK(){if(!CARDSON)return false;if(typeof navigator!=='undefined'&&navigator.webdriver)return false;if(typeof STRAT!=='undefined'&&STRAT.fwd)return false;if(typeof SANDBOX!=='undefined'&&SANDBOX.on)return false;if(typeof aiOn==='function'&&PLAY_NATIONS.every(n=>aiOn(n)))return false;return true}
 function cardHide(){const el=document.getElementById('tcard');if(el){el.hidden=true;el.className=''}clearTimeout(CARD_T)}
+// coordinator Dec 26: a tap on a phase or battle card puts it away at once, and only that: the tap doesn't reach the map or a button behind it
+document.addEventListener('pointerdown',e=>{const el=document.getElementById('tcard');if(!el||el.hidden||!e.target||!e.target.closest||!e.target.closest('#tcard'))return;e.preventDefault();e.stopPropagation();cardHide()},true);
+document.addEventListener('click',e=>{if(e.target&&e.target.closest&&e.target.closest('#tcard')){e.preventDefault();e.stopPropagation();cardHide()}},true);
 function cardShow(art,kick,title,line){if(!cardOK())return;const u=CARD_ART[art]||CARD_ART[CARD_ALIAS[art]];if(!u)return;let el=document.getElementById('tcard');if(!el){el=document.createElement('div');el.id='tcard';el.setAttribute('aria-hidden','true');document.body.appendChild(el)}
   el.innerHTML='<img src="'+u+'" alt="" draggable="false"><div class="tc-tx"><small>'+esc(kick)+'</small><b'+(String(title).length>11?' class="long"':'')+'>'+esc(title)+'</b><i></i><span>'+esc(line)+'</span></div>';
-  el.hidden=false;el.className='';void el.offsetWidth;el.className='go'+(REDUCE?' still':'')+(CARDSHORT?' short':'');if(CARD_PACE!==1)el.style.animationDuration=((CARDSHORT?0.5:0.95)*CARD_PACE)+'s';else el.style.animationDuration='';clearTimeout(CARD_T);CARD_T=setTimeout(cardHide,(CARDSHORT?500:950)*CARD_PACE)}
+  el.hidden=false;el.className='';void el.offsetWidth;el.className='go'+(REDUCE?' still':'')+(CARDSHORT?' short':'');const ck=Math.max(0.35/((CARDSHORT?0.5:0.95)*CARD_PACE),spdK());el.style.animationDuration=((CARDSHORT?0.5:0.95)*CARD_PACE*ck)+'s';clearTimeout(CARD_T);CARD_T=setTimeout(cardHide,(CARDSHORT?500:950)*CARD_PACE*ck)}
 function cardPhase(p){const c=CARD_PHASE[p];if(c)cardShow(c[0],'Phase '+p+' of 7',c[1],c[2])}
 // Jon Dec 26: air, ground and surface stage cards show the attacking nation's picture. Attacker = the side invading land, else the side that
 // rolls first in the stage; with several nations, the one with the most units in this battle. No picture for that nation and stage = the Combat card.
@@ -8480,7 +8510,7 @@ function airToLand(){const g=G();const arr=new Set(g.arrows||[]);
 function landingSpots(c){const side=SIDE(c.Nation);const seen=new Map([[c.At,0]]);let fr=[c.At];
   for(let d=1;d<=2;d++){const nx=[];for(const a of fr)for(const b of ADJ[a]||[]){if(!seen.has(b)){seen.set(b,d);nx.push(b)}}fr=nx}
   return [...seen.entries()].filter(([id])=>landHere(id)&&terrSide(id)===side&&!pactBlocks(c.Nation,id)&&!airNoLand(c.Nation,id)).sort((a,b)=>a[1]-b[1]||(T(b[0]).Value||0)-(T(a[0]).Value||0)).map(([id,d])=>({id,d}))}
-function startRefit(){const g=rg();toPhase(5);{const k=removeCF();if(k)glog(k+' carrier fighter'+(k>1?'s':'')+' returned to storage')}g.refit={step:1,land:{}};for(const c of airToLand()){const sp=landingSpots(c);g.refit.land[c.id]=sp.length?sp[0].id:''}
+function startRefit(){const g=rg();combatEndCheck();toPhase(5);{const k=removeCF();if(k)glog(k+' carrier fighter'+(k>1?'s':'')+' returned to storage')}g.refit={step:1,land:{}};for(const c of airToLand()){const sp=landingSpots(c);g.refit.land[c.id]=sp.length?sp[0].id:''}
   if(!airToLand().length){g.refit.step=2;prepDeploy();prepPlace()}else{const c=airToLand().find(q=>!cpuNat(q.Nation));sel=c?{cmd:c,reg:RIDX[c.At],quiet:true}:null;if(c&&typeof flyTo==='function')flyTo([c.At].concat(landingSpots(c).map(x=>x.id)))}commit();renderAll()}   // R6 (Dec 26): Refit opens on the person's own plane, with the map on it
 function confirmLandings(){const g=rg();const R=g.refit;
   for(const c of airToLand().slice()){const to=R.land[c.id];if(to){if(to!==c.At)glog(c.Nation+' Air '+c.Cmd+' lands in '+to);const from=(g.airFrom||{})[c.id]||null;c.At=to;if(typeof entryPenalty==='function'&&(g.arrows||[]).includes(c.id)){c.landing=true;try{entryPenalty(c,to,from)}finally{delete c.landing}}}
@@ -10789,7 +10819,7 @@ function aiBarRender(){let el=document.getElementById('aiBar');const g=G();if(g&
   let h='';if(RECAP_OPEN){const mv=AI_RECAP.items.map((it,i)=>[it,i]);const moves=mv.filter(([it])=>it.kind==='move'),bat=mv.filter(([it])=>it.kind==='battle');const row=([it,i])=>'<button data-ab="show" data-i="'+i+'" title="Show it on the map">'+it.html+'</button>';
     h+='<div class="abRecap"><div class="lab">ROUND '+AI_RECAP.round+' RECAP <span class="sp"></span><button data-ab="recap">Close</button></div>'+(bat.length?'<div class="lab2">Battles ('+bat.length+')</div>'+bat.map(row).join(''):'')+(moves.length?'<div class="lab2">Moves ('+moves.length+')</div>'+moves.map(row).join(''):'')+(!mv.length?'<p class="muted">Nothing yet this round.</p>':'')+'<p class="muted tiny">Tap a line to flash it on the map.</p></div>'}
   h+='<div class="abRow"><i class="abDot" style="background:'+col+'"></i><div class="abCap"'+(cap?' title="'+String(cap.html).replace(/<[^>]*>/g,'').replace(/["<>&]/g,'')+'"':'')+'>'+(cap?cap.html+(cap.dice?'<span class="abDice">'+DORDER.flatMap(f=>cap.dice.filter(x=>x===f)).map(f=>dieHTML(f)).join('')+'</span>':''):(anyAI?'<span class="muted">The AI\'s moves and battles show here.</span>':''))+'</div>'
-    +'<span class="abBtns">'+(anyAI?'<button data-ab="pause" title="Pause or resume the AI">'+(AI_PAUSE?'▶ Resume':'⏸ Pause')+'</button><button data-ab="step" title="Pause, and let the AI take one action">Step</button><select data-absp title="AI speed">'+AI_SPEEDS.map(([v,l])=>'<option value="'+v+'"'+(aiSpeed0()===v?' selected':'')+'>'+l+'</option>').join('')+'</select>':'')+'<button data-ab="recap"'+(RECAP_NEW&&!RECAP_OPEN?' class="abNew"':'')+' title="Everything that moved and every battle this round">'+(RECAP_NEW&&!RECAP_OPEN?'What the computer did':'Recap')+(AI_RECAP.items.length?' ('+AI_RECAP.items.length+')':'')+'</button></span></div>';
+    +'<span class="abBtns">'+(anyAI?'<button data-ab="pause" title="Pause or resume the AI">'+(AI_PAUSE?'▶ Resume':'⏸ Pause')+'</button><button data-ab="step" title="Pause, and let the AI take one action">Step</button><select data-absp title="Game speed: dice, phase cards and the computer turns">'+AI_SPEEDS.map(([v,l])=>'<option value="'+v+'"'+(aiSpeed0()===v?' selected':'')+'>'+l+'</option>').join('')+'</select>':'')+'<button data-ab="recap"'+(RECAP_NEW&&!RECAP_OPEN?' class="abNew"':'')+' title="Everything that moved and every battle this round">'+(RECAP_NEW&&!RECAP_OPEN?'What the computer did':'Recap')+(AI_RECAP.items.length?' ('+AI_RECAP.items.length+')':'')+'</button></span></div>';
   if(el._h!==h){const sc=el.querySelector('.abRecap');const st=sc?sc.scrollTop:0;el.innerHTML=h;el._h=h;const sc2=el.querySelector('.abRecap');if(sc2)sc2.scrollTop=st}}
 function syncFlash(){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9995;background:#fff;display:flex;align-items:center;justify-content:center;font:800 64px/1 sans-serif;color:#111;pointer-events:none';d.textContent='SYNC';document.body.appendChild(d);
   d.animate([{opacity:1},{opacity:1,offset:.35},{opacity:0}],{duration:650}).onfinish=()=>d.remove();if(SNDON){try{const AC=window.AudioContext||window.webkitAudioContext;FXAC=FXAC||new AC();const a=FXAC,t=a.currentTime;const o=a.createOscillator(),g1=a.createGain();o.frequency.value=1000;g1.gain.setValueAtTime(0.4,t);g1.gain.setValueAtTime(0.4,t+0.12);g1.gain.linearRampToValueAtTime(0,t+0.14);o.connect(g1);g1.connect(a.destination);o.start(t);o.stop(t+0.15)}catch(e){}}}
@@ -11043,7 +11073,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 ab48547'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 ab48547';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 d31c44f'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 d31c44f';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
@@ -11700,12 +11730,18 @@ async function bugFlush(){if(typeof BUG_UPLOAD!=='function')return 0;let sent=0;
 function bugFormLink(id,b){if(!BUG_FORM_URL)return null;const F=BUG_FORM_FIELDS,q=new URLSearchParams();q.set(F.id,id);q.set(F.version,b.version);if(b.game){q.set(F.nation,(b.game.human||[]).join(' ')||'AI only');q.set(F.round,String(b.game.round))}
   return BUG_FORM_URL+(BUG_FORM_URL.includes('?')?'&':'?')+q.toString()}
 function bugReport(){let id=bugId(),b=null;try{b=bugBundle(id)}catch(e){wrErr('bug-bundle',e&&e.stack||e);b={format:'wr-bugreport',v:1,id,created:new Date().toISOString(),version:WR_VERSION,bundleError:String(e&&e.message||e),errors:WR_ERRS.slice()}}
-  const ok=bugQueue(id,wrPack(JSON.stringify(b)));bugFlush();const url=bugFormLink(id,b);
-  if(url){let w=null;try{w=window.open(url,'_blank','noopener')}catch(e){}bugShow(id,url,!!w)}
-  else toast(ok?'Bug report '+id+' saved with the game log (no name or email). The bug form link is coming soon.':'Could not save the bug report: this browser is out of space.',7000);return id}
+  // coordinator Dec 26 (report WR-20261226-PDXDA2 had no log): with browser storage full the log was dropped but the box still said it was attached.
+  // Now a log that can't be stored goes straight up from memory, and the box says what really happened: saved, sent, or not sent.
+  const packed=wrPack(JSON.stringify(b));const ok=bugQueue(id,packed);let st=ok?'saved':'sending';
+  const direct=!ok&&typeof BUG_UPLOAD==='function'?Promise.resolve().then(()=>BUG_UPLOAD(id,packed)).then(r=>!!r,e=>{wrErr('bug-upload',e&&e.message||e);return false}):null;
+  if(!ok&&!direct)st='failed';bugFlush();const url=bugFormLink(id,b);
+  if(url){let w=null;try{w=window.open(url,'_blank','noopener')}catch(e){}bugShow(id,url,!!w,st);if(direct)direct.then(r=>bugShowLog(r?'sent':'failed'))}
+  else{toast(ok?'Bug report '+id+' saved with the game log (no name or email). The bug form link is coming soon.':direct?'Bug report '+id+': this browser is out of space, so the game log is being sent straight away.':'Could not save the bug report: this browser is out of space.',7000);if(direct)direct.then(r=>toast(r?'Bug report '+id+': the game log was sent.':'Bug report '+id+': the game log could not be sent.',7000))}return id}
+const BUG_LOG_TXT={saved:'The game log is attached under this ID (no name or email).',sending:'This browser is out of space, so the game log is being sent straight away (no name or email)...',sent:'The game log was sent under this ID (no name or email).',failed:'The game log could not be sent: this browser is out of space and the upload did not go through. Please say so in the form.'};
+function bugShowLog(st){const e=document.querySelector('#bugBox [data-buglog]');if(e)e.textContent=BUG_LOG_TXT[st]||BUG_LOG_TXT.saved}
 // the report's ID and the form link stay on screen (Jon, Dec 24): some browsers block the new tab, and the ID ties the form to the game log
-function bugShow(id,url,opened){let el=document.getElementById('bugBox');if(!el){el=document.createElement('div');el.id='bugBox';document.body.appendChild(el)}el.hidden=false;
-  el.innerHTML='<div class="bb-card"><div class="bb-h"><b>Bug report '+esc(id)+'</b><button id="bbX" title="Close">✕</button></div><p>The game log is attached under this ID (no name or email).'+(opened?' The bug form opened in a new tab.':'')+' Tell us what happened in the form.</p>'
+function bugShow(id,url,opened,st){let el=document.getElementById('bugBox');if(!el){el=document.createElement('div');el.id='bugBox';document.body.appendChild(el)}el.hidden=false;
+  el.innerHTML='<div class="bb-card"><div class="bb-h"><b>Bug report '+esc(id)+'</b><button id="bbX" title="Close">✕</button></div><p><span data-buglog>'+esc(BUG_LOG_TXT[st||'saved'])+'</span>'+(opened?' The bug form opened in a new tab.':'')+' Tell us what happened in the form.</p>'
    +'<div class="btns"><a class="btn pri" href="'+esc(url)+'" target="_blank" rel="noopener">Open the bug form</a><button id="bbC">Copy the ID</button></div></div>';
   el.querySelector('#bbX').onclick=()=>{el.hidden=true};el.querySelector('#bbC').onclick=()=>{try{navigator.clipboard.writeText(id);toast('Copied '+id)}catch(e){toast(id)}}}
 // new-player review item 25: Report a bug first says what it sends, and sends only on the second button
