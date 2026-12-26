@@ -8129,7 +8129,7 @@ function pips(d,h){if(h<2)return '';let x='';for(let i=0;i<h;i++)x+='<i class="'
 // Jon Dec 26 (pieces as in the battle board mock-up): each piece carries its nation's own flag drawing at the bottom left
 // BB_PIECES: the mock-up pieces (light tile, plain icon, flag, one piece per nation in wounded and lost). Held off the test page until Jon says yes:
 // the test page build turns this off, the private preview keeps it on.
-const BB_PIECES=false;try{if(BB_PIECES)document.documentElement.classList.add('bbpc')}catch(e){}
+const BB_PIECES=true;try{if(BB_PIECES)document.documentElement.classList.add('bbpc')}catch(e){}
 function bbPiece(h,n){if(!BB_PIECES)return h;const f=typeof natFlag==='function'?natFlag(n):'';if(!f)return h;return h.replace('<span class="sqx ','<span class="sqx pc ').replace(/<\/span>$/,'<em class="pfl" title="'+String(natS(n)).replace(/["<>&]/g,'')+'">'+f+'</em></span>')}
 // readable words on a nation chip: dark on light nation colours, white on dark ones
 function inkOn(hex){const n=parseInt(String(hex||'#888').slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#1d1b13':'#fff'}
@@ -8199,7 +8199,9 @@ function bbBoard(B,targ,enemy){ubSprite();const setup=B.step==='setup',st=B.stag
   const rows=brows(B.board),FA_ROW=rows.findIndex(([u])=>!isAirT(u));   // every stance row, units or not (Jon, Dec 24: "the habits are strong")
   const present=sd=>[...new Set(SC.cmds.filter(c=>c.At===B.id&&cmdSide(c)===sd&&unitTotal(c)>0).map(c=>c.Nation))].sort((a,b)=>turnRank(a)-turnRank(b));
   const NA=setup?['*']:bbNats(B,'Axis'),NL=setup?['*']:bbNats(B,'Allies');const wA=Math.max(1.4,NA.length*.75),wL=Math.max(1.4,NL.length*.75);
-  const gt='minmax(30px,.55fr) minmax(40px,.8fr) minmax(0,'+wA+'fr) minmax(86px,1.1fr) minmax(0,'+wL+'fr) minmax(40px,.8fr) minmax(30px,.55fr)';
+  // Jon Dec 26 ("All 3"): with the troop pieces on and 3 or 4 nations on a side, every nation gets the same lane (battle-board mock-up columns: lost 86, wounded 144, 70 a nation, centre 140)
+  const many=BB_PIECES&&!setup&&Math.max(NA.length,NL.length)>=3;
+  const gt=many?'minmax(0,86fr) minmax(0,144fr) minmax(0,'+(70*NA.length)+'fr) minmax(136px,140fr) minmax(0,'+(70*NL.length)+'fr) minmax(0,144fr) minmax(0,86fr)':'minmax(30px,.55fr) minmax(40px,.8fr) minmax(0,'+wA+'fr) minmax(86px,1.1fr) minmax(0,'+wL+'fr) minmax(40px,.8fr) minmax(30px,.55fr)';
   const flag=(sd,n)=>'<div class="ntok'+(B.cmdr[sd]===n?' cmd':'')+'" style="--n:'+((NAT[n]||{}).color||'#888')+';--nt:'+inkOn((NAT[n]||{}).color)+'">'+(B.cmdr[sd]===n?'<span class="cst" title="Commander">'+ic('i-star')+'</span>':'')+ic('i-flag','fg')+'<b>'+esc(NAT[n].short||n)+'</b></div>';
   const heads=sd=>{const ns=setup?present(sd):(sd==='Axis'?NA:NL);const lanes=setup?'<div class="ln all">'+ns.map(n=>flag(sd,n)).join('')+'</div>':ns.map(n=>'<div class="ln">'+flag(sd,n)+'</div>').join('');
     const c=['<div class="hl">'+ic('i-x')+'<span>Lost</span></div>','<div class="hl">'+'<span>Damaged</span></div>','<div class="c ini hd2" style="--ln:'+Math.max(1,setup?1:ns.length)+'">'+lanes+'</div>'];return (sd==='Axis'?c:c.slice().reverse()).join('')};
@@ -11095,7 +11097,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 2d040a2'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 2d040a2';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 c87a872'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 c87a872';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
