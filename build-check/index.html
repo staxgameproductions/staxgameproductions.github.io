@@ -1840,6 +1840,15 @@ html .bq2 .rw:not(.hd) .c.ini.one .sqx b,html .bq2 .rw:not(.hd) .c.dm .sqx b{col
 #cvNote .on-box>b{font-size:19px}#cvNote .cvroll{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px}#cvNote .btns{margin-top:10px;display:flex;justify-content:flex-end}
 /* Dec 26 (Chrome check: the computer's playback bar covered Group stacks and Summary): the bar starts right of the map buttons */
 #stage:has(#mapBtns) #aiBar,body:has(#mapBtns) #aiBar{left:auto;right:12px;transform:none;width:min(980px,calc(100% - 340px))}
+/* browser check Dec 26 (Q2): in a battle at about 1259 x 449 the bar ran off the right edge and cut off "What the computer did".
+   Keep it inside the window: pinned to the window's own right edge, never wider than the window, and the buttons drop under the words when there's no room */
+body:has(#mapBtns) #aiBar{position:fixed;max-width:calc(100vw - 24px);width:min(980px,calc(100vw - 340px),calc(100% - 340px))}
+/* Jon Dec 26 ("Window is in the way"): one thin bar. The words get the room (two lines at most, the rest in "What the computer did"); the buttons stay compact on the same line */
+#aiBar .abRow{flex-wrap:nowrap;padding:5px 8px;gap:8px}
+#aiBar .abRow .abCap{flex:1 1 0;min-width:0;font-size:14px}
+#aiBar .abBtns{gap:4px}#aiBar .abBtns button,#aiBar .abBtns select{font-size:12.5px;padding:4px 7px}#aiBar .abBtns select{max-width:96px}
+#aiBar .abBtns [data-ab=recap],#aiBar .abBtns button:last-child{white-space:nowrap}
+#aiBar.abTop{top:10px;bottom:auto}
 /* Jon Dec 26 ("I need those troop icons to stand out"): battle board only. Each piece is a light chip with a bold dark unit icon and a border in the
    troop colour, so it reads on a row of its own colour; the row-name icon the same. Sizes stay as they were. The map and the unit stacks are untouched. */
 html.bbpc .bq2 .rw .sqx i{background:#f7f2e4!important;border:2.5px solid var(--c)!important;color:#1d1b13!important;box-shadow:0 0 0 1px #000,0 1px 3px rgba(0,0,0,.45)!important}
@@ -7722,7 +7731,7 @@ function handBattle(){const g=G();let guard=0,stop=false,shown=false;while(g.com
     if(B.debrief){finishDebrief();break}
     nextStep()}
   if(shown){bbHidden=false;commit();renderAll();diceTumble();return}
-  commit();if(stop){bbHidden=false;renderAll();diceTumble();const R=g.combat.battle.stage.roll;toast('Your roll: place '+usableCount(g.combat.battle,R)+' hits on the board. Tap Auto-resolve again after.',4200)}else renderAll()}
+  commit();if(stop){bbHidden=false;renderAll();diceTumble();const R=g.combat.battle.stage.roll;{const nL=usableCount(g.combat.battle,R);toast(nL?'Your roll: place '+nL+' hit'+(nL===1?'':'s')+' on the board. Tap Auto-resolve again after.':'Your roll: nothing hit. Every die missed.',4200)}}else renderAll()}
 function autoRunStage(){const B=G().combat.battle;let guard=0;while(B.stage&&!B.stage.over&&guard++<80){if(!B.stage.roll)rollBatchQuiet();applyRoll()}}
 function rollBatchQuiet(){const g=G(),B=g.combat.battle,st=B.stage;let sd=st.turn;if(!st.left[sd])sd=OTHER(sd);if(!st.left[sd]){st.over=true;return}
   const n=Math.min(batchN(),st.left[sd]);st.left[sd]-=n;const faces=Array.from({length:n},roll1),hf=blackHits(faces);st.roll={side:sd,faces:hf,hits:planHits(B,sd,hf,st)};B.log.push(sd+' rolls '+n+': '+faces.map(f=>DIE_NAME[f]).join(', '));logRoll(B,sd+' · '+stageName(B),faces)}
@@ -7811,7 +7820,7 @@ function finishDebrief(){const g=cg(),B=g.combat.battle,D0=B.debrief;const lines
   if(isSea(B.id)&&SXV('unguardedSunk')){for(const sd of ['Axis','Allies']){const here=SC.cmds.filter(c=>c.At===B.id&&unitTotal(c)>0);const tr=here.filter(c=>cmdSide(c)===sd&&c.Type==='Land');if(!tr.length)continue;
       const fr=here.filter(c=>cmdSide(c)===sd&&(c.Type==='Naval'||c.Type==='Air'));const en=here.filter(c=>cmdSide(c)===OTHER(sd)&&(c.Type==='Naval'||c.Type==='Air'));if(!en.length)continue;
       const onlySubs=fr.length&&fr.every(c=>c.Type==='Naval'&&(c.units.sub||0)===navUnits(c)&&!(airUnits(c)));const enemyAir=en.some(c=>airUnits(c)>0||(c.Type==='Naval'&&(c.units.cv||0)>0&&cfAvail(c).total-cfAvail(c).out>0));   // a carrier's own fighter is an air unit
-      if(!fr.length||(onlySubs&&enemyAir)){for(const c of tr){for(const k of LANDT)if(c.units[k])g.casualties[c.Nation][k]=(g.casualties[c.Nation][k]||0)+c.units[k];lines.push(c.Nation+' troop transport '+c.Cmd+' sunk with '+landUnits(c)+' units');SC.cmds.splice(SC.cmds.indexOf(c),1)}}}}
+      if(!fr.length||(onlySubs&&enemyAir)){for(const c of tr){for(const k of LANDT)if(c.units[k])g.casualties[c.Nation][k]=(g.casualties[c.Nation][k]||0)+c.units[k];lines.push(c.Nation+' troop transport '+c.Cmd+' sunk with '+landUnits(c)+' unit'+(landUnits(c)===1?'':'s'));SC.cmds.splice(SC.cmds.indexOf(c),1)}}}}
   {const back=removeCF(c=>c.At===B.id);if(back)lines.push(back+' carrier fighter'+(back>1?'s':'')+' return to their carriers')}
   // E. territory status
   const id=B.id;let embat=false;
@@ -8171,7 +8180,7 @@ function bbMiddle(B){const g=G(),st=B.stage;let h='';
     h+='<div class="dl"><span>Axis <b>'+st.left.Axis+'</b> dice left</span><span>Allies <b>'+st.left.Allies+'</b> dice left</span></div>';
     if(!st.roll){let sd=st.turn;if(!st.left[sd])sd=OTHER(sd);h+=sideHuman(B,sd)?'<div class="btns"><button id="bRoll" class="pri big">🎲 Roll '+Math.min(batchN(),st.left[sd])+' for '+sd+'</button><button id="bAutoStage">Auto-roll stage</button></div>':'<p class="muted">The computer rolls for the '+sd+' next.</p>'}
     else{const R=st.roll;R.used=R.used||[];const left=usableCount(B,R);h+=diceKeyHTML(B,st.name);const me=sideHuman(B,R.side),nm0=(B.cmdr&&B.cmdr[R.side])?natS(B.cmdr[R.side])+' ('+R.side+')':R.side;
-      h+=(me?'<p class="handp"><b>'+nm0+': place '+left+' hit'+(left===1?'':'s')+' on '+OTHER(R.side)+' units.</b> '+(function(){const c=curDie(B,R);return c?'Now the <b class="dcur" style="--dc:'+DIE_HEX[c.f]+'">'+DIE_NAME[c.f]+'</b> die: tap a glowing unit to hit it.':''})()+' Dice go in this order: '+hOrd().map(f=>DIE_NAME[f]).join(', ')+'. A die with no glowing unit is skipped. '+(SXV('black')==='extra'?'Each black die counts as 2 hits. ':'')+'The battle goes on when every die is placed.</p>'
+      h+=(me?'<p class="handp"><b>'+(left?nm0+': place '+left+' hit'+(left===1?'':'s')+' on '+OTHER(R.side)+' units.':nm0+': nothing hit. Every die missed.')+'</b> '+(function(){const c=curDie(B,R);return c?'Now the <b class="dcur" style="--dc:'+DIE_HEX[c.f]+'">'+DIE_NAME[c.f]+'</b> die: tap a glowing unit to hit it.':''})()+' Dice go in this order: '+hOrd().map(f=>DIE_NAME[f]).join(', ')+'. A die with no glowing unit is skipped. '+(SXV('black')==='extra'?'Each black die counts as 2 hits. ':'')+'The battle goes on when every die is placed.</p>'
         :'<p><b>'+R.side+'</b> rolled. Dice resolve in order: '+hOrd().map(f=>DIE_NAME[f]).join(' → ')+'. '+(SXV('black')==='extra'?'Each black die counts as 2 hits. ':'')+''+'The computer places these hits.</p>')+'<div class="dice">'+R.faces.map((f,i)=>({f,i})).sort((a,b)=>hOrd().indexOf(a.f)-hOrd().indexOf(b.f)).map(({f,i})=>'<span class="dz'+(R.used[i]?' dead':'')+(function(){const c=curDie(B,R);return c&&c.i===i?' cur':''})()+'">'+dieHTML(f,false,i)+'<small>'+(R.used[i]?(dieWhyFor(R)[i]?'missed':'used'):DIE_NAME[f])+'</small></span>').join('')+'</div>'+(function(){const W=dieWhyFor(R),k=Object.keys(W);if(!k.length)return '';const grp=new Map();for(const i of k){const key=DIE_NAME[R.faces[i]].toLowerCase()+'|'+W[i];grp.set(key,(grp.get(key)||0)+1)}   // U14 (Dec 26): one line per colour and reason, not one per die
         return '<p class="muted tiny dwhy">'+[...grp].map(([key,n])=>{const [cn,why]=key.split('|');return (n>1?'The '+n+' '+cn+' dice missed: ':'The '+cn+' die missed: ')+why+'.'}).join(' ')+'</p>'})();
       // Jon, Dec 24: "hand assignment only for now": no Auto-assign button; each hit is placed by tapping a glowing unit. Set HIT_AUTO_BTN true to bring the button back.
@@ -8414,7 +8423,12 @@ function curDie(B,R){const en=OTHER(R.side),st=B.stage;const fa=st.name==='surfa
 let DIE_WHY={},DIE_WHY_R=null;function dieWhyFor(R){if(DIE_WHY_R!==R){DIE_WHY_R=R;DIE_WHY={}}return DIE_WHY}
 function dieFor(B,R,key){const d=curDie(B,R);if(!d)return null;const en=OTHER(R.side);return hitOptions(B,en,B.stage.name,d.f).some(o=>o.key===key)?d:null}
 const HIT_AUTO_BTN=false;
-function usableCount(B,R){const en=OTHER(R.side),st=B.stage;const fa=st.name==='surface'&&st.fa===en;return R.faces.filter((f,i)=>!(R.used||[])[i]&&!faMiss(fa,f)&&hitOptions(B,en,st.name,f).length>0).length}   // Q5: 'place N hits' counts only dice that can hit something
+function usableCount(B,R){const en=OTHER(R.side),st=B.stage;const fa=st.name==='surface'&&st.fa===en;const used=R.used||[],ord=hOrd();
+  // browser check Dec 26 (Q3): a white die only hits a unit one hit from death, so it gains a target once an earlier die wounds one, and the count went 4, 3, 2, back up to 3.
+  // Count a white die that can't hit yet when an earlier die in the order can still wound a unit with more than one hit point, so the count only goes down.
+  const now=R.faces.map((f,i)=>!used[i]&&!faMiss(fa,f)&&hitOptions(B,en,st.name,f).length>0);
+  const multi=()=>B.rows.some(r=>r.side===en&&HP(B,r)>1&&aliveCount(B,r)>0);
+  return R.faces.filter((f,i)=>{if(now[i])return true;if(f!=='w'||used[i]||faMiss(fa,f)||SXV('white')==='miss')return false;const p=ord.indexOf('w');return multi()&&R.faces.some((g,k)=>k!==i&&g!=='w'&&now[k]&&ord.indexOf(g)<p)}).length}
 function anyUsable(B,R){const en=OTHER(R.side),st=B.stage;const fa=st.name==='surface'&&st.fa===en;
   return R.faces.some((f,i)=>!R.used[i]&&!faMiss(fa,f)&&hitOptions(B,en,st.name,f).length>0)}
 function tapHit(key,nat){const g=G(),B=g.combat.battle,st=B.stage,R=st&&st.roll;if(!R)return;const d=dieFor(B,R,key);if(!d){const c=curDie(B,R);toast(c?'Apply the '+DIE_NAME[c.f]+' die first: tap a glowing unit':'No die left that can hit that unit');return}
@@ -8839,6 +8853,9 @@ function endRound(){const g=rg();if(g.winner&&g.report&&g.report.round===g.round
 function nextRoundStart(g){g.round++;g.collected=false;g.raided={};g.arrows=[];g.combat=null;g.refit=null;g.morale=null;g.prod={};g.placing=null;g.moveDone=false;g.pending=null;
   glog('— Round '+g.round+' begins —');toPhase(1);if(typeof snapRound==='function')snapRound()}
 // check pass Dec 26 (Q1): a won game whose round has ended waits on its report; "Keep playing" starts the next round, also after a reload
+// browser check Dec 26: Continue on a finished game (also after a reload, or a win mid-round) always opens the report, with Keep playing and New game
+function finReady(g){return !!(g&&g.winner&&g.report&&g.report.winner)}
+function finOpen(){try{const g=G();if(finReady(g)&&typeof PW!=='undefined'){PW.report=true;renderAll()}}catch(e){}}
 function wonRoundDone(g){return !!(g&&g.winner&&g.report&&g.report.round===g.round&&g.report.winner&&g.phase===7&&!g.placing)}
 function resChip(k,v,sub){return '<span class="rc2 '+k+'"><b>'+v+'</b><small>'+({o:'Oil',i:'Iron',s:'OSR'})[k]+(sub!==undefined?' · '+sub:'')+'</small></span>'}
 // new-player review item 19: each price chip says which resource it is
@@ -10503,9 +10520,9 @@ function reportHTML(R){const zn=z=>ZONES[z][0];
   h+='<div class="lab">VICTORY CHECK <small class="muted">chip colour = who holds it now</small></div>'+vicPanelHTML();   // the running game's own win conditions (scenario ones included), with progress
   h+='<div class="lab">TERRITORIES CHANGED HANDS · '+R.caps.length+'</div>'+(R.caps.length?'<div class="chg">'+R.caps.map(c=>'<div><b>'+esc(c.id)+'</b> '+esc(T(c.id).Name||'')+': '+natS(c.from)+' → <b>'+natS(c.to)+'</b></div>').join('')+'</div>':'<p class="muted">No captures.</p>');
   h+='<div class="lab">NATIONS</div><table class="nt rt"><tr><th></th><th>Units</th><th>Stress</th><th>Zone</th><th>Medals</th><th>To place</th></tr>'+R.rows.map(x=>{const d=x.u1-x.u0;return '<tr'+(x.col?' class="col"':'')+'><td><i class="sw" style="background:'+NAT[x.n].color+'"></i>'+natS(x.n)+(x.col?' <small>(collapsed)</small>':'')+'</td><td>'+x.u1+' <small class="'+(d<0?'neg':'pos')+'">'+(d?(d>0?'+':'')+d:'')+'</small></td><td>'+x.s1+(x.s1!==x.s0?' <small>('+(x.s1-x.s0>0?'+':'')+(x.s1-x.s0)+')</small>':'')+'</td><td>'+(x.z1!==x.z0?'<b class="'+(x.z1>x.z0?'neg':'pos')+'">'+zn(x.z0)+' → '+zn(x.z1)+'</b>':zn(x.z1))+'</td><td>'+x.m1+'</td><td>'+(x.pool||'')+'</td></tr>'}).join('')+'</table>';
-  return h+'<div class="btns"><button id="repGo" class="pri big">'+(R.winner?'Keep playing: round '+(R.round+1)+' →':'Start round '+(R.round+1)+' →')+'</button>'+(R.winner?'<button id="repMenu">Main menu</button>':'')+'</div>'+(R.winner?'<p class="muted tiny">The war is decided. You can stop here, or keep playing for fun.</p>':'')+'</div>'}
+  return h+'<div class="btns"><button id="repGo" class="pri big">'+(R.winner?(wonRoundDone(G())?'Keep playing: round '+(R.round+1)+' →':'Keep playing →'):'Start round '+(R.round+1)+' →')+'</button>'+(R.winner?'<button id="repNew">New game</button><button id="repMenu">Main menu</button>':'')+'</div>'+(R.winner?'<p class="muted tiny">The war is decided. You can stop here, or keep playing for fun.</p>':'')+'</div>'}
 function bindReport(){const b=$('repGo');if(b)b.addEventListener('click',()=>{PW.report=false;SIDEV='phase';const g=G();if(wonRoundDone(g)){nextRoundStart(g);commit()}renderAll()});
-  const m=$('repMenu');if(m)m.addEventListener('click',()=>{PW.report=false;renderAll();if(typeof titleShow==='function')titleShow()})}
+  const m=$('repMenu');if(m)m.addEventListener('click',()=>{PW.report=false;renderAll();if(typeof titleShow==='function')titleShow()});const nb=$('repNew');if(nb)nb.addEventListener('click',()=>{PW.report=false;renderAll();if(typeof titleShow==='function')titleShow();setTimeout(()=>{const t=document.querySelector('#title [data-ttl=new]');if(t)t.click()},0)})}
 
 // ---------- Phase 5 placement: pick a unit in the tray, tap a factory on the map ----------
 function inPlacement(){const g=G();return !!(g&&mode==='game'&&((g.phase===7&&g.placing)||(g.phase===5&&PL()&&PL().step===2))&&poolNats().length)}
@@ -11006,7 +11023,7 @@ function svDelete(id){try{localStorage.removeItem('wr-save-'+id)}catch(e){}svPut
 function svLoad(id){const cur=realSC();if(cur.game&&cur.game.gid!==id&&!SV_GUEST&&!svWrite(cur)){toast(SV_FULL?'Your current game isn\'t saved: the browser is out of space. Delete an old game first, then load.':'Your current game couldn\'t be saved, so it stays open.',7000);return false}let j=null;try{j=localStorage.getItem('wr-save-'+id)}catch(e){}if(!j){toast('That saved game is missing');return false}
   try{SC=JSON.parse(j);fixup()}catch(e){toast('That saved game could not be read');return false}sel=null;if(typeof PW!=='undefined')PW.ng=null;
   try{sessionStorage.setItem('wr-tab-gid',id);localStorage.setItem('wr-last-gid',id)}catch(e){}SV_GUEST=false;svOwnCheck();const t=document.getElementById('title');if(t)t.hidden=true;if(typeof pauseClose==='function')pauseClose();
-  const b=document.querySelector('button[data-mode=game]');if(b)b.click();try{const g=G();if(VAIDS&&g&&g.report&&g.round>1&&!g.winner&&typeof PW!=='undefined')PW.report=true;if(wonRoundDone(g)&&typeof PW!=='undefined')PW.report=true}catch(e){}layout();renderAll();toast('Loaded: round '+(G()?G().round:'?'));return true}
+  const b=document.querySelector('button[data-mode=game]');if(b)b.click();try{const g=G();if(VAIDS&&g&&g.report&&g.round>1&&!g.winner&&typeof PW!=='undefined')PW.report=true;if(finReady(g)&&typeof PW!=='undefined')PW.report=true}catch(e){}layout();renderAll();toast('Loaded: round '+(G()?G().round:'?'));return true}
 function svWhen(t){try{return new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
 function svListHTML(){const l=svList(),cur=(realSC().game||{}).gid;if(!l.length)return '<p class="muted">No saved games yet. Every game you start is saved here as you play.</p>';
   return '<div class="sv-list">'+l.map(x=>'<div class="sv-row'+(x.id===cur?' cur':'')+'"><div class="sv-info"><b>Round '+x.round+' · '+esc(x.phase)+(x.winner?(x.winner==='Draw'?' · draw':' · '+esc(x.winner)+' won'):'')+'</b><small>'+esc(x.mode)+' · '+esc(x.rules)+' · saved '+esc(svWhen(x.at))+'</small></div>'
@@ -11026,7 +11043,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 73b78bd'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 73b78bd';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 26397c4'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 26397c4';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
@@ -11613,7 +11630,7 @@ function titleShow(){if(typeof navigator!=='undefined'&&navigator.webdriver)retu
     if(k==='scen'){const same=!pane.hidden&&pane.dataset.k===k;pane.hidden=same;pane.dataset.k=k;if(!SCN_EDIT)scnDraftLoad();scnRender(pane);return}
     if(k==='howto'||k==='credits'){const same=!pane.hidden&&pane.dataset.k===k;pane.hidden=same;pane.dataset.k=k;pane.innerHTML=k==='howto'?howToHTML():CREDIT_HTML+PRIVACY_HTML;if(!pane.hidden)requestAnimationFrame(()=>{try{pane.scrollTop=0;pane.scrollIntoView({block:'nearest'})}catch(e){}});return}   // U16 (Dec 26): bring the opened text into view
     if(k==='new'&&G()){if(!SV_GUEST&&!svWrite(realSC())&&SV_FULL){toast('Your current game isn\'t saved: the browser is out of space. Delete an old game in Load game first.',7000);return}const fin=!!G().winner,gid=G().gid;if(typeof PW!=='undefined'){PW.ng=null;PW.ngFrom=fin?null:gid}SV_GUEST=false;svGuestHide();endGame();titleGo('game');return}
-    if(k==='settings'){optsOpen(null,'home');return}if(k==='sandbox'){el.hidden=true;sbOpen();return}titleGo('game')}));titleChrome();if(typeof menuFocus==='function')menuFocus(el)}
+    if(k==='settings'){optsOpen(null,'home');return}if(k==='sandbox'){el.hidden=true;sbOpen();return}titleGo('game');finOpen()}));titleChrome();if(typeof menuFocus==='function')menuFocus(el)}
 function titleGo(m){const el=document.getElementById('title');if(el)el.hidden=true;const b=document.querySelector('button[data-mode='+m+']');if(b)b.click()}
 {const hl=$('hdrLogo');if(hl)hl.src=WR_LOGO.D}   // WR token beside the title in the top menu bar (Jon, Dec 24)
 {const h1=document.querySelector('header h1');if(h1){h1.style.cursor='pointer';h1.title='Home screen';h1.addEventListener('click',titleShow)}}
@@ -11763,6 +11780,16 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.targ
   if(testerTry(i&&i.value)){proRecalc();applyRulesMode();commit();gateSync();renderSide();toast('Tester code accepted. Welcome to War Room.')}else toast('That code didn\'t work')});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.matches&&e.target.matches('[data-gatecode]')){const b=document.querySelector('[data-gatego]');if(b)b.click()}});
 setTimeout(gateSync,0);setTimeout(()=>{if(FB&&!FB_READY){FB_READY=true;gateSync()}},6000);   // stop waiting on a slow sign-in check
+// Jon Dec 26 ("Window is in the way"): the computer's bar never covers the place its message is about. When that territory or sea zone
+// sits under the bar on screen, the bar moves to the top of the map; otherwise it stays at the bottom.
+function abPlace(){try{const el=document.getElementById('aiBar');if(!el||el.hidden)return;const html=(AI_CAP&&AI_CAP.html)||'';const m=html.match(/\(([A-Z]{1,2}\d{1,3})\)/);
+  let top=false;if(m&&RIDX[m[1]]!=null&&REG[RIDX[m[1]]].lp){const r=REG[RIDX[m[1]]];const cr=(typeof stageRect==='function'?stageRect():cv.getBoundingClientRect()),br=el.getBoundingClientRect();const sc=(x,y)=>{const p=typeof proj==='function'?proj(x,y):[x,y];return [cr.left+p[0],cr.top+p[1]]};
+    const xs=[];for(const k of [-1,0,1]){const p=w2s(r.lp[0]+k*W,r.lp[1]);xs.push(p)}const pad=36;
+    top=xs.some(([x,y])=>{const [X,Y]=sc(x,y);return X>br.left-pad&&X<br.right+pad&&Y>br.top-pad&&Y<br.bottom+pad});
+    if(!top&&el.classList.contains('abTop')){const h=br.height;top=xs.some(([x,y])=>{const [X,Y]=sc(x,y);return X>br.left-pad&&X<br.right+pad&&Y>cr.bottom-10-h-pad&&Y<cr.bottom})}}
+  el.classList.toggle('abTop',top)}catch(e){}}
+aiBarRender=(f=>function(){const r=f.apply(this,arguments);abPlace();return r})(aiBarRender);
+
 })();
 </script>
 </body></html>
