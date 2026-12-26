@@ -1887,6 +1887,13 @@ html.bbpc .bq2 .c.el.many .sqx.pc{transform:scale(.7);margin:-5px -6px -4px 0}
 /* check pass Dec 26 (Q2): the bottom bar keeps one height: its caption takes at most two lines (the rest ends in ...; the Recap button has it all),
    so a long battle result never grows the bar over the board */
 #aiBar .abRow .abCap{flex:1 1 260px;min-width:160px;max-height:2.7em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+/* Jon Dec 26 (orders used per nation): the count beside the active nation on the map's phase bar; flag tab counts in dark text on every nation;
+   a full nation reads "full" on a dark chip; the panel header count stays on one line */
+.gocnt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:rgba(0,0,0,.08);border:1px solid rgba(0,0,0,.28);color:#1d1b13;font-weight:800;font-size:12px;white-space:nowrap;line-height:1.4}
+.gocnt.full{background:#1d1b13;color:#fff;border-color:#1d1b13}
+.ntabs.otabs .ntok .tcnt{background:rgba(0,0,0,.08)!important;color:#1d1b13!important;border:1px solid rgba(0,0,0,.28);white-space:nowrap}
+.ntabs.otabs .ntok .tcnt.full{background:#1d1b13!important;color:#fff!important;border-color:#1d1b13}
+.capm{white-space:nowrap}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -5867,7 +5874,32 @@ function rp(r){return (s<0.42&&r.pLo)?r.pLo:r.p}
 // Map polish (Dec 24, Jon: straight borders and redrawn coasts): coast and border line sets from the flat layout's data; the round layout has none and draws as before
 const mkP=L=>{const p=new Path2D();for(const g of L||[]){p.moveTo(g[0],g[1]);for(let i=2;i<g.length;i+=2)p.lineTo(g[i],g[i+1])}return p};const POLISH=!!(D.coast&&D.bord);const COASTP=mkP(D.coast),BORDP=mkP(D.bord);const LANDP=(()=>{const p=new Path2D();if(!POLISH)return p;for(const r of D.regions){if(r.kind==='sea'||r.kind==='oop'||r.isl)continue;for(const g of r.rings){p.moveTo(g[0],g[1]);for(let i=2;i<g.length;i+=2)p.lineTo(g[i],g[i+1]);p.closePath()}}return p})();
 const RIDX=Object.fromEntries(REG.map((r,i)=>[r.id,i]));
-function movePts(a,b){const P=D.movePaths||{};if(P[a+'|'+b])return P[a+'|'+b];if(P[b+'|'+a])return P[b+'|'+a].slice().reverse();const A=REG[RIDX[a]],B=REG[RIDX[b]];return A&&B&&A.lp&&B.lp?[A.lp,B.lp]:null}
+// Jon Dec 26 ("britains 6th fleet arrow moved thru the UK"): some stored sea routes, and some straight lines between two sea zones, cut across land
+// (A6 to A15 over southern England, A6 to A7 over Scotland, A1 to A2 over Canada...). A sea arrow now keeps to the two zones' water: where
+// the stored line crosses land, a route is found on a small grid inside the two zones, away from land, then straightened. Cached per pair.
+const SEAR={};let SEAX=null;
+function seaLand(x,y){for(const r of REG){if(r.kind==='sea'||r.kind==='oop'||!r.bb)continue;const m=r.cc?r.cc[2]:0;if(x<r.bb[0]-m||x>r.bb[2]+m||y<r.bb[1]-m||y>r.bb[3]+m)continue;if(r.cc&&Math.hypot(x-r.cc[0],y-r.cc[1])<r.cc[2])return true;if(SEAX.isPointInPath(r.p,x,y,'evenodd'))return true}return false}
+function seaCross(v){let n=0;for(let i=0;i<v.length-1;i++){const L=Math.hypot(v[i+1][0]-v[i][0],v[i+1][1]-v[i][1]),st=Math.max(2,Math.ceil(L/20));for(let j=1;j<st;j++){const t=j/st;if(seaLand(v[i][0]+(v[i+1][0]-v[i][0])*t,v[i][1]+(v[i+1][1]-v[i][1])*t))n+=L/st}}return n}
+function seaRoute(a,b,base){const k=a+'|'+b;if(k in SEAR)return SEAR[k];SEAR[k]=null;try{
+  if(!SEAX)SEAX=document.createElement('canvas').getContext('2d');const A=REG[RIDX[a]],B=REG[RIDX[b]];if(!A||!B||A.kind!=='sea'||B.kind!=='sea'||!A.lp||!B.lp||!A.bb||!B.bb)return null;
+  if(Math.abs(A.lp[0]-B.lp[0])>W/2)return null;if(seaCross(base)<40)return null;
+  const x0=Math.min(A.bb[0],B.bb[0]),y0=Math.min(A.bb[1],B.bb[1]),x1=Math.max(A.bb[2],B.bb[2]),y1=Math.max(A.bb[3],B.bb[3]);const cs=Math.max(18,Math.max(x1-x0,y1-y0)/140),nx=Math.ceil((x1-x0)/cs)+1,ny=Math.ceil((y1-y0)/cs)+1;
+  const pad=cs*1.2,free=new Uint8Array(nx*ny);const water=(x,y)=>(SEAX.isPointInPath(A.p,x,y,'evenodd')||SEAX.isPointInPath(B.p,x,y,'evenodd'))&&!seaLand(x,y);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=x0+i*cs,y=y0+j*cs;free[j*nx+i]=water(x,y)&&!seaLand(x+pad,y)&&!seaLand(x-pad,y)&&!seaLand(x,y+pad)&&!seaLand(x,y-pad)?1:0}
+  const near=p=>{let best=-1,bd=1e18;for(let c=0;c<free.length;c++)if(free[c]){const x=x0+(c%nx)*cs,y=y0+Math.floor(c/nx)*cs,d=(x-p[0])**2+(y-p[1])**2;if(d<bd){bd=d;best=c}}return best};
+  const s0=near(A.lp),g0=near(B.lp);if(s0<0||g0<0)return null;
+  const gx=g0%nx,gy=Math.floor(g0/nx),h=c=>Math.hypot(c%nx-gx,Math.floor(c/nx)-gy);const dist=new Float64Array(nx*ny).fill(1e18),prev=new Int32Array(nx*ny).fill(-1),done=new Uint8Array(nx*ny);dist[s0]=0;
+  const open=[[h(s0),s0]];let found=false,guard=0;while(open.length&&guard++<200000){let bi=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[bi][0])bi=i;const [,c]=open[bi];open[bi]=open[open.length-1];open.pop();if(done[c])continue;done[c]=1;if(c===g0){found=true;break}
+    const cx=c%nx,cy=Math.floor(c/nx);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=cx+dx,Y=cy+dy;if(X<0||Y<0||X>=nx||Y>=ny)continue;const n=Y*nx+X;if(!free[n]||done[n])continue;const nd=dist[c]+(dx&&dy?1.414:1);if(nd<dist[n]){dist[n]=nd;prev[n]=c;open.push([nd+h(n),n])}}}
+  if(!found)return null;const cells=[];for(let c=g0;c>=0;c=prev[c])cells.push([x0+(c%nx)*cs,y0+Math.floor(c/nx)*cs]);cells.reverse();
+  const clear=(p,q)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1]),st=Math.max(2,Math.ceil(L/(cs*0.5)));for(let j=1;j<st;j++){const t=j/st,x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;const c=Math.round((y-y0)/cs)*nx+Math.round((x-x0)/cs);if(!free[c])return false}return true};
+  const pts=[A.lp];let i=0;const all=[A.lp,...cells,B.lp];while(i<all.length-1){let j=all.length-1;while(j>i+1&&!(i===0||j===all.length-1?clear(all[i===0?1:i],all[j===all.length-1?j-1:j])&&!seaCross([all[i],all[j]]):clear(all[i],all[j])))j--;pts.push(all[j]);i=j}
+  if(seaCross(pts)>=seaCross(base))return null;SEAR[k]=pts;SEAR[b+'|'+a]=pts.slice().reverse();return pts}catch(e){return null}}
+// Jon Dec 26: "let's remove movement arrows during the movement phase" / "Keep for us to modify but it's distractingly inaccurate".
+// Off for players; the code stays, and a developer can turn it back on here once the arrows match where the pieces go.
+const MOVE_ARROWS=false;
+function movePts(a,b){const P=D.movePaths||{};const v0=P[a+'|'+b]||(P[b+'|'+a]&&P[b+'|'+a].slice().reverse());
+  if(v0||(REG[RIDX[a]]&&REG[RIDX[b]]&&REG[RIDX[a]].kind==='sea'&&REG[RIDX[b]].kind==='sea')){const A=REG[RIDX[a]],B=REG[RIDX[b]];const base=v0||(A&&B&&A.lp&&B.lp?[A.lp,B.lp]:null);if(base&&A&&B&&A.kind==='sea'&&B.kind==='sea'){const r=seaRoute(a,b,base);if(r)return r}if(v0)return v0}const A=REG[RIDX[a]],B=REG[RIDX[b]];return A&&B&&A.lp&&B.lp?[A.lp,B.lp]:null}
 function railPts(a,b){const k1=a+'|'+b,k2=b+'|'+a;const P=D.railPaths||{};if(P[k1])return P[k1];if(P[k2])return P[k2].slice().reverse();const A=REG[RIDX[a]],B=REG[RIDX[b]];return A&&B&&A.lp&&B.lp?[A.lp,B.lp]:null}
 // two-tap confirm inside the page (browser pop-ups are blocked in the Claude app)
 function tapConfirm(btn,label,fn){if(btn.dataset.arm==='1'){btn.dataset.arm='';clearTimeout(btn._t);btn.textContent=btn._orig;fn();return}
@@ -6150,7 +6182,9 @@ function layoutPiles(id,r,list,Sd){const TORD={Land:0,Air:1,Naval:2};
     if(WRAP){piles=[];for(const n of nats)for(const ty of ['Land','Air','Naval']){const cs=list.filter(c=>c.Nation===n&&c.Type===ty).sort((a,b)=>b.Cmd-a.Cmd);if(!cs.length)continue;
         const units={};for(const c of cs)for(const k in c.units)units[k]=(units[k]||0)+(c.units[k]||0);const grp=cs.length>1?Object.assign({},cs[0],{Cmd:'×'+cs.length,units}):null,tw0=ty==='Naval'?S*1.9:S;piles.push({n,cs,w:sboxOn(S)?Math.max(tw0,sboxM(grp||cs[0],S).sw):tw0,grp})}}
     // with the stack box (Jon Dec 26), three or more piles sit in a small grid instead of one long row, so they stay on their own land
-    const grid=WRAP&&sboxOn(S)&&piles.length>2,cols=grid?Math.ceil(Math.sqrt(piles.length)):piles.length,rh=grid?S+Math.max(...piles.map(p=>sboxM(p.grp||p.cs[0],S).sh))+S*0.25:0,nr=Math.ceil(piles.length/cols);
+    // coordinator Dec 26: closer in (no stack box), a long row that's wider than its land (Britain: 53 onto Ireland, 14 into the North Sea) uses the same grid
+    const tw0=piles.reduce((q,p)=>q+p.w,0)+gap*(piles.length-1),landW=r.bb?(r.bb[2]-r.bb[0])*s:Infinity,sbx=sboxOn(S);
+    const grid=WRAP&&piles.length>2&&(sbx||tw0>landW*0.8),cols=grid?Math.ceil(Math.sqrt(piles.length)):piles.length,rh=grid?S+Math.max(...piles.map(p=>sbx?sboxM(p.grp||p.cs[0],S).sh:stripH(p.grp||p.cs[0],S)))+S*0.25:0,nr=Math.ceil(piles.length/cols);
     const rowOf=i=>Math.floor(i/cols),rowW=k=>{const ps=piles.slice(k*cols,k*cols+cols);return ps.reduce((q,p)=>q+p.w,0)+gap*(ps.length-1)};
     const tw=piles.reduce((q,p)=>q+p.w,0)+gap*(piles.length-1);let X=grid?-rowW(0)/2:-tw/2,top=0,bot=0;
     for(const [pi,p] of piles.entries()){const k=p.cs.length;if(grid&&pi&&pi%cols===0)X=-rowW(rowOf(pi))/2;const oy=grid?(rowOf(pi)-(nr-1)/2)*rh-(rh-S)/2:0;
@@ -6207,7 +6241,7 @@ function drawCapFlag(nat,x,y,rad){const n=NAT[nat]||NAT.Neutral,im=flagImg[n.fla
 // label had no clean spot in its own territory. VCARD_STACK=false brings back the old rule (fades in from map scale 0.26 to 0.38).
 const VCARD_STACK=false;   // held until Jon has seen the pictures (value-card-dec26)
 function valueCardA(ia){if(!WRAP||!VCARD_STACK)return ia;if(SC.settings.mapInfo===false)return 0;return tokSize()>=BIG_MIN?1:0}
-function valueCardU(){return tokSize()*0.42/s}
+function valueCardU(){return tokSize()*0.42*1.25/s}   // Jon Dec 26: "I would like the resource cards 25% larger"
 function drawResBar(items,cx,y,h){const w=h*0.9,n=items.length,x0=cx-n*w/2;
   items.forEach((it,k)=>{const x=x0+k*w;const sv=it.k==='sv';const key=sv?'':it.c===RESC.o?'o':it.c===RESC.i?'i':'s';ctx.fillStyle=sv?'#ffffff':it.c;ctx.fillRect(x,y,w,h);
     ctx.fillStyle=sv?'#111':RESC_TXT[key];ctx.font='800 '+(h*0.82)+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(it.v),x+w/2,y+h*0.54)});
@@ -6420,7 +6454,7 @@ function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0
     const ia=SC.settings.mapInfo===false?0:Math.max(0,Math.min(1,(s-0.26)/0.12));
     if(ia>0){ctx.globalAlpha=ia;const pr=Math.max(9,Math.min(15,26*s))/s;for(const key in (D.portPts||{})){const id=key.split('|')[0];const x=T(id);if(!x||!x.Port)continue;const q=D.portPts[key];upright(q[0],q[1],()=>drawPort(0,0,pr))}const cu=Math.max(10,Math.min(16,28*s))/s;for(const c of (D.convoys||[])){const amt=(c.o||0)+(c.i||0)+(c.s||0);if(!amt)continue;if(c.ocean){const r=REG[RIDX[c.z]];if(r&&r.lp)upright(r.lp[0],r.lp[1],()=>drawConvoyRing(0,cu*3.2,cu,c,true));continue}const q=(D.ringPts||{})[c.port+'|'+c.z];if(q)upright(q[0],q[1],()=>drawConvoyRing(0,0,cu,c,false))}ctx.globalAlpha=1}
     for(const r of REG){if(!r.lp)continue;if(r.kind==='ice'&&typeof hubGeo==='function'&&hubGeo())continue;if((r.bb[2]-r.bb[0])*s<22)continue;const MK=(D.marks||{})[r.id]||{},AN=MK.g||r.lp;const has=!MK.g&&LABELY[r.id]!==undefined;
-      const cardA=valueCardA(ia),items=cardA>0?infoItems(r):[];const u=WRAP&&VCARD_STACK?Math.min(fs*0.78,valueCardU()):fs*0.78,rows=[[]];for(const it of items){if(it.k==='gap'){rows.push([]);continue}rows[rows.length-1].push(it)}
+      const cardA=valueCardA(ia),items=cardA>0?infoItems(r):[];const u=WRAP&&VCARD_STACK?Math.min(fs*0.78*1.25,valueCardU()):fs*0.78,rows=[[]];for(const it of items){if(it.k==='gap'){rows.push([]);continue}rows[rows.length-1].push(it)}
       const rw=[items.length*u*1.25*0.9],iw=rw[0],rh=u*1.25,rg=0;
       const showI=items.length&&iw*s<=Math.max(60,(r.bb[2]-r.bb[0])*s*1.15);const sh=showI?rows.length*rh+(rows.length-1)*rg:0;
       let ly=(has?LABELY[r.id]-fs*0.62-(showI?sh+2/s:0):AN[1])-AN[1];   // offset up the screen from the label point
@@ -7254,19 +7288,27 @@ function nearestUnlanded(from){const g=G();const left=airToLand().filter(c=>c!==
   const d=c=>{const b=REG[RIDX[c.At]];if(!a||!b||!a.lp||!b.lp)return 1e9;let dx=Math.abs(a.lp[0]-b.lp[0]);dx=Math.min(dx,WP-dx);return (c.At===from.At?0:1e6)+(c.Nation===from.Nation?0:2e5)+Math.hypot(dx,a.lp[1]-b.lp[1])};
   const n=left.sort((x,y)=>d(x)-d(y))[0];return {cmd:n,reg:RIDX[n.At]}}
 let LEGAL=null,LEGALFOR=null;
+// Jon Dec 26 ("Highlighting past sea zone p4 is incorrect"): a reachable sea zone lit its islands too (its outline includes the island rings).
+// Now only the zone's outer edge is outlined, and land inside it that isn't itself a place to go stays unlit.
+function outerP(r){if(r.pOut)return r.pOut;const R=r.rings||[];const inside=(g,x,y)=>{let ins=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2){const xi=g[i],yi=g[i+1],xj=g[j],yj=g[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins};
+  const P=new Path2D();R.forEach((g,k)=>{const n=R.filter((h,m)=>m!==k&&inside(h,g[0],g[1])).length;if(n%2)return;P.moveTo(g[0],g[1]);for(let i=2;i<g.length;i+=2)P.lineTo(g[i],g[i+1]);P.closePath()});r.pOut=P;return P}
+function hlClipOut(r,L){const bb=r.bb;if(!bb)return;const box=()=>{const P=new Path2D();P.rect(bb[0]-10,bb[1]-10,bb[2]-bb[0]+20,bb[3]-bb[1]+20);return P};
+  // one clip per unreachable land shape (rect minus that shape), so the clips together cut out all of them, even where an island sits inside its own disc
+  for(const q of REG){if(q.kind==='sea'||q.kind==='oop'||L[q.id]||!q.bb)continue;if(q.bb[2]<bb[0]||q.bb[0]>bb[2]||q.bb[3]<bb[1]||q.bb[1]>bb[3])continue;
+    let P=box();P.addPath(q.p);ctx.clip(P,'evenodd');if(q.cc){const rr=q.cc[2]+1.5/s;P=box();P.moveTo(q.cc[0]+rr,q.cc[1]);P.arc(q.cc[0],q.cc[1],rr,0,Math.PI*2);ctx.clip(P,'evenodd')}}}
 function legalForSel(){const g=G();const CF=cfLegal();if(CF)return CF;if(g&&g.phase===5&&g.refit&&g.refit.step===1&&sel&&sel.cmd&&airToLand().includes(sel.cmd)){const o={};for(const x of landingSpots(sel.cmd))o[x.id]={how:'land'};return o}
   if(!g||g.phase!==2||g.locked||!sel||!sel.cmd||g.hard)return null;if(LEGALFOR!==sel.cmd.id+':'+SC.cmds.length+':'+(g.orders[sel.cmd.Nation]||[]).length){LEGAL=planFrom(sel.cmd,()=>withPactDests(sel.cmd));LEGALFOR=sel.cmd.id+':'+SC.cmds.length+':'+(g.orders[sel.cmd.Nation]||[]).length}return LEGAL}
 let shimmerOn=false,shimmerRaf=0;
 function shimCmd(){return hover&&hover.cmd?hover.cmd:(sel&&sel.cmd?sel.cmd:null)}
 function shimmerLoop(){shimmerRaf=0;const c=shimCmd();if(c&&G()&&orderOf(c)&&!orderOf(c).done){draw();shimmerRaf=requestAnimationFrame(()=>setTimeout(shimmerLoop,33))}}
 function drawGameOverlay(){const g=G();if(!g)return;if(typeof stDraw==='function')try{stDraw()}catch(e){STRAT.drawErr=String(e&&e.stack||e)}drawCFPlan();if(typeof drawMoveFx==='function'&&!GL3D)drawMoveFx(false);if(typeof drawPlacement==='function')drawPlacement();
-  const L=mode==='game'?legalForSel():null;if(L){for(const id in L){const r=REG[RIDX[id]];if(!r)continue;if(L[id].pact){ctx.save();ctx.fillStyle='rgba(220,60,40,.28)';ctx.fill(r.p,'evenodd');ctx.setLineDash([7/s,5/s]);ctx.strokeStyle='#ff6a50';ctx.lineWidth=3/s;ctx.stroke(r.p);ctx.restore();continue}ctx.fillStyle=L[id].how.startsWith('rail')?'rgba(120,220,140,.25)':'rgba(255,255,255,.22)';ctx.fill(r.p,'evenodd');ctx.strokeStyle='#9cf0a8';ctx.lineWidth=2.5/s;ctx.stroke(r.p)}}
+  const L=mode==='game'?legalForSel():null;if(L){for(const id in L){const r=REG[RIDX[id]];if(!r)continue;if(L[id].pact){ctx.save();ctx.fillStyle='rgba(220,60,40,.28)';ctx.fill(r.p,'evenodd');ctx.setLineDash([7/s,5/s]);ctx.strokeStyle='#ff6a50';ctx.lineWidth=3/s;ctx.stroke(r.p);ctx.restore();continue}ctx.save();if(r.kind==='sea')hlClipOut(r,L);ctx.fillStyle=L[id].how.startsWith('rail')?'rgba(120,220,140,.25)':'rgba(255,255,255,.22)';ctx.fill(r.p,'evenodd');ctx.strokeStyle='#9cf0a8';ctx.lineWidth=2.5/s;ctx.stroke(r.kind==='sea'?outerP(r):r.p);ctx.restore()}}
   if(g.phase===5&&g.refit&&g.refit.step===1){for(const c of airToLand()){const to=g.refit.land[c.id];if(!to||to===c.At)continue;const a=REG[RIDX[c.At]],b=REG[RIDX[to]];if(!a||!b||!a.lp||!b.lp)continue;
       let ax=a.lp[0],ay=a.lp[1];const tb=tokenBoxes.find(x=>!x.badge&&x.c===c);if(tb){[ax,ay]=off2w(tb.mx,tb.my,tb.dx+tb.w/2,tb.dy+tb.h/2)}let bx=b.lp[0];while(bx-ax>WP/2)bx-=W;while(ax-bx>WP/2)bx+=W;
       const col=lighten((NAT[c.Nation]||{}).color||'#fff'),on=sel&&sel.cmd===c;ctx.beginPath();ctx.moveTo(ax,ay);const mx=(ax+bx)/2,my=(ay+b.lp[1])/2-Math.hypot(bx-ax,b.lp[1]-ay)*0.18;ctx.quadraticCurveTo(mx,my,bx,b.lp[1]);
       ctx.lineCap='round';ctx.lineWidth=8/s;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.stroke();ctx.lineWidth=(on?5:4)/s;ctx.strokeStyle=col;ctx.stroke();
       arrowHead(bx,b.lp[1],Math.atan2(b.lp[1]-my,bx-mx),col)}}
-  if(g.phase===2||(g.phase===3&&!g.moveDone)){const mover=g.phase===3&&!g.moveDone?g.turn[g.moveIdx]:null;for(const n of PLAY_NATIONS){if(g.phase===2&&((typeof aiSealed==='function'&&aiSealed(n))||planHidden(n)))continue;const nx=(g.orders[n]||[]).findIndex(q=>!q.done);for(const [oi,o] of (g.orders[n]||[]).entries()){if(o.done&&o.done!=='moved')continue;if(g.phase===3&&!o.done&&!(n===mover&&oi===nx))continue;const c0=SC.cmds.find(x=>x.id===o.cmd);if(!c0&&!o.done)continue;
+  if(g.phase===2||(MOVE_ARROWS&&g.phase===3&&!g.moveDone)){const mover=g.phase===3&&!g.moveDone?g.turn[g.moveIdx]:null;for(const n of PLAY_NATIONS){if(g.phase===2&&((typeof aiSealed==='function'&&aiSealed(n))||planHidden(n)))continue;const nx=(g.orders[n]||[]).findIndex(q=>!q.done);for(const [oi,o] of (g.orders[n]||[]).entries()){if(o.done&&o.done!=='moved')continue;if(g.phase===3&&!o.done&&!(n===mover&&oi===nx))continue;const c0=SC.cmds.find(x=>x.id===o.cmd);if(!c0&&!o.done)continue;
     const past=!!o.done;const c=past?{id:o.cmd,At:(o.path&&o.path[0])||o.dest,Type:c0?c0.Type:'Land',Nation:n}:c0;if(past&&c.At===o.dest)continue;const pts=orderPts(c,o);if(!pts||pts.length<2)continue;ctx.save();if(past)ctx.globalAlpha=0.42;
     if(!past){const tb=tokenBoxes.find(b=>!b.badge&&b.c===c);if(tb){let [x,y]=off2w(tb.mx,tb.my,tb.dx+tb.w/2,tb.dy+tb.h/2);const rl=o.how&&o.how.startsWith('rail');const nx=(rl?pts[0]:pts[1])[0];while(x-nx>WP/2)x-=W;while(nx-x>WP/2)x+=W;if(rl)pts.unshift([x,y]);else pts[0]=[x,y];if(pts.ctrl)pts.ctrl=[2*pts[1][0]-(pts[0][0]+pts[2][0])/2,2*pts[1][1]-(pts[0][1]+pts[2][1])/2]}}
     const col=(NAT[n]||{}).color||'#fff';ctx.lineJoin='round';const line=()=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);if(pts.ctrl){ctx.quadraticCurveTo(pts.ctrl[0],pts.ctrl[1],pts[2][0],pts[2][1])}else if(pts.air&&pts.length>2){for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;ctx.quadraticCurveTo(pts[i][0],pts[i][1],i===pts.length-2?pts[i+1][0]:mx,i===pts.length-2?pts[i+1][1]:my)}}else for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1])};
@@ -7304,7 +7346,7 @@ function gamePanel(){const g=G();if(!g)return '<h3>Play</h3><p class="muted">Sta
     h+=g.collected?'<p class="okline">'+ic('i-star')+' Income collected for every nation.</p>':'';
     h+='<div class="btns">'+(g.collected?'':'<button id="gCollect" class="pri big">Collect income</button>')+'<button id="gNext"'+(g.collected?' class="pri big"':'')+'>Go to Planning →</button></div><p class="muted tiny">Tip: you can split or merge stacks on the map during this phase.</p>'}
   if(g.phase===2){if(!g.locked){const n=g.active;
-      h+='<div class="ntabs otabs">'+PLAY_NATIONS.filter(x=>!(g.collapsed&&g.collapsed[x])).map(x=>{const k=ordUsed(x),L=ORDER_LIMIT(x);return '<button data-nat="'+x+'" class="ntok'+(x===n?' on':'')+(isHumanNat(x)?'':' cpu')+'" style="--n:'+NAT[x].color+';--nt:'+inkOn(NAT[x].color)+'" title="'+esc(NAT[x].name||x)+(isHumanNat(x)?'':' (computer)')+'">'+natFlag(x)+'<b>'+esc(NAT[x].short||x)+'</b><span class="tcnt'+(k>=L?' full':'')+'">'+(natLocked('orders',x)?'🔒':k+'/'+L)+'</span></button>'}).join('')+'</div>';
+      h+='<div class="ntabs otabs">'+PLAY_NATIONS.filter(x=>!(g.collapsed&&g.collapsed[x])).map(x=>{const k=ordUsed(x),L=ORDER_LIMIT(x);return '<button data-nat="'+x+'" class="ntok'+(x===n?' on':'')+(isHumanNat(x)?'':' cpu')+'" style="--n:'+NAT[x].color+';--nt:'+inkOn(NAT[x].color)+'" title="'+esc(NAT[x].name||x)+(isHumanNat(x)?'':' (computer)')+'">'+natFlag(x)+'<b>'+esc(NAT[x].short||x)+'</b><span class="tcnt'+(k>=L?' full':'')+'">'+(natLocked('orders',x)?'🔒':(typeof aiSealed==='function'&&aiSealed(x))?'–':k+'/'+L+(k>=L?' full':''))+'</span></button>'}).join('')+'</div>';
       const h0=h.length,sealed=typeof aiSealed==='function'&&aiSealed(n);const os=g.orders[n]||[];h+='<div class="pcard"><div class="lab">'+ic('i-chev')+' '+esc(NAT[n].name)+' · ORDERS <span class="sp"></span><span class="capm'+(ordUsed(n)>=ORDER_LIMIT(n)?' over':'')+'">'+ordUsed(n)+' / '+ORDER_LIMIT(n)+'</span></div>';
       h+=os.length?'<div class="olist">'+os.map((o,i)=>{const c=SC.cmds.find(x=>x.id===o.cmd);const comp=c?UNIT_KEYS.filter(k=>c.units[k]).map(k=>sqx(k,c.units[k],'','','mini')).join(''):'';
           return '<div class="ord'+(o.legal===false?' bad':'')+'"><span class="onum">'+(i+1)+'</span><span class="ocmd"><span class="oct">'+ic(c?(c.Type==='Air'?'u-ftr':c.Type==='Naval'?'u-bb':'u-tank'):'i-x')+(c?c.Cmd:'?')+'</span><span class="ocomp">'+comp+'</span></span><span class="oroute"><b>'+(c?placeLbl(c.At):'?')+'</b>'+ic('i-chev')+'<b class="od">'+placeLbl(o.dest)+'</b><small>'+esc(o.how)+(o.legal===false?' · illegal':'')+'</small>'+(o.pact&&pactOn()?'<span class="pbrk">breaks Pact</span>':'')+'</span><button data-rmo="'+i+'" class="danger ox" title="Remove order">✕</button></div>'}).join('')+'</div>'
@@ -10288,9 +10330,11 @@ function renderGuide(){let el=$('guide');if(mode!=='game'||!G()||(typeof REPLAY!
   const steps2=g?'<div class="gsteps">'+sv+PHASES.slice(1).map((p,i)=>'<span class="'+(i+1===g.phase?'on'+(SIDEV==='phase'?' sel':''):i+1<g.phase?'done':'')+'"'+(i+1===g.phase?' data-sv="phase"':'')+' title="'+esc(p)+'">'+(i+1)+'</span>').join('')+'</div>':'';
   // slim one-line bar on the map (tap to open the full tip, '–' shrinks it to a pill); the same block also sits at the top of the left panel
   const gm=guideMode(),act=g?activeNat():null,an=act&&NAT[act]?'<span class="gact" style="--n:'+NAT[act].color+'">'+esc(NAT[act].short||act)+'</span>':'';
-  if(gm==='min'){el.className='gmin';el.innerHTML='<button class="gpill" data-gm="slim" title="Show the turn bar">'+(g?'<b>R'+g.round+'</b> '+g.phase+' · '+esc(PHASES[g.phase]):'')+(an?' '+an:'')+' <span class="gx">▾</span></button>'}
+  // Jon Dec 26 ("I need an easy way to monitor how many orders a nation has used"): in Planning the bar on the map also shows the active nation's count
+  const ocN=g&&g.phase===2&&!g.locked&&act&&PLAY_NATIONS.includes(act)&&!(typeof aiSealed==='function'&&aiSealed(act))&&typeof ordUsed==='function'?act:null,ocU=ocN?ordUsed(ocN):0,ocL=ocN?ORDER_LIMIT(ocN):0,oc=ocN?' <span class="gocnt'+(ocU>=ocL?' full':'')+'" title="Orders used">'+ocU+' of '+ocL+' orders'+(ocU>=ocL?' · full':'')+'</span>':'';
+  if(gm==='min'){el.className='gmin';el.innerHTML='<button class="gpill" data-gm="slim" title="Show the turn bar">'+(g?'<b>R'+g.round+'</b> '+g.phase+' · '+esc(PHASES[g.phase]):'')+(an?' '+an:'')+oc+' <span class="gx">▾</span></button>'}
   else{const open=gm==='open';el.className=open?'gopen':'gslim';
-    el.innerHTML=(open&&g?turnTicker(g):'')+(g?'<div class="gr"><b>R'+g.round+'</b>'+steps2+'<span class="gp">'+esc(PHASES[g.phase])+'</span>'+an+'</div>':'')+'<div class="gt" data-gm="'+(open?'slim':'open')+'" title="'+(open?'Show less':'Show the full tip')+'">'+esc(gd.t)+(g?vaPhaseLine(g):'')+'</div>'+(g&&SIDEV==='summary'&&open?'<button id="guideGo" class="pri">'+esc(gd.b)+'</button>':'')+vaCostHTML()+'<button class="gbtn gmute" data-gmute title="'+(SNDON?'Sound on: tap to mute':'Muted: tap for sound')+'" aria-label="'+(SNDON?'Mute':'Unmute')+'">'+(SNDON?'🔊':'🔇')+'</button><button class="gbtn" data-gm="min" title="Minimise">–</button>'}
+    el.innerHTML=(open&&g?turnTicker(g):'')+(g?'<div class="gr"><b>R'+g.round+'</b>'+steps2+'<span class="gp">'+esc(PHASES[g.phase])+'</span>'+an+oc+'</div>':'')+'<div class="gt" data-gm="'+(open?'slim':'open')+'" title="'+(open?'Show less':'Show the full tip')+'">'+esc(gd.t)+(g?vaPhaseLine(g):'')+'</div>'+(g&&SIDEV==='summary'&&open?'<button id="guideGo" class="pri">'+esc(gd.b)+'</button>':'')+vaCostHTML()+'<button class="gbtn gmute" data-gmute title="'+(SNDON?'Sound on: tap to mute':'Muted: tap for sound')+'" aria-label="'+(SNDON?'Mute':'Unmute')+'">'+(SNDON?'🔊':'🔇')+'</button><button class="gbtn" data-gm="min" title="Minimise">–</button>'}
   const b=$('guideGo');if(b)b.addEventListener('click',()=>{if(!G()){startGame();return}setSideView('phase')});
   const mu=el.querySelector('[data-gmute]');if(mu)mu.addEventListener('click',()=>{SNDON=!SNDON;try{localStorage.setItem('wr-snd',SNDON?'1':'0')}catch(e){}renderGuide()});
   el.querySelectorAll('[data-sv]').forEach(x=>x.addEventListener('click',e=>{e.stopPropagation();setSideView(x.dataset.sv)}));
@@ -10668,7 +10712,9 @@ let MVFX=[],mvRAF=null,AI_PAUSE=false,AI_CAP=null,AI_RECAP={round:0,items:[]},RE
 let SLIDES={};
 function mvTick(){if(mvRAF)return;const step=()=>{const now=performance.now();MVFX=MVFX.filter(m=>now-m.t0<m.dur);slideApply(now);draw();mvRAF=(MVFX.length||Object.keys(SLIDES).length)?requestAnimationFrame(step):null};mvRAF=requestAnimationFrame(step)}
 // a moved stack glides region by region along the route it took, ending on its own spot in the destination
-function slideAdd(id,path){const pts=path.map(r=>REG[RIDX[r]]).filter(r=>r&&r.lp).map(r=>[r.lp[0],r.lp[1]]);if(pts.length<2)return;const sp=typeof aiSpeed==='function'?aiSpeed():1800*PACE;SLIDES[id]={pts,t0:performance.now(),dur:Math.max(700*PACE,Math.min(3200*PACE,(sp||900*PACE)*0.8))};mvTick()}
+function slideAdd(id,path){let pts=path.map(r=>REG[RIDX[r]]).filter(r=>r&&r.lp).map(r=>[r.lp[0],r.lp[1]]);if(pts.length<2)return;
+  // a ship sliding from one sea zone to the next follows the same water route as its arrow, not a straight line over land (Dec 26)
+  try{const R=path.map(r=>REG[RIDX[r]]);if(R.every(r=>r&&r.lp&&r.kind==='sea')){const q=[];for(let i=0;i<path.length-1;i++){const seg=movePts(path[i],path[i+1]);if(!seg){q.length=0;break}for(let k=q.length?1:0;k<seg.length;k++){let x=seg[k][0];if(q.length){const px=q[q.length-1][0];while(x-px>WP/2)x-=W;while(px-x>WP/2)x+=W}q.push([x,seg[k][1]])}}if(q.length>=2)pts=q}}catch(e){}const sp=typeof aiSpeed==='function'?aiSpeed():1800*PACE;SLIDES[id]={pts,t0:performance.now(),dur:Math.max(700*PACE,Math.min(3200*PACE,(sp||900*PACE)*0.8))};mvTick()}
 function slideApply(now){now=now||performance.now();let any=false;for(const b of tokenBoxes){if(!b.c||b.badge)continue;const S0=SLIDES[b.c.id];if(b.hx===undefined){if(!S0)continue;b.hx=b.mx;b.hy=b.my}if(!S0){b.mx=b.hx;b.my=b.hy;continue}
     const p=Math.min(1,(now-S0.t0)/S0.dur);const pts=S0.pts.slice(0,-1).concat([[b.hx,b.hy]]);const e=p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;const f=e*(pts.length-1),i=Math.min(pts.length-2,Math.floor(f)),t=f-i;const A=pts[i],B=pts[i+1];
     if(Math.abs(B[0]-A[0])>WP/2){b.mx=t<0.5?A[0]:B[0];b.my=t<0.5?A[1]:B[1]}else{b.mx=A[0]+(B[0]-A[0])*t;b.my=A[1]+(B[1]-A[1])*t}any=true}
@@ -10678,7 +10724,7 @@ function mvFxAdd(m){m.t0=performance.now();m.dur=m.dur||Math.max(2200*PACE,(type
 function drawMoveFx(top){if(!MVFX.length)return;const now=performance.now();const u=top?1:1/s;const P=top?((x,y)=>{const q=w2s(x,y);return proj(q[0],q[1])}):((x,y)=>[x,y]);ctx.save();if(top)ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const m of MVFX){const p=Math.min(1,(now-m.t0)/m.dur);const a=REG[RIDX[m.from]],b=REG[RIDX[m.to]];if(!b||!b.lp)continue;const fade=p>0.75?1-(p-0.75)/0.25:1;
     const col=m.kind==='battle'?'#ff5a3c':lighten((NAT[m.nat]||{}).color||'#ffffff');let bx=b.lp[0],by=b.lp[1];ctx.save();ctx.globalAlpha=fade;let B2=P(bx,by);
-    if(a&&a.lp&&m.from!==m.to&&m.kind!=='battle'){const ax=a.lp[0],ay=a.lp[1];while(bx-ax>WP/2)bx-=W;while(ax-bx>WP/2)bx+=W;B2=P(bx,by);const A2=P(ax,ay);const g2=Math.min(1,p/0.35);const mx=(A2[0]+B2[0])/2,my=(A2[1]+B2[1])/2-Math.hypot(B2[0]-A2[0],B2[1]-A2[1])*0.18;
+    if(a&&a.lp&&m.from!==m.to&&m.kind!=='battle'&&(MOVE_ARROWS||m.ask)){const ax=a.lp[0],ay=a.lp[1];while(bx-ax>WP/2)bx-=W;while(ax-bx>WP/2)bx+=W;B2=P(bx,by);const A2=P(ax,ay);const g2=Math.min(1,p/0.35);const mx=(A2[0]+B2[0])/2,my=(A2[1]+B2[1])/2-Math.hypot(B2[0]-A2[0],B2[1]-A2[1])*0.18;
       let RP=null;if(m.route&&m.route.length>2){let px=ax;RP=[];for(const rid of m.route){const rr=REG[RIDX[rid]];if(!rr||!rr.lp){RP=null;break}let x=rr.lp[0];while(x-px>WP/2)x-=W;while(px-x>WP/2)x+=W;px=x;RP.push(P(x,rr.lp[1]))}if(RP){B2=RP[RP.length-1]}}
       const q=RP?(t=>{const f=t*(RP.length-1),i=Math.min(RP.length-2,Math.floor(f)),u2=f-i;return [RP[i][0]+(RP[i+1][0]-RP[i][0])*u2,RP[i][1]+(RP[i+1][1]-RP[i][1])*u2]}):(t=>[(1-t)*(1-t)*A2[0]+2*(1-t)*t*mx+t*t*B2[0],(1-t)*(1-t)*A2[1]+2*(1-t)*t*my+t*t*B2[1]]);const N=RP?60:24;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(A2[0],A2[1]);let last=A2,prev=A2;for(let i=1;i<=Math.max(1,Math.round(N*g2));i++){prev=last;last=q(i/N);ctx.lineTo(last[0],last[1])}
       ctx.lineWidth=10*u;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.stroke();ctx.lineWidth=6*u;ctx.strokeStyle=col;ctx.stroke();ctx.lineWidth=1.6*u;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();
@@ -10720,7 +10766,7 @@ function aiBarRender(){let el=document.getElementById('aiBar');const g=G();if(g&
       if(k==='pause'){AI_PAUSE=!AI_PAUSE;pauseKeep();if(AI_PAUSE&&typeof AI_T!=='undefined'&&AI_T){clearTimeout(AI_T);AI_T=null}renderAll()}
       else if(k==='step'){AI_PAUSE=true;pauseKeep();if(typeof AI_T!=='undefined'&&AI_T){clearTimeout(AI_T);AI_T=null}const a=aiNext();if(a){AI_ACTING=true;try{a.fn()}catch(err){console.error(err)}finally{AI_ACTING=false}}else toast('The AI is waiting on a player');renderAll()}
       else if(k==='recap'){RECAP_OPEN=!RECAP_OPEN;RECAP_NEW=false;aiBarRender()}
-      else if(k==='show'){const it=AI_RECAP.items[+b.dataset.i];if(it)mvFxAdd({kind:it.kind==='battle'?'battle':undefined,nat:it.nat,from:it.from,to:it.to,dur:3200})}});
+      else if(k==='show'){const it=AI_RECAP.items[+b.dataset.i];if(it)mvFxAdd({kind:it.kind==='battle'?'battle':undefined,nat:it.nat,from:it.from,to:it.to,dur:3200,ask:true})}});
     el.addEventListener('change',e=>{const t=e.target;if(t&&t.matches('[data-absp]')){try{localStorage.setItem('wr-aispeed',t.value)}catch(err){}}})}
   el.hidden=false;document.body.classList.add('hasbar');const anyAI=PLAY_NATIONS.some(n=>aiOn(n));const cap=AI_CAP;const col=cap&&cap.nat&&NAT[cap.nat]?NAT[cap.nat].color:'#c9a227';
   let h='';if(RECAP_OPEN){const mv=AI_RECAP.items.map((it,i)=>[it,i]);const moves=mv.filter(([it])=>it.kind==='move'),bat=mv.filter(([it])=>it.kind==='battle');const row=([it,i])=>'<button data-ab="show" data-i="'+i+'" title="Show it on the map">'+it.html+'</button>';
@@ -10980,7 +11026,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 1f0b6d2'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 1f0b6d2';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 73b78bd'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 73b78bd';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
