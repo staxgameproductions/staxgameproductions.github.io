@@ -6350,7 +6350,7 @@ setTimeout(()=>{const q=document.getElementById('placeQ'),dl=document.getElement
   dl.innerHTML=L.map(([id,nm])=>'<option value="'+esc(nm)+' ('+esc(id)+')">').join('');
   const go=()=>{const v=q.value.trim().toLowerCase();if(!v)return;const m=v.match(/\(([a-z]+\d+)\)\s*$/i);let hit=m?L.find(x=>x[0].toLowerCase()===m[1].toLowerCase()):null;
     if(!hit)hit=L.find(x=>x[0].toLowerCase()===v)||L.find(x=>String(x[1]).toLowerCase()===v)||L.find(x=>String(x[1]).toLowerCase().startsWith(v))||L.find(x=>String(x[1]).toLowerCase().includes(v));
-    if(!hit){toast('No place called “'+q.value.trim()+'”');return}flyTo([hit[0]],{keepRot:true});if(mode==='game'){TERR_OPEN=true;sel={reg:RIDX[hit[0]]};draw();renderCard()}q.value='';q.blur()};
+    if(!hit){toast('No place called “'+q.value.trim()+'”');return}flyTo([hit[0]],{keepRot:true,always:true});if(mode==='game'){TERR_OPEN=true;sel={reg:RIDX[hit[0]]};draw();renderCard()}q.value='';q.blur()};
   q.addEventListener('change',go);q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}e.stopPropagation()})}},0);
 // new-player review item 30: plus and minus buttons beside Fit map, zooming on the middle of the map like the wheel
 for(const [id,d] of [['zIn',-120],['zOut',120]]){const b=document.getElementById(id);if(b)b.addEventListener('click',()=>{const r=stageRect();for(let i=0;i<2;i++)cv.dispatchEvent(new WheelEvent('wheel',{deltaY:d,clientX:r.left+r.width/2,clientY:r.top+r.height/2,cancelable:true,bubbles:true}))})}
@@ -7620,10 +7620,15 @@ function finishDebrief(){const g=cg(),B=g.combat.battle,D0=B.debrief;const lines
   g.combat.done.push({id,log:B.log.slice(-12),rolls:(B.rolls||[]).slice(-40),res:lines.slice(0,12),holder:T(id).Owner});g.combat.battle=null;g.combat.chooser++;nextChooser();if(!g.combat.left.length)glog('All hotspots resolved');winNow('battle');commit();renderAll()}
 // ---- show before commit: fly the camera to the place an action affects, highlight it, then confirm ----
 let FOCUS=null,flyRaf=0;
-function flyTo(ids,opt){opt=opt||{};let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;if(opt.box){[x0,y0,x1,y1]=opt.box}else{ids=(ids||[]).filter(id=>RIDX[id]!=null&&REG[RIDX[id]]&&REG[RIDX[id]].bb);if(!ids.length)return;
+// Jon Dec 26 ("It's zooming to stack even when the camera is already on the stack"): a flight to places already on screen doesn't move the camera;
+// one to places off screen slides over at the player's own zoom (zooming out only if they can't all fit). Find a place (opt.always) and Fit map keep their own flights.
+function flySeen(ids){return ids.every(id=>{const r=REG[RIDX[id]];if(!r||!r.lp)return false;for(const sh of (typeof SH3!=='undefined'?SH3:[0])){const A=w2s(r.lp[0]+sh,r.lp[1]);const P=proj(A[0],A[1]);if(P[0]>VW*0.06&&P[0]<VW*0.94&&P[1]>VH*0.08&&P[1]<VH*0.88)return true}return false})}
+function flyTo(ids,opt){opt=opt||{};if(!opt.box&&!opt.always&&VW>0){ids=(ids||[]).filter(id=>RIDX[id]!=null&&REG[RIDX[id]]&&REG[RIDX[id]].bb);if(!ids.length)return;try{if(flySeen(ids)){draw();return}}catch(e){}opt=Object.assign({},opt,{keepZoom:true})}
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;if(opt.box){[x0,y0,x1,y1]=opt.box}else{ids=(ids||[]).filter(id=>RIDX[id]!=null&&REG[RIDX[id]]&&REG[RIDX[id]].bb);if(!ids.length)return;
   let c0=null;for(const id of ids){const b0=REG[RIDX[id]].bb;let sh=0;if(WRAP&&c0!=null){const cx=(b0[0]+b0[2])/2;while(cx+sh-c0>W/2)sh-=W;while(c0-(cx+sh)>W/2)sh+=W}const b=[b0[0]+sh,b0[1],b0[2]+sh,b0[3]];if(c0==null)c0=(b[0]+b[2])/2;x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}}   // flat map: take each place's copy nearest the first, so Alaska to Canada doesn't span the world
   const pad=1.7,bw=Math.max(1,x1-x0),bh=Math.max(1,y1-y0);let ts=Math.min(VW/(bw*pad),VH/(bh*pad));
-  ts=Math.max(minS(),Math.min(opt.maxS||1.6,ts));
+  ts=Math.max(minS(),Math.min(opt.maxS||1.6,ts));if(opt.keepZoom){let lx0=1e9,lx1=-1e9,ly0=1e9,ly1=-1e9,c0=null;for(const id of ids){const L=REG[RIDX[id]].lp;if(!L)continue;let lx=L[0];if(WRAP&&c0!=null){while(lx-c0>W/2)lx-=W;while(c0-lx>W/2)lx+=W}if(c0==null)c0=lx;lx0=Math.min(lx0,lx);lx1=Math.max(lx1,lx);ly0=Math.min(ly0,L[1]);ly1=Math.max(ly1,L[1])}
+    ts=s;if(lx1>lx0)ts=Math.min(ts,VW*0.8/(lx1-lx0));if(ly1>ly0)ts=Math.min(ts,VH*0.72/(ly1-ly0));ts=Math.max(minS(),ts)}   // never zooms in; zooms out only if the places can't all be seen at once
   const cx=(x0+x1)/2,cy=(y0+y1)/2,s0=s,[wx0,wy0]=viewCenter(),r0=ROT,dr=opt.keepRot?0:angWrap(rotFor(cx,cy,ts,ROT)-ROT),t0=performance.now(),dur=opt.instant?0:520;cancelAnimationFrame(flyRaf);cancelAnimationFrame(rotRaf);rotRaf=0;
   const fast=dur>0&&!dr&&flyFastOK()&&flyPrep(ts,cx,cy,s0,wx0,wy0);
   const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;s=s0+(ts-s0)*e;setRot(r0+dr*e);centerAt(wx0+(cx-wx0)*e,wy0+(cy-wy0)*e);if(k>=1)clampView();
@@ -10739,7 +10744,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 4d996e6'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 4d996e6';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 b74845f'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 b74845f';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
