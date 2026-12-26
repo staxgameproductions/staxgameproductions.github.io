@@ -6186,7 +6186,10 @@ function drawToken(c,x,y,w,h,S){ctx.setLineDash([]);ctx.lineCap='butt';const n=N
   const rows=UNITS[c.Type].filter(([k])=>(c.units[k]||0)>0);
   {const lh=Math.min(h/(rows.length+0.4),S*0.3),dot=Math.max(6,Math.min(S*0.22,lh*0.8)),fs=Math.max(8,dot*1.0);let yy=y+h/2-lh*(rows.length-1)/2;const dx=x+w-sw+(c.Type==='Air'?sw*0.08:sw*0.1);
     ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='700 '+fs+'px "Barlow Condensed",sans-serif';
-    // under BIG_MIN the dots are too small to read: the stripe stays, the dots go
+    // Jon Dec 26 ("I need troop composition appearing at this zoom level"): under BIG_MIN the counts can't be read, so the black stripe shows
+    // one solid block per troop type, in the same colours and order as the dots, filling the stripe (no numbers); from BIG_MIN up, dots and counts
+    if(WRAP&&S<BIG_MIN&&rows.length){const mx=Math.max(1,sw*0.14),bw=sw-2*mx,gp=Math.max(1,h*0.05),my=Math.max(1,h*0.08),bh=(h-2*my-gp*(rows.length-1))/rows.length;
+      if(bw>=2&&bh>=1.5){let by=y+my;for(const [,,col] of rows){ctx.fillStyle=col;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+w-sw+mx,by,bw,bh,Math.min(1.5,bh/3));else ctx.rect(x+w-sw+mx,by,bw,bh);ctx.fill();by+=bh+gp}}}
     for(const [k,,col] of (WRAP&&S<BIG_MIN?[]:rows)){ctx.beginPath();ctx.arc(dx+dot/2,yy,dot/2,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=Math.max(1.2,dot*0.13);ctx.strokeStyle=dot<13?'#000':DOT_RING[col]||'#f1ead3';ctx.stroke();ctx.fillStyle='#f4f1e6';ctx.fillText(String(c.units[k]),dx+dot+S*0.03,yy+0.5);yy+=lh}
     const fx=x+(c.Type==='Naval'?w*0.13:(c.Type==='Air'?w*0.1:w*0.07)),fw=w-sw-(fx-x);ctx.fillStyle='#f4f1e6';ctx.shadowColor='#000';ctx.shadowBlur=S*0.06;ctx.textAlign=c.Type==='Land'?'left':'center';const tx=c.Type==='Land'?fx:fx+fw/2;
     const small=WRAP;if(!small){ctx.font='800 '+S*0.15+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';ctx.fillText(n.code||'',tx,y+h*(c.Type==='Naval'?0.24:0.22))}
@@ -10736,7 +10739,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 19df700'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 19df700';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 4d996e6'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 4d996e6';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
