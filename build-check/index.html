@@ -6043,7 +6043,7 @@ function regionFill(r){const raw=r.kind==='ice'?'#e8f0f4':r.kind==='void'?'#e9e2
   return FILLC[raw]||(FILLC[raw]=sepia(r.kind==='sea'||raw==='#a9c3d2'?gritty(raw,0.74,0.25):gritty(raw,0.8,0.18),r.kind==='sea'?0.16:0.2))}
 // 1940s plotting-table tone: pull every map colour toward aged sepia ink
 function sepia(hex,k){const n=parseInt(hex.slice(1),16);const c=[n>>16,n>>8&255,n&255],M=themeMap(),t=M.t;k=k*(M.k/0.2);return '#'+c.map((v,i)=>Math.round(v*(1-k)+t[i]*k).toString(16).padStart(2,'0')).join('')}
-const TEXI={};function texPat(name){const im=TEXI[name];if(!im){const i=new Image();i.onload=()=>{TEXI[name]=i;draw()};i.src=TEX[name];TEXI[name]=null;return null}return ctx.createPattern(im,'repeat')}
+let ALLREGP=null;const TEXI={};function texPat(name){const im=TEXI[name];if(!im){const i=new Image();i.onload=()=>{TEXI[name]=i;draw()};i.src=TEX[name];TEXI[name]=null;return null}return ctx.createPattern(im,'repeat')}
 let GRIT=null;function grit(){if(GRIT)return GRIT;const c=document.createElement('canvas');c.width=c.height=384;const g=c.getContext('2d');const im=g.createImageData(384,384);
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   for(let i=0;i<im.data.length;i+=4){const v=200+rnd()*55;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}g.putImageData(im,0,0);
@@ -6071,16 +6071,16 @@ const TOK_SHRINK=true,TOK_TINY=10;
 // to the bottom of the stack carries a dot and a count per troop type. It is sized from the stack's own size S, so it shrinks and stops with it,
 // counts in the stack's place on the map, and goes when the stack is grouped. From BIG_MIN up the stack is drawn as before (dots and counts in its stripe).
 // STACK_BOX: '' off (as before), 'A' box added and the side colour blocks kept, 'B' box replaces the side blocks. Held until Jon picks.
-let STACK_BOX=(()=>{try{const v=localStorage.getItem('wr-stackbox');return v==='A'||v==='B'?v:''}catch(e){return ''}})();
+let STACK_BOX='B';   // Jon Dec 26: "B" (the box replaces the side blocks); '' turns the box off
 function sboxOn(S){return WRAP&&STACK_BOX&&S<BIG_MIN}
-function sboxM(c,S){const dot=S*0.34,cf=S*0.56,gap=S*0.05,pad=S*0.16,px=S*0.14,lh=Math.max(dot,cf*0.82)+S*0.06;const items=UNITS[c.Type].filter(([k])=>(c.units[k]||0)>0).map(([k,,col])=>{const tx=String(c.units[k]);return {col,tx,iw:dot+gap+tx.length*cf*0.47}});
-  // a box never runs much wider than its stack (so it doesn't reach over a neighbour): extra troop types go on a second row
-  const w=c.Type==='Naval'?S*1.9:S,maxW=Math.max(w*1.35,S*2.7);const rows=[[]];let rw=0;for(const it of items){const add=(rows[rows.length-1].length?pad:0)+it.iw;if(rows[rows.length-1].length&&rw+add+2*px>maxW){rows.push([]);rw=0}rows[rows.length-1].push(it);rw+=(rows[rows.length-1].length>1?pad:0)+it.iw}
-  const rowW=rows.map(r=>r.reduce((a,b)=>a+b.iw,0)+Math.max(0,r.length-1)*pad),inner=Math.max(0,...rowW);return {dot,cf,gap,pad,items,rows,rowW,lh,inner,sw:Math.max(w,inner+2*px),sh:lh*rows.length+S*0.08}}
+function sboxM(c,S){const dot=S*0.27,cf=S*0.47,gap=S*0.04,pad=S*0.09,px=S*0.06,lh=Math.max(dot,cf*0.8)+S*0.04;const items=UNITS[c.Type].filter(([k])=>(c.units[k]||0)>0).map(([k,,col])=>{const tx=String(c.units[k]);return {col,tx,iw:dot+gap+tx.length*cf*0.46}});
+  // narrow box (coordinator Dec 26): about as wide as the stack; three or four troop types sit two to a row (2 by 2)
+  const w=c.Type==='Naval'?S*1.9:S,per=c.Type==='Naval'?(items.length>3?2:3):(items.length>2?2:items.length>1?2:1);const rows=[];for(let i=0;i<items.length;i+=per)rows.push(items.slice(i,i+per));if(!rows.length)rows.push([]);
+  const rowW=rows.map(r=>r.reduce((a,b)=>a+b.iw,0)+Math.max(0,r.length-1)*pad),inner=Math.max(0,...rowW);return {dot,cf,gap,pad,items,rows,rowW,lh,inner,sw:Math.max(w,inner+2*px),sh:lh*rows.length+S*0.06}}
 function stackBox(c,x,y,w,h,S){const M=sboxM(c,S);if(!M.items.length)return;const sw=M.sw,sh=M.sh,sx=x+w/2-sw/2,sy=y+h-Math.max(0.5,S*0.02);const r=Math.min(S*0.12,sh/2);
-  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(sx,sy,sw,sh,[0,0,r,r]);else ctx.rect(sx,sy,sw,sh);ctx.fillStyle='#0b0b0b';ctx.fill();ctx.lineWidth=Math.max(0.6,S*0.03);ctx.strokeStyle='rgba(0,0,0,.9)';ctx.stroke();
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(sx,sy,sw,sh,[0,0,r,r]);else ctx.rect(sx,sy,sw,sh);ctx.fillStyle='#000';ctx.fill();ctx.lineWidth=Math.max(0.6,S*0.03);ctx.strokeStyle='rgba(0,0,0,.9)';ctx.stroke();
   const dot=M.dot;ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='700 '+M.cf+'px "Barlow Condensed",sans-serif';
-  M.rows.forEach((row,ri)=>{let xx=sx+sw/2-M.rowW[ri]/2;const cy=sy+S*0.04+M.lh*(ri+0.5);
+  M.rows.forEach((row,ri)=>{let xx=sx+sw/2-M.rowW[ri]/2;const cy=sy+S*0.03+M.lh*(ri+0.5);
     for(const it of row){ctx.beginPath();ctx.arc(xx+dot/2,cy,dot/2,0,Math.PI*2);ctx.fillStyle=it.col;ctx.fill();ctx.fillStyle='#f4f1e6';ctx.fillText(it.tx,xx+dot+M.gap,cy+M.cf*0.04);xx+=it.iw+M.pad}})}
 let GROUPVIEW=(()=>{try{return localStorage.getItem('wr-groupview')==='1'}catch(e){return false}})();
 function setGroupView(v){GROUPVIEW=!!v;try{localStorage.setItem('wr-groupview',v?'1':'0')}catch(e){}const b=$('grpBtn');if(b){b.classList.toggle('on',GROUPVIEW);b.textContent=GROUPVIEW?'Group stacks · on':'Group stacks'}layout();draw()}
@@ -6102,7 +6102,8 @@ function fitAt(list,slots,blockOf,sp){const gap=0.06*sp;const need=list.length;
   const colMajor=arr=>arr.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const M of [need*3+3,need*6+6,slots.length]){const r=tryOrder(colMajor(slots.slice(0,Math.min(slots.length,M))));if(r)return r}
   return tryOrder(slots)}
-function layout(){tokenBoxes=[];LABELY={};LABBOT={};const Sd=tokSize(),ud=Sd/s;const by={};for(const c of SC.cmds)(by[c.At]=by[c.At]||[]).push(c);if((autoTotals()||sumView())&&layoutTotals(by))return;
+function layout(){layout0();try{if(WRAP&&STACK_BOX)sboxNudge()}catch(e){}}
+function layout0(){tokenBoxes=[];LABELY={};LABBOT={};const Sd=tokSize(),ud=Sd/s;const by={};for(const c of SC.cmds)(by[c.At]=by[c.At]||[]).push(c);if((autoTotals()||sumView())&&layoutTotals(by))return;
   for(const id in by){const r=REG[RIDX[id]];if(!r||!r.lp)continue;const list=stacksAt(id);const L=(D.slots||{})[id]||{};const levels=Object.keys(L).map(Number).sort((a,b)=>a-b);
     if(planTier()&&list.some(c=>list.filter(x=>x.Nation===c.Nation).length>1)){layoutPiles(id,r,list,Sd);continue}
     if(WRAP&&GROUPVIEW&&list.some(c=>list.filter(x=>x.Nation===c.Nation&&x.Type===c.Type).length>1)){layoutPiles(id,r,list,Sd);continue}   // Group stacks switch
@@ -6119,6 +6120,7 @@ function layout(){tokenBoxes=[];LABELY={};LABBOT={};const Sd=tokSize(),ud=Sd/s;c
 // Jon Dec 26 ("I2 shows in I1 zone"): a label pushed above a territory's stacks can leave its own region. Its box is tested against the region's
 // outline (with some clearance); if it doesn't fit above the stacks it goes below them, then back to its own label point.
 function ringsHas(r,x,y){let ins=false;for(const g of r.rings){for(let i=0,j=g.length-2;i<g.length;j=i,i+=2){const xi=g[i],yi=g[i+1],xj=g[j],yj=g[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}}return ins}
+function labelScore(r,AN,dy,hw,top,bot){const P=(h,v)=>[AN[0]+RC*h+RS*(dy+v),AN[1]-RS*h+RC*(dy+v)];let n=0;for(const [h,v] of [[-hw,top],[0,top],[hw,top],[-hw,0],[0,0],[hw,0],[-hw,bot],[0,bot],[hw,bot]]){const q=P(h,v);if(ringsHas(r,q[0],q[1]))n++}return n}
 function labelFits(r,AN,dy,hw,top,bot){const P=(h,v)=>[AN[0]+RC*h+RS*(dy+v),AN[1]-RS*h+RC*(dy+v)];for(const [h,v] of [[-hw,top],[0,top],[hw,top],[-hw,0],[hw,0],[-hw,bot],[0,bot],[hw,bot]]){const q=P(h,v);if(!ringsHas(r,q[0],q[1]))return false}return true}
 const LABPICK={},LABPOS={};
 // Jon Dec 26 ("we should change the font of I or the 1 so that I1 is easier to understand"): on map labels the stencil font draws I and 1 as two
@@ -6130,6 +6132,16 @@ function labText(t,x,y){t=String(t);if(!/[I1]/.test(t)){ctx.fillText(t,x,y);retu
     if(ch==='I'){const bw=w*0.78,bh=sw*0.8;ctx.rect(mid-sw/2,top,sw,H);ctx.rect(mid-bw/2,top,bw,bh);ctx.rect(mid-bw/2,bt-bh,bw,bh)}
     else{const sx=mid-sw/2+w*0.06,fw=w*0.8,fh=sw*0.8;ctx.rect(sx,top,sw,H);ctx.moveTo(sx,top);ctx.lineTo(sx+sw*0.2,top);ctx.lineTo(sx-w*0.3,top+H*0.32);ctx.lineTo(sx-w*0.3,top+H*0.32-sw*0.95);ctx.closePath();ctx.rect(mid-fw/2+w*0.04,bt-fh,fw,fh)}
     ctx.fill();cx+=w});ctx.restore()}
+// coordinator Dec 26: a sea stack whose box reaches over a stack in a neighbouring territory moves a little inside its own sea zone
+function sbFoot(b){const U=(RC*b.mx-RS*b.my)*s,V=(RS*b.mx+RC*b.my)*s,x=U+b.dx,y=V+b.dy;const R=[[x,y,x+b.w,y+b.h]];if(sboxOn(b.S)&&b.strip){const M=sboxM(b.pile&&b.pile.grp?b.pile.grp:b.c,b.S);R.push([x+b.w/2-M.sw/2,y+b.h,x+b.w/2+M.sw/2,y+b.h+M.sh])}return R}
+function sbHit(A,B){for(const a of A)for(const b of B)if(Math.min(a[2],b[2])-Math.max(a[0],b[0])>0.5&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>0.5)return true;return false}
+function sboxNudge(){const L=tokenBoxes.filter(b=>!b.badge&&b.c);const F=new Map(L.map(b=>[b,sbFoot(b)]));
+  const ctr=b=>[b.mx+(RC*(b.dx+b.w/2)+RS*(b.dy+b.h/2))/s,b.my+(-RS*(b.dx+b.w/2)+RC*(b.dy+b.h/2))/s];
+  // also: any stack whose middle lands outside its own territory (the taller footprint can lift it over a border) moves back inside
+  for(const b of L){const r=REG[RIDX[b.c.At]];if(!r||!r.rings||!sboxOn(b.S))continue;const others=L.filter(o=>o.c.At!==b.c.At);const hit=f=>others.some(o=>sbHit(f,F.get(o)));const c0=ctr(b),outside=!ringsHas(r,c0[0],c0[1]);if(!outside&&(r.kind!=='sea'||!hit(F.get(b))))continue;
+    const mx0=b.mx,my0=b.my;let done=false;for(let k=1;k<=10&&!done;k++)for(const [du,dv] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const d=k*b.S*0.25/s,U=du*d,V=dv*d;b.mx=mx0+RC*U+RS*V;b.my=my0-RS*U+RC*V;
+      const [cx,cy]=ctr(b);if(!ringsHas(r,cx,cy))continue;const f=sbFoot(b);if(!hit(f)&&!L.some(o=>o!==b&&o.c.At===b.c.At&&sbHit(f,F.get(o)))){F.set(b,f);done=true;break}}
+    if(!done){b.mx=mx0;b.my=my0}}}
 function layoutPiles(id,r,list,Sd){const TORD={Land:0,Air:1,Naval:2};
     const S=Sd,step=S*0.3,gap=S*0.55;const nats=[...new Set(list.map(c=>c.Nation))];
     let piles=nats.map(n=>{const cs=list.filter(c=>c.Nation===n).sort((a,b)=>(TORD[b.Type]-TORD[a.Type])||(b.Cmd-a.Cmd));return {n,cs,w:Math.max(...cs.map(c=>c.Type==='Naval'?S*1.9:S))}});
@@ -6137,9 +6149,12 @@ function layoutPiles(id,r,list,Sd){const TORD={Land:0,Air:1,Naval:2};
     // group's units added up on the stripe. Zoom in and they split apart; tap the group to pick one of its stacks.
     if(WRAP){piles=[];for(const n of nats)for(const ty of ['Land','Air','Naval']){const cs=list.filter(c=>c.Nation===n&&c.Type===ty).sort((a,b)=>b.Cmd-a.Cmd);if(!cs.length)continue;
         const units={};for(const c of cs)for(const k in c.units)units[k]=(units[k]||0)+(c.units[k]||0);const grp=cs.length>1?Object.assign({},cs[0],{Cmd:'×'+cs.length,units}):null,tw0=ty==='Naval'?S*1.9:S;piles.push({n,cs,w:sboxOn(S)?Math.max(tw0,sboxM(grp||cs[0],S).sw):tw0,grp})}}
-    const tw=piles.reduce((q,p)=>q+p.w,0)+gap*(piles.length-1);let X=-tw/2,top=0,bot=0;
-    for(const p of piles){const k=p.cs.length;
-      p.cs.forEach((c,i)=>{const wide=c.Type==='Naval',w=wide?S*1.9:S,h=wide?S*0.8:S;const dy=WRAP?-h/2:S*0.5-h+(k-1)*step*0.5-i*step;
+    // with the stack box (Jon Dec 26), three or more piles sit in a small grid instead of one long row, so they stay on their own land
+    const grid=WRAP&&sboxOn(S)&&piles.length>2,cols=grid?Math.ceil(Math.sqrt(piles.length)):piles.length,rh=grid?S+Math.max(...piles.map(p=>sboxM(p.grp||p.cs[0],S).sh))+S*0.25:0,nr=Math.ceil(piles.length/cols);
+    const rowOf=i=>Math.floor(i/cols),rowW=k=>{const ps=piles.slice(k*cols,k*cols+cols);return ps.reduce((q,p)=>q+p.w,0)+gap*(ps.length-1)};
+    const tw=piles.reduce((q,p)=>q+p.w,0)+gap*(piles.length-1);let X=grid?-rowW(0)/2:-tw/2,top=0,bot=0;
+    for(const [pi,p] of piles.entries()){const k=p.cs.length;if(grid&&pi&&pi%cols===0)X=-rowW(rowOf(pi))/2;const oy=grid?(rowOf(pi)-(nr-1)/2)*rh-(rh-S)/2:0;
+      p.cs.forEach((c,i)=>{const wide=c.Type==='Naval',w=wide?S*1.9:S,h=wide?S*0.8:S;const dy=WRAP?-h/2+oy:S*0.5-h+(k-1)*step*0.5-i*step;
         tokenBoxes.push({c,mx:r.lp[0],my:r.lp[1],dx:X+(p.w-w)/2,dy,w,h,S,strip:true,pile:{nat:p.n,id,size:k,idx:WRAP?k-1-i:i,grp:WRAP?p.grp:null}});top=Math.min(top,dy);bot=Math.max(bot,dy+h+(WRAP?stripH(c,S):0))});
       if(k>1&&TOTALS&&!WRAP){const f=Math.max(8,Math.min(totF(),S*0.42)),o={side:(NAT[p.n]||{}).faction,nat:p.n,n:k,c:totCounts(p.cs),cmds:p.cs},bw=totChipW(o,f),bh=f*1.7,ptop=S*0.5-(p.cs[k-1].Type==='Naval'?S*0.8:S)+(k-1)*step*0.5-(k-1)*step;
         tokenBoxes.push({badge:{hdr:o,cmds:p.cs,nat:p.n},reg:RIDX[id],mx:r.lp[0],my:r.lp[1],dx:X+p.w/2-bw/2,dy:ptop-bh-S*0.12,w:bw,h:bh,S:bh,f});top=Math.min(top,ptop-bh-S*0.12)}
@@ -6186,6 +6201,13 @@ function drawTradeDisc(k,x,y,r){const col=RESC[k]||'#888';ctx.beginPath();ctx.ar
 function drawCapFlag(nat,x,y,rad){const n=NAT[nat]||NAT.Neutral,im=flagImg[n.flag];ctx.save();ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=n.bg||n.color||'#555';ctx.fill();ctx.clip();
   if(im&&im.complete&&im.naturalWidth){const sc=Math.max(2*rad/im.naturalWidth,2*rad/im.naturalHeight);ctx.drawImage(im,x-im.naturalWidth*sc/2,y-im.naturalHeight*sc/2,im.naturalWidth*sc,im.naturalHeight*sc)}ctx.restore();
   ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.lineWidth=rad*0.2;ctx.strokeStyle='#f4f1e6';ctx.stroke();ctx.lineWidth=rad*0.07;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.arc(x,y,rad*1.1,0,Math.PI*2);ctx.stroke()}
+// Jon Dec 26 ("Resource/stress card should have same resolution rules as the command stacks"; "As a last resort just hide that card"):
+// on the flat map the value card under a territory code is sized from the stack size and shows exactly where the stacks show their counts
+// on themselves (stack size BIG_MIN and up, standard zoom in), with no fade. Zoomed out past that it is hidden, as are cards whose
+// label had no clean spot in its own territory. VCARD_STACK=false brings back the old rule (fades in from map scale 0.26 to 0.38).
+const VCARD_STACK=false;   // held until Jon has seen the pictures (value-card-dec26)
+function valueCardA(ia){if(!WRAP||!VCARD_STACK)return ia;if(SC.settings.mapInfo===false)return 0;return tokSize()>=BIG_MIN?1:0}
+function valueCardU(){return tokSize()*0.42/s}
 function drawResBar(items,cx,y,h){const w=h*0.9,n=items.length,x0=cx-n*w/2;
   items.forEach((it,k)=>{const x=x0+k*w;const sv=it.k==='sv';const key=sv?'':it.c===RESC.o?'o':it.c===RESC.i?'i':'s';ctx.fillStyle=sv?'#ffffff':it.c;ctx.fillRect(x,y,w,h);
     ctx.fillStyle=sv?'#111':RESC_TXT[key];ctx.font='800 '+(h*0.82)+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(it.v),x+w/2,y+h*0.54)});
@@ -6373,8 +6395,14 @@ function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0
     for(const r of REG){if(r.kind==='sea'||r.kind==='oop')continue;ctx.fillStyle=regionFill(r);ctx.fill(rp(r),'evenodd')}
     if(POLISH){ctx.save();ctx.clip(LANDP,'evenodd');ctx.lineJoin='round';ctx.lineCap='round';for(const [w,a] of [[150,.05],[84,.06],[36,.08]]){ctx.strokeStyle='rgba(52,36,18,'+a+')';ctx.lineWidth=w;ctx.stroke(COASTP)}for(const [w,a] of [[44,.04]]){ctx.strokeStyle='rgba(52,36,18,'+a+')';ctx.lineWidth=w;ctx.stroke(BORDP)}ctx.restore()}
     for(const r of REG){const t=TBASE[r.id];if(t&&!T(r.id).InPlay){ctx.fillStyle='rgba(40,40,40,.45)';ctx.fill(rp(r),'evenodd')}}
-    if(POLISH||!themeMap().raw){const P=grit();if(P.setTransform)P.setTransform(new DOMMatrix().scale(1/s));ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=themeMap().raw?0.34:0.55;ctx.fillStyle=P;ctx.fillRect(-W*0.02,-50,W*1.04,H+100);ctx.restore()}
-    for(const [nm,al,sc] of themeMap().ov){const P2=texPat(nm);if(!P2)continue;if(P2.setTransform)P2.setTransform(new DOMMatrix().scale(sc/s));ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=al;ctx.fillStyle=P2;ctx.fillRect(-W*0.02,-50,W*1.04,H+100);ctx.restore()}
+    // Jon Dec 26 ("Weird stitching issues are back"): on the flat map each copy of the world laid its paper textures 2% past both of its edges, so
+    // where two copies meet the texture was multiplied in twice (a darker band with a straight edge), and each copy started the texture
+    // pattern afresh (a jump in the grain). Each copy now covers exactly its own width, and the pattern runs on across the seam.
+    // The world's edge is not a straight line (it follows zone borders and the copies overlap by up to a few percent), so each copy's textures are
+    // clipped to that copy's own regions: no part of the sea gets the texture twice or not at all.
+    const txX=-W*0.05,txW=W*1.1,txM=k=>{let m=new DOMMatrix();if(WRAP&&shift)m=m.translate(-shift,0);return m.scale(k)};const txClip=()=>{if(WRAP){const lo=s<0.42?1:0;if(!ALLREGP)ALLREGP=[null,null];if(!ALLREGP[lo]){const P=new Path2D();for(const r of REG){const q=lo&&r.pLo?r.pLo:r.p;if(q)P.addPath(q)}ALLREGP[lo]=P}ctx.clip(ALLREGP[lo],'nonzero')}};
+    if(POLISH||!themeMap().raw){const P=grit();if(P.setTransform)P.setTransform(txM(1/s));ctx.save();txClip();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=themeMap().raw?0.34:0.55;ctx.fillStyle=P;ctx.fillRect(txX,-50,txW,H+100);ctx.restore()}
+    for(const [nm,al,sc] of themeMap().ov){const P2=texPat(nm);if(!P2)continue;if(P2.setTransform)P2.setTransform(txM(sc/s));ctx.save();txClip();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=al;ctx.fillStyle=P2;ctx.fillRect(txX,-50,txW,H+100);ctx.restore()}
     for(const id of (SC.game&&SC.game.hot?Object.keys(SC.game.hot).filter(k=>SC.game.hot[k]):SC.hotspots)){const r=REG[RIDX[id]];if(r){ctx.fillStyle=SC.game&&SC.game.hot[id]==='active'?'rgba(255,90,40,.32)':'rgba(255,165,31,.28)';ctx.fill(rp(r),'evenodd')}}
     if(POLISH){for(const r of REG){const sea=r.kind==='sea'||r.kind==='oop';if(!sea)continue;ctx.strokeStyle=LK('rgba(48,58,56,.55)','rgba(234,242,246,.42)');ctx.lineWidth=1/s;ctx.stroke(rp(r))}
     ctx.lineCap='round';ctx.lineJoin='miter';ctx.miterLimit=3;ctx.strokeStyle='#24190f';ctx.lineWidth=1.35/s;ctx.stroke(BORDP);ctx.lineJoin='round';ctx.strokeStyle='#1e150c';ctx.lineWidth=Math.max(1.9/s,7);ctx.stroke(COASTP)}
@@ -6392,14 +6420,14 @@ function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0
     const ia=SC.settings.mapInfo===false?0:Math.max(0,Math.min(1,(s-0.26)/0.12));
     if(ia>0){ctx.globalAlpha=ia;const pr=Math.max(9,Math.min(15,26*s))/s;for(const key in (D.portPts||{})){const id=key.split('|')[0];const x=T(id);if(!x||!x.Port)continue;const q=D.portPts[key];upright(q[0],q[1],()=>drawPort(0,0,pr))}const cu=Math.max(10,Math.min(16,28*s))/s;for(const c of (D.convoys||[])){const amt=(c.o||0)+(c.i||0)+(c.s||0);if(!amt)continue;if(c.ocean){const r=REG[RIDX[c.z]];if(r&&r.lp)upright(r.lp[0],r.lp[1],()=>drawConvoyRing(0,cu*3.2,cu,c,true));continue}const q=(D.ringPts||{})[c.port+'|'+c.z];if(q)upright(q[0],q[1],()=>drawConvoyRing(0,0,cu,c,false))}ctx.globalAlpha=1}
     for(const r of REG){if(!r.lp)continue;if(r.kind==='ice'&&typeof hubGeo==='function'&&hubGeo())continue;if((r.bb[2]-r.bb[0])*s<22)continue;const MK=(D.marks||{})[r.id]||{},AN=MK.g||r.lp;const has=!MK.g&&LABELY[r.id]!==undefined;
-      const items=ia>0?infoItems(r):[];const u=fs*0.78,rows=[[]];for(const it of items){if(it.k==='gap'){rows.push([]);continue}rows[rows.length-1].push(it)}
+      const cardA=valueCardA(ia),items=cardA>0?infoItems(r):[];const u=WRAP&&VCARD_STACK?Math.min(fs*0.78,valueCardU()):fs*0.78,rows=[[]];for(const it of items){if(it.k==='gap'){rows.push([]);continue}rows[rows.length-1].push(it)}
       const rw=[items.length*u*1.25*0.9],iw=rw[0],rh=u*1.25,rg=0;
       const showI=items.length&&iw*s<=Math.max(60,(r.bb[2]-r.bb[0])*s*1.15);const sh=showI?rows.length*rh+(rows.length-1)*rg:0;
       let ly=(has?LABELY[r.id]-fs*0.62-(showI?sh+2/s:0):AN[1])-AN[1];   // offset up the screen from the label point
       {ctx.font='800 '+fs*1.05+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';const hw=ctx.measureText(r.id).width/2+fs*0.25,tp=-fs*0.75,bt=(showI?fs*0.55+sh:fs*0.5)+fs*0.2;
         if(has&&r.rings){const key=Math.round(ly*s)+'|'+Math.round((LABBOT[r.id]||0)*s)+'|'+Math.round(fs*s)+'|'+(showI?1:0);let pk=LABPICK[r.id];
           if(!pk||pk.key!==key){const below=LABBOT[r.id]!==undefined?LABBOT[r.id]+fs*0.62-AN[1]:null;let pick=ly,why='above';
-            if(!labelFits(r,AN,ly,hw,tp,bt)){if(below!==null&&labelFits(r,AN,below,hw,tp,bt)){pick=below;why='below'}else if(labelFits(r,AN,0,hw,tp,bt)){pick=0;why='point'}else why='none'}
+            if(!labelFits(r,AN,ly,hw,tp,bt)){if(below!==null&&labelFits(r,AN,below,hw,tp,bt)){pick=below;why='below'}else{const a=labelScore(r,AN,ly,hw,tp,bt),b=below!==null?labelScore(r,AN,below,hw,tp,bt):-1;if(b>a){pick=below;why='below, best'}else why='above, best'}}   // the label never goes under the stacks
             pk=LABPICK[r.id]={key,ly:pick,why}}ly=pk.ly}
         LABPOS[r.id]={ly,hw,tp,bt,AN:[AN[0],AN[1]],has}}
       const _prev=ctx,_A=w2s(AN[0],AN[1]),_P=proj(_A[0]+shift*s,_A[1]),_k=depthK(_A[0]+shift*s,_A[1]);{const z=fs*s*_k;LABHIT.push({reg:RIDX[r.id],x:_P[0],y:_P[1]+ly*s*_k,hw:z*(0.32*String(r.id).length+0.35),hh:z*0.62})}ctx=octx;ctx.save();ctx.setTransform(dpr*s*_k,0,0,dpr*s*_k,dpr*_P[0],dpr*_P[1]);ctx.globalAlpha=_prev.globalAlpha;
@@ -6408,7 +6436,7 @@ function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0
       ctx.fillStyle=r.kind==='sea'?(themeMap().raw?LK('#34546a','#f2f6f8'):'#c9d2c8'):textOn(regionFill(r));const _nw=ctx.measureText(r.id).width;AT(MK.num,o=>{const y=o?0:ly;labText(r.id,0,y);const gb=G()&&G().build&&G().build[r.id];if(gb&&sumU(gb.units))drawBuildChip(gb,_nw/2+fs*0.35,y,fs)});
       if(ia>0&&r.kind!=='sea'&&(T(r.id)||{}).Capital){const own=(D.territories.find(t=>t.ID===r.id)||{}).Owner;ctx.globalAlpha=ia;AT(MK.cap,o=>drawCapFlag(own,o?0:-(_nw/2+fs*0.62),o?0:ly,fs*0.44));ctx.globalAlpha=1}
       if(ia>0&&r.kind!=='sea'){const ind=(T(r.id)||{}).Industry||0;if(ind>0){ctx.globalAlpha=ia;AT(MK.fac,o=>drawFactory(0,o?fs*0.45:ly-fs*0.6,fs,ind));ctx.globalAlpha=1;const d=MK.fac?fs*0.45:ly-fs*0.6,F0=MK.fac||AN;FACPOS[r.id]=[F0[0]+RS*d,F0[1]+RC*d,fs,ind]}}
-      if(showI||(MK.bar&&items.length)){ctx.globalAlpha=ia;AT(MK.bar,o=>drawResBar(items,0,o?-u*0.625:ly+fs*0.55,u*1.25));ctx.globalAlpha=1}
+      if((showI&&!(LABPICK[r.id]&&/best/.test(LABPICK[r.id].why||'')))||(MK.bar&&items.length)){ctx.globalAlpha=cardA;AT(MK.bar,o=>drawResBar(items,0,o?-u*0.625:ly+fs*0.55,u*1.25));ctx.globalAlpha=1}
       {const tr=(D.neutralTrade||{})[r.id];if(ia>0&&tr&&/^Neutral/.test((T(r.id)||{}).Owner||'')){const rad=fs*1.6;ctx.globalAlpha=ia;AT(MK.trade,o=>drawTradeDisc({OSR:'s',Iron:'i',Oil:'o'}[tr],0,o?0:ly+fs*0.55+(items.length?u*1.25:0)+rad+fs*0.25,rad));ctx.globalAlpha=1}}
       ctx.restore();ctx=_prev}
     }
@@ -10952,7 +10980,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 d078ce4'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 d078ce4';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 1f0b6d2'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 1f0b6d2';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
