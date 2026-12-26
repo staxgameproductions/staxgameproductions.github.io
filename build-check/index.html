@@ -7959,7 +7959,7 @@ function diceTumble(ms,after){try{if(TUMBLE)TUMBLE.end();const el=document.getEl
   const end=(anim)=>{if(!TUMBLE)return;clearTimeout(tm);TUMBLE=null;el.classList.remove('rolling');el.removeEventListener('pointerdown',skip,true);byRoll.forEach((d,i)=>{if(!d.classList.contains('landed'))land(i)});sortNow(!!anim);if(typeof after==='function')setTimeout(after,anim?450*PACE:0)};
   const skip=()=>end(false);el.addEventListener('pointerdown',skip,true);
   const spin=d=>{tick++;const f=F[(tick*7+(+d.dataset.oi||0))%F.length];d.style.setProperty('--dc',DIE_HEX[f]);const q=top.get(d.dataset.oi);if(q)q.d.style.setProperty('--dc',DIE_HEX[f])};
-  const step=()=>{if(!box.isConnected){TUMBLE=null;if(typeof after==='function')after();return}const now=performance.now();
+  const step=()=>{if(!box.isConnected){clearTimeout(tm);TUMBLE=null;el.classList.remove('rolling');el.removeEventListener('pointerdown',skip,true);if(typeof after==='function')after();return}/* side menu thread Dec 26: this exit left the board's buttons switched off for good */const now=performance.now();
     if(idx<0){byRoll.forEach(spin);if(now-t0>=ALL){idx=0;t1=now}tm=setTimeout(step,70);return}
     const k=(now-t1)/per;if(k>=1){land(idx);idx++;t1=now;if(idx>=n){tm=setTimeout(()=>end(true),300*PACE);return}}
     for(let i=idx;i<n;i++)if(i>idx||k<0.75)spin(byRoll[i]);tm=setTimeout(step,i0(k))};
@@ -8345,7 +8345,7 @@ function vaTurn(){try{const g=G();if(!g)return;const a=activeNat();const key=g.r
   el.hidden=false;el.className='';void el.offsetWidth;el.className='go'+((typeof REDUCE_G==='function'?REDUCE_G():REDUCE)?' still':'');clearTimeout(VA_T);VA_T=setTimeout(()=>{el.hidden=true},1600);
   if((g.phase===2&&!g.locked)||g.phase===7){const cap=typeof aiCapital==='function'?aiCapital(a):null;if(cap&&!drag&&!(typeof flyRaf!=='undefined'&&flyRaf))flyTo([cap],{keepRot:true,maxS:Math.max(s,minS())})}}catch(e){}}
 document.addEventListener('pointerdown',()=>{const el=document.getElementById('yourMove');if(el&&!el.hidden)el.hidden=true},true);
-function renderBoard(){let el=document.getElementById('bbo');const g=G();const B=g&&g.phase===4&&g.combat&&g.combat.battle;
+function renderBoard(){let el=document.getElementById('bbo');if(el&&typeof TUMBLE!=='undefined'&&!TUMBLE)el.classList.remove('rolling');/* safety: no tumble running means the buttons are on */const g=G();const B=g&&g.phase===4&&g.combat&&g.combat.battle;
   if(!B||bbHidden){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='bbo';document.body.appendChild(el)}el.hidden=false;try{cardBattle(B)}catch(e){}
   const st=B.stage;let targ=null;if(st&&st.roll){const R=st.roll;R.used=R.used||[];const en=OTHER(R.side);const fa=st.name==='surface'&&st.fa===en;const cd=curDie(B,R);targ=cd?[...new Set(hitOptions(B,en,st.name,cd.f).map(o=>o.key))]:[];if(!cd&&!st.over){setTimeout(()=>{try{finishManual()}catch(e){}},0)}}
@@ -11043,7 +11043,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 26397c4'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 26397c4';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 ab48547'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 ab48547';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
