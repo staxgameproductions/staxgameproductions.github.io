@@ -1917,8 +1917,11 @@ html.bbpc .bq2 .c.dm.two .ds.s2.has{flex:3 1 auto}
 html.bbpc .bq2 .c.dm.two .ds.s2:not(.has) .dsn{opacity:.7}
 html.bbpc .bq2 .c.dm.two .ds.s2 .dsn{top:50%;transform:translateY(-50%)}
 html.bbpc .bq2 .c.dm.two .ds.s2.has .sqx.pc{margin:0 2px 2px 6px}
-html.bbpc .bq2 .c.dm.dvd{flex-wrap:wrap!important;align-content:center;justify-content:center}
-html.bbpc .bq2 .c.dm.dvd .dg{display:inline-flex;align-items:center;gap:2px;transform:scale(.8);transform-origin:center}
+html.bbpc .bq2 .c.dm.dvd{flex-direction:column!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:0!important;padding:1px 2px!important;overflow:hidden}
+html.bbpc .bq2 .c.dm.dvd .ds{flex:0 0 auto!important;align-self:center;min-height:0}
+html.bbpc .bq2 .c.dm.dvd .ds .sqx.pc{transform:scale(.82);transform-origin:center;margin:-2px 0 -2px 4px}
+html.bbpc .bq2 .c.dm.dvd .dg{display:flex;align-items:center;gap:2px;transform:scale(.78);transform-origin:center;margin:-3px 0}
+html.bbpc .bq2 .c.dm.dvd .dg .dv{font-size:11px;line-height:1}
 
 /* Side menu optional: bar under the map + pop-ups. Colours from the logo: red A11D21 leads, cream F5F0E3, black 111111. */
 body.sm-closed:not(.ttl-open) #side,body.sm-closed:not(.ttl-open) #sheetH,body.sm-closed:not(.ttl-open) #guide{display:none!important}
@@ -6342,17 +6345,26 @@ function labText(t,x,y){t=String(t);if(!/[I1]/.test(t)){ctx.fillText(t,x,y);retu
     ctx.fill();cx+=w});ctx.restore()}
 // coordinator Dec 26: a sea stack whose box reaches over a stack in a neighbouring territory moves a little inside its own sea zone
 function sbFoot(b){const U=(RC*b.mx-RS*b.my)*s,V=(RS*b.mx+RC*b.my)*s,x=U+b.dx,y=V+b.dy;const R=[[x,y,x+b.w,y+b.h]];if(sboxOn(b.S)&&b.strip){const M=sboxM(b.pile&&b.pile.grp?b.pile.grp:b.c,b.S);R.push([x+b.w/2-M.sw/2,y+b.h,x+b.w/2+M.sw/2,y+b.h+M.sh])}return R}
-function sbHit(A,B){for(const a of A)for(const b of B)if(Math.min(a[2],b[2])-Math.max(a[0],b[0])>0.5&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>0.5)return true;return false}
+function sbBox(A){if(A._bx)return A._bx;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const a of A){if(a[0]<x0)x0=a[0];if(a[1]<y0)y0=a[1];if(a[2]>x1)x1=a[2];if(a[3]>y1)y1=a[3]}return A._bx=[x0,y0,x1,y1]}
+function sbHit(A,B){if(!A||!B)return false;const p=sbBox(A),q=sbBox(B);if(Math.min(p[2],q[2])-Math.max(p[0],q[0])<=0.5||Math.min(p[3],q[3])-Math.max(p[1],q[1])<=0.5)return false;   /* speed: boxes far apart can't touch */
+  for(const a of A)for(const b of B)if(Math.min(a[2],b[2])-Math.max(a[0],b[0])>0.5&&Math.min(a[3],b[3])-Math.max(a[1],b[1])>0.5)return true;return false}
 function sbForeign(b,f){const r0=b.c.At;let n=0,t=0;for(const R of f){const w=R[2]-R[0],h=R[3]-R[1];for(const fu of [0.15,0.5,0.85])for(const fv of [0.15,0.5,0.85]){const U=R[0]+w*fu,V=R[1]+h*fv,x=(RC*U+RS*V)/s,y=(-RS*U+RC*V)/s;t++;
-    for(const q of REG){if(q.id===r0||q.kind==='sea'||q.kind==='oop'||!q.bb||x<q.bb[0]||x>q.bb[2]||y<q.bb[1]||y>q.bb[3])continue;if(ringsHas(q,x,y)){n++;break}}}}return t?n/t:0}
+    for(const q of landNear(x,y)){if(q.id===r0||x<q.bb[0]||x>q.bb[2]||y<q.bb[1]||y>q.bb[3])continue;if(ringsHas(q,x,y)){n++;break}}}}return t?n/t:0}
+// speed (Jon Dec 26, smoothness: zoomed-out camera flights): the land regions near a point, from a grid made once, so the stack nudge
+// tests a handful of regions per point instead of all of them (same answers, sbForeign only counts whether any other land is hit)
+let LANDGRID=null;function landNear(x,y){if(!LANDGRID){const n=48,cw=W/n,ch=H/n,cells=Array.from({length:n*n},()=>[]);for(const q of REG){if(q.kind==='sea'||q.kind==='oop'||!q.bb)continue;
+    const i0=Math.max(0,Math.floor(q.bb[0]/cw)),i1=Math.min(n-1,Math.floor(q.bb[2]/cw)),j0=Math.max(0,Math.floor(q.bb[1]/ch)),j1=Math.min(n-1,Math.floor(q.bb[3]/ch));for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)cells[j*n+i].push(q)}LANDGRID={n,cw,ch,cells,edge:[]};
+    for(const q of REG)if(!(q.kind==='sea'||q.kind==='oop'||!q.bb)&&(q.bb[0]<0||q.bb[1]<0||q.bb[2]>W||q.bb[3]>H))LANDGRID.edge.push(q)}
+  const G=LANDGRID,i=Math.floor(x/G.cw),j=Math.floor(y/G.ch);if(i<0||j<0||i>=G.n||j>=G.n)return G.edge;return G.cells[j*G.n+i]}
 function sboxNudge(){const L=tokenBoxes.filter(b=>!b.badge&&b.c);const F=new Map(L.map(b=>[b,sbFoot(b)]));
   const ctr=b=>[b.mx+(RC*(b.dx+b.w/2)+RS*(b.dy+b.h/2))/s,b.my+(-RS*(b.dx+b.w/2)+RC*(b.dy+b.h/2))/s];
   // also: any stack whose middle lands outside its own territory (the taller footprint can lift it over a border) moves back inside
   // browser check Dec 26: and at every zoom, a stack that stands partly on someone else's land (A5 fleet on Sweden, M1 on Spain, 53 on Northern Ireland) moves to where it doesn't
-  for(const b of L){const r=REG[RIDX[b.c.At]];if(!r||!r.rings)continue;const others=L.filter(o=>o.c.At!==b.c.At);const hit=f=>others.some(o=>sbHit(f,F.get(o)));const c0=ctr(b),outside=!ringsHas(r,c0[0],c0[1]);
+  for(const b of L){const r=REG[RIDX[b.c.At]];if(!r||!r.rings)continue;const e=3*b.S+2,bb=sbBox(F.get(b)),nearB=o=>{const q=sbBox(F.get(o));return q[2]>bb[0]-e&&q[0]<bb[2]+e&&q[3]>bb[1]-e&&q[1]<bb[3]+e};   /* speed: only stacks within reach of the search can be hit (same answers) */
+    const near=L.filter(o=>o!==b&&nearB(o)),others=near.filter(o=>o.c.At!==b.c.At),same=near.filter(o=>o.c.At===b.c.At);const hit=f=>others.some(o=>sbHit(f,F.get(o)));const c0=ctr(b),outside=!ringsHas(r,c0[0],c0[1]);
     const fr0=sbForeign(b,F.get(b));if(!outside&&fr0<0.12&&(r.kind!=='sea'||!sboxOn(b.S)||!hit(F.get(b))))continue;
     const mx0=b.mx,my0=b.my;let done=false,best=null;for(let k=1;k<=12&&!done;k++)for(const [du,dv] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const d=k*b.S*0.25/s,U=du*d,V=dv*d;b.mx=mx0+RC*U+RS*V;b.my=my0-RS*U+RC*V;
-      const [cx,cy]=ctr(b);if(!ringsHas(r,cx,cy))continue;const f=sbFoot(b);if(hit(f)||L.some(o=>o!==b&&o.c.At===b.c.At&&sbHit(f,F.get(o))))continue;const fr=sbForeign(b,f);
+      const [cx,cy]=ctr(b);if(!ringsHas(r,cx,cy))continue;const f=sbFoot(b);if(hit(f)||same.some(o=>sbHit(f,F.get(o))))continue;const fr=sbForeign(b,f);
       if(fr<0.05){F.set(b,f);done=true;break}if(!best||fr<best.fr)best={fr,mx:b.mx,my:b.my,f}}
     if(!done){if(best&&best.fr<fr0-0.1){b.mx=best.mx;b.my=best.my;F.set(b,best.f)}else{b.mx=mx0;b.my=my0}}}}
 function layoutPiles(id,r,list,Sd){const TORD={Land:0,Air:1,Naval:2};
@@ -6584,22 +6596,43 @@ function perfSummary(){const q=(arr)=>{if(!arr.length)return null;const s=arr.sl
 const FLY={mode:'live',on:false,A:null,B:null,C:null,W:null,F:null,E:null,force:false,noRail:false,n:0};let LASTV=null;   // camera flights, see flyPrep
 let FASTPAN_ON=true,VMOVE=0,VSETTLE=0;const SNAP={b:null,o:null,ox:0,oy:0,s:0,w:0,h:0,dpr:0,ok:false};
 function viewMoving(){if(FASTPAN_ON)VMOVE=performance.now()}
-function snapTake(){try{for(const k of ['b','o']){const src=k==='b'?cv:ocv;let c=SNAP[k];if(!c)c=SNAP[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0)}
+function snapTake(){try{for(const k of ['b','o']){const src=k==='b'?cv:ocv;let c=SNAP[k];if(!c)c=SNAP[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0);if(k==='o')hudCut(x)}
   Object.assign(SNAP,{dirty:false})}catch(e){SNAP.ok=false}}
 // speed (Jon Dec 25): a full frame only notes where the map was; the two screen copies are made when a pan or zoom actually starts, from the frame still on screen, not after every frame
 function snapMark(){Object.assign(SNAP,{ox,oy,s,w:cv.width,h:cv.height,dpr,ok:true,dirty:true})}
+// Jon Dec 26 (map edges blank while dragging): while the hand drags or zooms, the last frame is slid as one picture (fastPanDraw), and what it
+// no longer covers used to be a flat colour until the board is drawn in full again. Once the board has been still for a moment, the land and sea
+// a third of a screen beyond each edge are drawn into a spare picture, without pieces or labels; a slid frame lays that picture underneath, so the
+// edges show the map while moving. The pieces, labels and names there come back as soon as the hand stops, as before. Nothing changes in a full frame.
+const EDGE={cv:null,key:null,ox:0,oy:0,s:0,mx:0,my:0,d:1,ok:false,t:0,n:0};
+function edgeKey(){const k=mapCacheKey().split('#');return k[0].split(',').slice(8).join(',')+'|'+VW+'|'+VH+'|'+dpr+'#'+k.slice(1).join('#')}
+function edgeCan(){return FASTPAN_ON&&!GL3D&&!TILT&&RC===1&&RS===0&&!EXL&&!EXT&&!EXB&&!FLY.on}
+function edgeSoon(){if(!edgeCan())return;if(EDGE.ok&&EDGE.ox===ox&&EDGE.oy===oy&&EDGE.s===s&&EDGE.key===edgeKey())return;clearTimeout(EDGE.t);
+  EDGE.t=setTimeout(()=>{const go=()=>{try{if(!VMOVE&&edgeCan())edgeRender()}catch(e){EDGE.ok=false}};if(typeof requestIdleCallback==='function')requestIdleCallback(go,{timeout:800});else go()},350)}
+function edgeRender(){const key=edgeKey();if(EDGE.ok&&EDGE.ox===ox&&EDGE.oy===oy&&EDGE.s===s&&EDGE.key===key)return;
+  const mx=Math.ceil(VW*0.36),my=Math.ceil(VH*0.36),EW=VW+2*mx,EH=VH+2*my,d=Math.max(0.5,Math.min(dpr,Math.sqrt(9e6/(EW*EH))));
+  if(!EDGE.cv)EDGE.cv=document.createElement('canvas');const c=EDGE.cv,pw=Math.round(EW*d),ph=Math.round(EH*d);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}
+  const x=c.getContext('2d');const sv={ctx,ox,oy,VW,VH,dpr,cs:CURSHIFT};EDGE.ok=false;
+  try{ctx=x;dpr=d;ox=sv.ox+mx;oy=sv.oy+my;VW=EW;VH=EH;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,pw,ph);x.fillStyle=LK('#4d5552','#e7e0cf');x.fillRect(0,0,pw,ph);
+    for(const shift of SH3){const offx=ox+shift*s;if(WRAP&&(offx>VW+400||offx+W*s<-400))continue;CURSHIFT=shift;wT(x,offx);x.lineJoin='round';x.save();basePass1(shift);x.restore()}
+    const P=texPat('speck');if(P){x.save();x.setTransform(d,0,0,d,0,0);x.globalCompositeOperation='multiply';x.globalAlpha=themeMap().sp;x.fillStyle=P;x.fillRect(0,0,EW,EH);x.restore()}
+    Object.assign(EDGE,{key,ox:sv.ox,oy:sv.oy,s,mx,my,d,ok:true});EDGE.n++}
+  finally{ctx=sv.ctx;ox=sv.ox;oy=sv.oy;VW=sv.VW;VH=sv.VH;dpr=sv.dpr;CURSHIFT=sv.cs}}
+function edgeUnder(){if(!EDGE.ok||!EDGE.cv||EDGE.key!==edgeKey())return;const ke=s/EDGE.s;if(!(ke>0.55&&ke<1.8))return;
+  let best=ox,bd=Infinity;for(const c of (WRAP?[0,-W*s,W*s]:[0])){const v=Math.abs(ox+c-ke*EDGE.ox);if(v<bd){bd=v;best=ox+c}}
+  const dx=(best-ke*(EDGE.mx+EDGE.ox))*dpr,dy=(oy-ke*(EDGE.my+EDGE.oy))*dpr,f=ke*dpr/EDGE.d;bctx.drawImage(EDGE.cv,dx,dy,EDGE.cv.width*f,EDGE.cv.height*f)}
 function fastPanDraw(){if(!FASTPAN_ON||!VMOVE||!SNAP.ok||GL3D||TILT||RC!==1||RS!==0||EXL||EXT||EXB)return false;if(performance.now()-VMOVE>140)return false;
   if(SNAP.dpr!==dpr||SNAP.w!==cv.width||SNAP.h!==cv.height)return false;const k=s/SNAP.s;if(SNAP.dirty&&k>0.6&&k<1.6){snapTake();if(!SNAP.ok)return false}if(!(k>0.6&&k<1.6))return false;
   const dx=(ox-SNAP.ox*k)*dpr,dy=(oy-SNAP.oy*k)*dpr;if(Math.abs(dx+(k-1)*0)>cv.width*0.34&&Math.abs(k-1)<1e-6)return false;
   // how far the picture moved on screen at its centre: too far and most of the screen would be empty
   const cx=cv.width/2,mvx=cx*k+dx-cx,mvy=cv.height/2*k+dy-cv.height/2;if(Math.abs(mvx)>cv.width*0.34||Math.abs(mvy)>cv.height*0.34)return false;
-  bctx.setTransform(1,0,0,1,0,0);bctx.fillStyle=LK('#4d5552','#e7e0cf');bctx.fillRect(0,0,cv.width,cv.height);bctx.drawImage(SNAP.b,dx,dy,SNAP.w*k,SNAP.h*k);
-  octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);octx.drawImage(SNAP.o,dx,dy,SNAP.w*k,SNAP.h*k);
+  bctx.setTransform(1,0,0,1,0,0);bctx.fillStyle=LK('#4d5552','#e7e0cf');bctx.fillRect(0,0,cv.width,cv.height);try{edgeUnder()}catch(e){};bctx.drawImage(SNAP.b,dx,dy,SNAP.w*k,SNAP.h*k);
+  octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);octx.drawImage(SNAP.o,dx,dy,SNAP.w*k,SNAP.h*k);hudOnTop();
   clearTimeout(VSETTLE);VSETTLE=setTimeout(()=>{VMOVE=0;draw()},150);FASTSHOWN=true;return true}
 // a tap must hit what is on screen now: if a slid copy is showing, the board is drawn in full first so name labels, cancel marks and pieces are where they look
 let FASTSHOWN=false;function settleNow(){if(!FASTSHOWN)return;clearTimeout(VSETTLE);VMOVE=0;cancelAnimationFrame(raf);if(FLY.on){layout();FLY.force=true;try{drawNow()}finally{FLY.force=false}}else drawNow()}
 cv.addEventListener('pointerdown',settleNow,true);
-function drawNow(){if(FLY.on&&!FLY.force)return;if(fastPanDraw()){LASTV={ox,oy,s,w:cv.width,h:cv.height,dpr};return}FASTSHOWN=false;drawNow0();if(typeof stDrawTop==='function')stDrawTop();if(GL3D&&typeof drawMoveFx==='function'&&typeof MVFX!=='undefined'&&MVFX.length){ctx=octx;try{drawMoveFx(true)}catch(e){}finally{ctx=bctx}}if(typeof drawStackGhost==='function'){ctx=octx;try{drawStackGhost()}finally{ctx=bctx}}const P=texPat('speck');if(P){ctx.save();if(D.disc&&!WRAP){wT(ctx,ox);ctx.beginPath();ctx.arc(D.disc[0],D.disc[1],D.disc[2],0,Math.PI*2);ctx.clip()}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=themeMap().sp;ctx.fillStyle=P;ctx.fillRect(-EXL,-EXT,VW+2*EXL,VH+EXT+EXB);ctx.restore()}if(GL3D)g3render();if(FASTPAN_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB)snapMark();else SNAP.ok=false;LASTV=GL3D?null:{ox,oy,s,w:cv.width,h:cv.height,dpr}}
+function drawNow(){if(FLY.on&&!FLY.force)return;if(fastPanDraw()){LASTV={ox,oy,s,w:cv.width,h:cv.height,dpr};return}FASTSHOWN=false;drawNow0();if(typeof stDrawTop==='function')stDrawTop();if(GL3D&&typeof drawMoveFx==='function'&&typeof MVFX!=='undefined'&&MVFX.length){ctx=octx;try{drawMoveFx(true)}catch(e){}finally{ctx=bctx}}if(typeof drawStackGhost==='function'){ctx=octx;try{drawStackGhost()}finally{ctx=bctx}}const P=texPat('speck');if(P){ctx.save();if(D.disc&&!WRAP){wT(ctx,ox);ctx.beginPath();ctx.arc(D.disc[0],D.disc[1],D.disc[2],0,Math.PI*2);ctx.clip()}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=themeMap().sp;ctx.fillStyle=P;ctx.fillRect(-EXL,-EXT,VW+2*EXL,VH+EXT+EXB);ctx.restore()}if(GL3D)g3render();if(FASTPAN_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB){snapMark();try{edgeSoon()}catch(e){}}else SNAP.ok=false;LASTV=GL3D?null:{ox,oy,s,w:cv.width,h:cv.height,dpr}}
 let LABHIT=[];   // screen boxes of territory name labels: a click on one opens that territory's details (Jon, Dec 24)
 let MAPC_ON=true;
 const MAPC={key:null,cv:null,hits:0,saves:0};
@@ -6612,13 +6645,8 @@ function mapCacheKey(){const g=SC.game;let k=[ox,oy,s,VW,VH,dpr,cv.width,cv.heig
 function mapCacheRails(){return !FLY.noRail&&SC.settings.showRail!==false&&!(typeof lampMoment==='function'&&THEMES[THEME]&&THEMES[THEME].lamp&&lampMoment()&&DIMON[lampMoment()])&&!(typeof combatIds==='function'&&combatIds().length)}
 function mapCacheSave(k){try{if(!MAPC.cv)MAPC.cv=document.createElement('canvas');const c=MAPC.cv;if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}
   const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.drawImage(cv,0,0);MAPC.key=k;MAPC.saves++}catch(e){MAPC.key=null}}
-function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);bctx.setTransform(dpr,0,0,dpr,-EXL*dpr,-EXT*dpr);bctx.clearRect(0,0,VW+2*EXL,VH+EXT+EXB);ctx.setTransform(dpr,0,0,dpr,0,0);if(!TILT&&!GL3D){ctx.fillStyle=LK('#4d5552','#e7e0cf');ctx.fillRect(0,0,VW,VH)}
-  // Jon, Dec 24 (speed): the land, sea, coasts and borders are drawn once and kept as a picture; while the view and the territory colours stay the same,
-  // each redraw copies that picture and draws only what sits on top (rails, highlights, tokens). Any change in view, owners, hotspots or look redraws it.
-  const mk=MAPC_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB?mapCacheKey():null,mhit=!!(mk&&MAPC.key===mk&&MAPC.cv);if(mhit){bctx.save();bctx.setTransform(1,0,0,1,0,0);bctx.drawImage(MAPC.cv,0,0);bctx.restore();MAPC.hits++}
-  const mrail=!!(mk&&mapCacheRails());let mrd=false;
-  for(const pass of [1,2,3])for(const shift of SH3){if(pass===2&&!LAMPD){LAMPD=true;if(mrail&&!mhit){for(const sh of SH3){const ofx=ox+sh*s;if(WRAP&&(ofx>VW+400||ofx+W*s<-400))continue;wT(ctx,ofx);ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}}if(mk&&!mhit&&!(typeof flyRaf!=='undefined'&&flyRaf))mapCacheSave(mk);/* speed (Jon Dec 25): no cache copy for frames of a camera flight, which never repeat */if(typeof drawLamp==='function')drawLamp()}if(pass===1&&mhit)continue;const offx=ox+shift*s;CURSHIFT=shift;if(WRAP&&(offx>VW+400||offx+W*s<-400))continue;wT(ctx,offx);ctx.lineJoin='round';
-    if(pass===1){if(D.disc){const [dx,dy,dr]=D.disc;ctx.save();ctx.beginPath();ctx.arc(dx,dy,dr,0,Math.PI*2);ctx.clip()}
+// the land, sea, textures, coasts and borders of one copy of the world (the first drawing pass); also used for the picture beyond the screen edges, see edgeRender
+function basePass1(shift){if(D.disc){const [dx,dy,dr]=D.disc;ctx.save();ctx.beginPath();ctx.arc(dx,dy,dr,0,Math.PI*2);ctx.clip()}
     for(const r of REG){if(r.kind==='sea'||r.kind==='oop'){ctx.fillStyle=regionFill(r);ctx.fill(rp(r),'evenodd')}}
     if(POLISH){ctx.save();ctx.lineJoin='round';ctx.lineCap='round';for(const [w,a] of [[190,.07],[120,.08],[60,.10]]){ctx.strokeStyle='rgba(222,238,244,'+a+')';ctx.lineWidth=w;ctx.stroke(COASTP)}ctx.restore()}
     for(const r of REG){if(r.kind==='sea'||r.kind==='oop')continue;ctx.fillStyle=regionFill(r);ctx.fill(rp(r),'evenodd')}
@@ -6639,6 +6667,13 @@ function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0
     for(const r of REG){if(r.isl&&r.cc){drawIsle(r)}else if(r.dp){ctx.fillStyle='rgba(255,255,255,.45)';ctx.fill(r.dp);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1/s;ctx.stroke(r.dp)}}
     if(D.disc)ctx.restore();
     if(D.disc){const [dx,dy,dr]=D.disc;ctx.beginPath();ctx.arc(dx,dy,dr+3/s,0,Math.PI*2);ctx.strokeStyle='#1d2421';ctx.lineWidth=6/s;ctx.stroke();ctx.beginPath();ctx.arc(dx,dy,dr,0,Math.PI*2);ctx.strokeStyle='#b08d3c';ctx.lineWidth=2/s;ctx.stroke()}if(typeof drawHubWheel==='function')drawHubWheel()}
+function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);bctx.setTransform(dpr,0,0,dpr,-EXL*dpr,-EXT*dpr);bctx.clearRect(0,0,VW+2*EXL,VH+EXT+EXB);ctx.setTransform(dpr,0,0,dpr,0,0);if(!TILT&&!GL3D){ctx.fillStyle=LK('#4d5552','#e7e0cf');ctx.fillRect(0,0,VW,VH)}
+  // Jon, Dec 24 (speed): the land, sea, coasts and borders are drawn once and kept as a picture; while the view and the territory colours stay the same,
+  // each redraw copies that picture and draws only what sits on top (rails, highlights, tokens). Any change in view, owners, hotspots or look redraws it.
+  const mk=MAPC_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB?mapCacheKey():null,mhit=!!(mk&&MAPC.key===mk&&MAPC.cv);if(mhit){bctx.save();bctx.setTransform(1,0,0,1,0,0);bctx.drawImage(MAPC.cv,0,0);bctx.restore();MAPC.hits++}
+  const mrail=!!(mk&&mapCacheRails());let mrd=false;
+  for(const pass of [1,2,3])for(const shift of SH3){if(pass===2&&!LAMPD){LAMPD=true;if(mrail&&!mhit){for(const sh of SH3){const ofx=ox+sh*s;if(WRAP&&(ofx>VW+400||ofx+W*s<-400))continue;wT(ctx,ofx);ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}}if(mk&&!mhit&&!(typeof flyRaf!=='undefined'&&flyRaf))mapCacheSave(mk);/* speed (Jon Dec 25): no cache copy for frames of a camera flight, which never repeat */if(typeof drawLamp==='function')drawLamp()}if(pass===1&&mhit)continue;const offx=ox+shift*s;CURSHIFT=shift;if(WRAP&&(offx>VW+400||offx+W*s<-400))continue;wT(ctx,offx);ctx.lineJoin='round';
+    if(pass===1)basePass1(shift);
     if(pass===2){if(SC.settings.showRail!==false&&!mrail){ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}
     const hr=hover&&hover.reg!=null?REG[hover.reg]:null;if(hr){ctx.strokeStyle='#ffffff';ctx.lineWidth=3/s;ctx.stroke(hr.p)}drawFocus();
     if(sel&&sel.reg!=null){const r=REG[sel.reg];ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill(r.p,'evenodd');ctx.strokeStyle='#ffffff';ctx.lineWidth=4/s;ctx.stroke(r.p);
@@ -8069,7 +8104,7 @@ function flyFastOK(){return FASTPAN_ON&&MAPC_ON&&!GL3D&&!TILT&&RC===1&&RS===0&&!
 function flyBase(slot){const key=mapCacheKey();if(!(MAPC.cv&&MAPC.key===key))return null;let o=FLY[slot];if(!o||!o.b)o={b:document.createElement('canvas')};const c=o.b;
   if(c.width!==MAPC.cv.width||c.height!==MAPC.cv.height){c.width=MAPC.cv.width;c.height=MAPC.cv.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);x.drawImage(MAPC.cv,0,0);
   return Object.assign(o,{ox,oy,s,w:c.width,h:c.height,dpr,key})}
-function flyShot(o){for(const k of ['sb','so']){const src=k==='sb'?cv:ocv;let c=o[k];if(!c)c=o[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0)}}
+function flyShot(o){for(const k of ['sb','so']){const src=k==='sb'?cv:ocv;let c=o[k];if(!c)c=o[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0);if(k==='so')hudCut(x)}}
 function flyFull(){layout();VMOVE=0;const f=FLY.force;FLY.force=true;try{drawNow()}finally{FLY.force=f}}
 function flyPrep(ts,cx,cy,s0,wx0,wy0){const V={ox,oy,s};const R=()=>{ox=V.ox;oy=V.oy;s=V.s};try{FLY.on=false;FLY.C=null;const fr=flyRaf;flyRaf=0;
     try{const cur=LASTV&&LASTV.ox===ox&&LASTV.oy===oy&&LASTV.s===s&&LASTV.w===cv.width&&LASTV.h===cv.height&&LASTV.dpr===dpr&&!FASTSHOWN;
@@ -8098,7 +8133,7 @@ function flyFrame(e){const A=FLY.A,B=FLY.B,ra=flyRect(A),rb=flyRect(B),ca=flyCop
   if(FLY.mode==='pics'){const RB=flyRects(rb,cb);bctx.setTransform(1,0,0,1,0,0);bctx.globalAlpha=1;bctx.fillStyle=LK('#4d5552','#e7e0cf');bctx.fillRect(0,0,cv.width,cv.height);
     flyPut(bctx,A.sb,ra,ca,1,null);flyPut(bctx,B.sb,rb,cb,e,RA,true);flyPut(bctx,B.sb,rb,cb,1,RA,false);
     octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);
-    flyPut(octx,A.so,ra,ca,1-e,RB,true);flyPut(octx,A.so,ra,ca,1,RB,false);flyPut(octx,B.so,rb,cb,e,RA,true);flyPut(octx,B.so,rb,cb,1,RA,false);
+    flyPut(octx,A.so,ra,ca,1-e,RB,true);flyPut(octx,A.so,ra,ca,1,RB,false);flyPut(octx,B.so,rb,cb,e,RA,true);flyPut(octx,B.so,rb,cb,1,RA,false);hudOnTop();
     LASTV={ox,oy,s,w:cv.width,h:cv.height,dpr};FASTSHOWN=true;FLY.n++;return}
   let F=FLY.F;if(!F)F=FLY.F=document.createElement('canvas');if(F.width!==cv.width||F.height!==cv.height){F.width=cv.width;F.height=cv.height}const g=F.getContext('2d');
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=LK('#4d5552','#e7e0cf');g.fillRect(0,0,F.width,F.height);
@@ -8293,7 +8328,7 @@ function bbPiece(h,n){if(!BB_PIECES)return h;const f=typeof natFlag==='function'
 // readable words on a nation chip: dark on light nation colours, white on dark ones
 function inkOn(hex){const n=parseInt(String(hex||'#888').slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#1d1b13':'#fff'}
 function mixWhite(hex,k){const n=parseInt(String(hex).slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*k);return 'rgb('+m(r)+','+m(g)+','+m(b)+')'}
-function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B.board][type][st][2];let ini='',dmg='',elim='',elimMany=false;
+function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B.board][type][st][2];let ini='',dmg='',elim='',elimMany=false,dvN=0;
   if(setup){const cnt=B.stance[sd][type]||{};const opts=Object.keys(BB[B.board][type]);const n=cnt[st]||0;
     ini='<div class="ln all">'+(n?'<button class="stk" data-tap="'+sd+'|'+type+'|'+opts.slice(0,opts.indexOf(st)).reduce((q,o)=>q+(cnt[o]||0),0)+'"'+(opts.length<2?' disabled':'')+'>'+sqx(type,n,'')+'</button>':'')+'</div>'}
   else{const by={},dm={},dmN={},deadN={},esc={};let dead=0,anyAlive=false;
@@ -8304,6 +8339,7 @@ function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B
     const dmAt=can?' data-tg="'+key+'" data-tn=""':'';
     // one slot per wound stage: 2-hit units have 1 stage, 3-hit units have 2 (after 1 hit, after 2 hits)
     const slots=[];for(let d=1;d<h;d++)slots.push('<div class="ds'+(h>2?' s2':'')+(BB_PIECES&&dm[d]?' has':'')+(BB_PIECES&&dmN[d]&&Object.keys(dmN[d]).length>(h>2?1:2)?' many':'')+'">'+(h>2?'<small class="dsn">'+d+'</small>':'')+(dm[d]?!BB_PIECES?sqx(type,dm[d],'',dmAt,'hurt'+(can?' hot':'')):Object.keys(dmN[d]).sort((a,b)=>turnRank(a)-turnRank(b)).map(n0=>bbPiece(sqx(type,dmN[d][n0],'',dmAt,'hurt'+(can?' hot':'')),n0)).join(''):'')+'</div>');
+    dvN=Object.keys(esc).length;   /* bug Dec 26: the Wounded box read the page's esc() function here, so dived submarines never got their layout and spilled out */
     dmg=(sd==='Axis'&&!(BB_PIECES&&h>2)?slots.slice().reverse():slots).join('')+Object.keys(esc).map(d=>'<span class="dg" title="Dived">'+sqx(type,esc[d],'','','dived')+'<small class="dv">dived</small></span>').join('');
     // Jon Dec 26: each piece in a full row carries its nation's flag mark at the bottom left (one piece per nation, with its total)
     ini=nats.map(n=>{const c=by[n]||0;const at=can&&!anyDmg&&c?' data-tg="'+key+'" data-tn="'+n+'"':'';return '<div class="ln">'+(c?bbPiece(sqx(type,c,'',at,at?'hot':''),n):'')+'</div>'}).join('');
@@ -8311,7 +8347,7 @@ function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B
   // Jon Dec 26: a stance whose units take one hit has no Wounded box: its troop bar is one long bar through that space, in the soft shade;
   // a Wounded box carries the plus in its top right corner (the heading keeps its word)
   const one=h<2,iniC='<div class="c ini'+(one?' one':'')+(ini.includes(' hot')?' tgt':'')+'" style="--ln:'+Math.max(1,setup?1:nats.length)+'"'+(one?' data-fxk="'+sd+'|'+key+'|dm"':'')+'>'+ini+rowDice(B,sd,type,st,setup)+'</div>';
-  const cells=one?['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>',iniC]:['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>','<div class="c dm'+(BB_PIECES&&h>2?' two':'')+(BB_PIECES&&Object.keys(esc).length?' dvd':'')+(dmg.includes('hot')?' tgt':'')+'" data-fxk="'+sd+'|'+key+'|dm"><span class="wplus" aria-hidden="true">'+ic('i-med')+'</span>'+dmg+'</div>',iniC];
+  const cells=one?['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>',iniC]:['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>','<div class="c dm'+(BB_PIECES&&h>2?' two':'')+(BB_PIECES&&dvN?' dvd':'')+(dmg.includes('hot')?' tgt':'')+'" data-fxk="'+sd+'|'+key+'|dm"><span class="wplus" aria-hidden="true">'+ic('i-med')+'</span>'+dmg+'</div>',iniC];
   return (sd==='Axis'?cells:cells.slice().reverse()).map(x=>x.replace('class="c ','class="c '+(sd==='Axis'?'ax':'al')+' ')).join('')}
 function bbLosses(B,sd,nats){const lanes=nats.map(n=>{const lost={};let pts=0;for(const r of B.rows){if(r.side!==sd||r.nat!==n)continue;const h=BB[B.board][r.type][r.stance][2];for(let i=0;i<r.u.length;i++)if(!r.esc[i]&&r.u[i]>=h){lost[r.type]=(lost[r.type]||0)+1;pts+=CAS_PTS[r.type]||0}}
     const ks=UNIT_KEYS.concat('cfr').filter(k=>lost[k]);return '<div class="ln">'+(ks.length?'<div class="lsq">'+ks.map(k=>bbPiece(sqx(k,lost[k],'','','gone'),n)).join('')+'</div><div class="pts">'+pts+' pts</div>':'<span class="none">—</span>')+'</div>'}).join('');
@@ -9213,10 +9249,14 @@ function drawHubWheel(hh){const h=hh||hubGeo();if(!h)return;const [cx,cy,R]=h;co
 // flat world strip: the turn-order / stress wheel is a panel in the corner of the map (the round board has it at the pole).
 // It grows while nations pick turn order and during the stress evaluation, and shrinks back afterwards.
 function hubBig(){const g=G();return !!(g&&((g.phase===2&&g.locked)||g.phase===6))}
-function drawHubHud(){if(hubGeo()||!G())return;const big=hubBig(),R=Math.min(big?150:64,Math.min(VW,VH)*(big?0.24:0.12)),m=14,cx=m+R,cy=VH-58-R;
+function drawHubHud(){if(hubGeo()||!G()){HUDBOX=null;return}const big=hubBig(),R=Math.min(big?150:64,Math.min(VW,VH)*(big?0.24:0.12)),m=14,cx=m+R,cy=VH-58-R;
   const prev=ctx;ctx=octx;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle='#24201a';ctx.fill();ctx.restore();
   ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);drawHubWheel([cx,cy,R]);ctx.restore();ctx=prev;HUDBOX=[cx,cy,R]}
 let HUDBOX=null;
+// Jon Dec 26 (smoothness; check thread T3: the turn wheel slid with the map and showed twice in camera flights): the wheel sits still in the
+// corner of the window, so it is cut out of the copies of a frame that slide while dragging or flying, and drawn again in its place on top.
+function hudCut(x){if(!HUDBOX)return;const [cx,cy,R]=HUDBOX,r=R+24;x.save();x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(cx-r,cy-r,2*r,2*r);x.restore()}
+function hudOnTop(){try{drawHubHud()}catch(e){}}
 // ===================== RULE GAPS: carrier fighters, commander choices, desertion, collapse =====================
 const REVERT={G6:'USSR',G7:'USSR',J3:'China',J4:'China',J5:'China'};
 const isCollapsed=n=>{const g=G();return !!(g&&g.collapsed&&g.collapsed[n])};
@@ -9272,7 +9312,7 @@ function capturePreview(B){if(B.board!=='land')return null;const id=B.id,t=T(id)
     if(!mine.length||other)continue;if(def===sd&&!wasNeutral)continue;
     const orig=(TBASE[id]||{}).Owner;let forced=null;
     if(revertOf(id)&&SIDE(revertOf(id))===sd&&canReceive(revertOf(id)))forced=revertOf(id);
-    else if(PLAY_NATIONS.includes(orig)&&SIDE(orig)===sd&&canReceive(orig))forced=orig;
+    else if(!takerKeeps(id)&&PLAY_NATIONS.includes(orig)&&SIDE(orig)===sd&&canReceive(orig))forced=orig;   // scenario fix 50 (Jon Dec 26 "All four"): land a scenario starts Unowned or Neutral stays with the ally that takes it in battle too
     if(forced&&t.Owner===forced)return null;
     const parts=(B.nations[sd]||[]).filter(n=>PLAY_NATIONS.includes(n));
     const medals=capMedals(id,t.Owner,wasNeutral);
@@ -11261,7 +11301,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 e817119 No menu test 2'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 e817119 No menu test 2';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 5939db5 No menu test 3'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 5939db5 No menu test 3';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
@@ -11359,7 +11399,7 @@ function scnApply(base,id){if(!base||!base.settings)return;const sc=id&&PRO_ON?s
   // map and starting forces: a game always starts from the original values, then the scenario's own changes
   if(base.scnMap){const gw=globalWar();base.terr=gw.terr;base.cmds=gw.cmds;delete base.scnMap}
   {const out=sc?PLAY_NATIONS.filter(n=>(base.settings.rules.v||{})['active_'+n]===false):[];if(out.length){for(const id in base.terr)if(out.includes(base.terr[id].Owner)){const h=base.cmds.filter(c=>c.At===id&&c.Type==='Land'&&!out.includes(c.Nation)&&PLAY_NATIONS.includes(c.Nation)).sort((a,b)=>unitTotal(b)-unitTotal(a))[0];base.terr[id].Owner=h?h.Nation:'Neutral'}base.cmds=base.cmds.filter(c=>!out.includes(c.Nation));base.scnMap=true}}
-  if(sc&&((sc.terr&&Object.keys(sc.terr).length)||(sc.stacks&&Object.keys(sc.stacks).length))){const lim=parseInt(base.settings.stackLimit)||8,moved=new Set();
+  if(sc&&((sc.terr&&Object.keys(sc.terr).length)||(sc.stacks&&Object.keys(sc.stacks).length)||PLAY_NATIONS.some(n=>scnSide(sc,n)!==NAT_SIDE0[n]))){const lim=parseInt(base.settings.stackLimit)||8,moved=new Set();   /* fix 57: a side switch alone also moves stacks */
     // starting stacks: active or not, where, with what. A stack the standard setup doesn't use can be switched on too
     for(const key of Object.keys(sc.stacks||{})){const e=sc.stacks[key];if(!e)continue;const [n,type,cmd]=key.split('|');let c=base.cmds.find(q=>scnStackKey(q)===key);const ks=scnUnitKeys(type);
       if(e.off){base.cmds=base.cmds.filter(q=>q!==c);continue}if(!c&&(!e.on||!NAT[n]||(base.settings.rules.v||{})['active_'+n]===false))continue;
@@ -11368,13 +11408,17 @@ function scnApply(base,id){if(!base||!base.settings)return;const sc=id&&PRO_ON?s
       if(at){c.At=at;moved.add(c)}if(type==='Land')c.transport=isSea(c.At)}
     for(const id in sc.terr||{}){const t=base.terr[id],e=sc.terr[id];if(!t||!e)continue;if(e.Owner&&(NAT[e.Owner]||e.Owner==='Unowned')&&e.Owner!==t.Owner){t.Owner=e.Owner;const R=base.settings.rules;if(R){R.startOwner=Object.assign({},R.startOwner||{});R.startOwner[id]=e.Owner;R.home=Object.assign({},R.home||{});if(!(id in R.home))R.home[id]=(e.Owner==='Unowned'||['Neutral','NeutralAllied','NeutralAxis'].includes(e.Owner))?null:e.Owner}}   /* finding 50 (Jon Dec 26): land a scenario starts Unowned or neutral has no home nation, so whoever takes it keeps it (unless a home nation is set by hand) */for(const k of ['Oil','Iron','OSR','Value'])if(e[k]!=null)t[k]=Math.max(0,parseInt(e[k])||0);if(t.Industry)t.Industry=t.Value}
     // finding 49 (Jon Dec 26): a standard stack on land this scenario gives to the other side, a neutral or Unowned moves to its own nation's closest land instead of vanishing
-    for(const m of scnRelocate(base.terr,base.cmds.filter(c=>!moved.has(c)&&(sc.terr||{})[c.At]&&sc.terr[c.At].Owner),n=>scnSideOf(sc,n)))if(m.to)m.c.At=m.to;
+    const flip=c=>isLand(c.At)&&base.terr[c.At]&&scnFlipped(sc,c.Nation,base.terr[c.At].Owner);   // scenario fix 57 (Jon Dec 26 "All four"): a nation put on the other side no longer leaves its old allies' stacks on its land
+    for(const m of scnRelocate(base.terr,base.cmds.filter(c=>!moved.has(c)&&(((sc.terr||{})[c.At]&&sc.terr[c.At].Owner)||flip(c))),n=>scnSideOf(sc,n)))if(m.to)m.c.At=m.to;
     // a stack never starts on land the other side, or a neutral, holds in this scenario (a stack placed there by hand, or one whose nation holds no land left)
-    base.cmds=base.cmds.filter(c=>{const o=(sc.terr||{})[c.At]&&sc.terr[c.At].Owner,t=base.terr[c.At];return !(t&&isLand(c.At)&&(moved.has(c)||o))||scnSideOf(sc,c.Nation)===scnSideOf(sc,t.Owner)});/* finding 44: by the scenario's sides */
+    base.cmds=base.cmds.filter(c=>{const o=(sc.terr||{})[c.At]&&sc.terr[c.At].Owner,t=base.terr[c.At];return !(t&&isLand(c.At)&&(moved.has(c)||o||flip(c)))||scnSideOf(sc,c.Nation)===scnSideOf(sc,t.Owner)});/* finding 44: by the scenario's sides */
     base.scnMap=true}
   // pass 3 fix 24 (Jon: trim): with a scenario, every starting stack holds no more than its units-per-stack limit; the last unit types go first
   if(sc){const lim=parseInt(base.settings.stackLimit)||8;for(const c of base.cmds){if(!PLAY_NATIONS.includes(c.Nation))continue;const ks=scnUnitKeys(c.Type);let tot=ks.reduce((q,k)=>q+(c.units[k]||0),0);if(tot<=lim)continue;while(tot>lim){const k=ks.slice().reverse().find(k0=>(c.units[k0]||0)>0);c.units[k]--;tot--}base.scnMap=true}}}
 function scnStackKey(c){return c.Nation+'|'+c.Type+'|'+c.Cmd}
+// a stack and the land it stands on were on one side in Global War, and a side switch in this scenario puts them on opposite sides
+function scnStdSide(o){return PLAY_NATIONS.includes(o)?NAT_SIDE0[o]:SIDE(o)}
+function scnFlipped(x,n,owner){return PLAY_NATIONS.includes(n)&&scnStdSide(n)===scnStdSide(owner)&&scnSideOf(x,n)!==scnSideOf(x,owner)}
 // finding 49 (Jon Dec 26: "the stack icons should transfer to the closest nations territory, if it's a tie then the territory with the highest stress value"):
 // for each land or air stack standing on land held by another side, the closest land its own nation holds, counted in map steps over land and sea;
 // a tie goes to the highest stress value, then to the lowest territory code so the result never changes between loads. to is null when its nation holds no land.
@@ -11386,8 +11430,11 @@ function scnRelocate(terr,cmds,sideOf){const own={},out=[];for(const id in terr)
     out.push({c,from:c.At,to})}return out}
 // the same moves for the editor's What you changed list, worked out from the draft
 function scnRelocList(x){const gw=scnGW(),terr={},V=scnV(x);for(const id in gw.terr){const e=(x.terr||{})[id]||{},o=e.Owner&&(NAT[e.Owner]||e.Owner==='Unowned')?e.Owner:gw.terr[id].Owner;terr[id]={Owner:o,Value:e.Value!=null?e.Value:gw.terr[id].Value}}
-  const cmds=gw.cmds.filter(c=>{if(!PLAY_NATIONS.includes(c.Nation)||V['active_'+c.Nation]===false)return false;const e=(x.stacks||{})[scnStackKey(c)];if(e&&(e.off||e.at))return false;const o=(x.terr||{})[c.At];return !!(o&&o.Owner)});
-  return scnRelocate(terr,cmds,n=>scnSideOf(x,n)).map(m=>Object.assign(m,{owner:terr[m.from].Owner}))}
+  const cmds=gw.cmds.filter(c=>{if(!PLAY_NATIONS.includes(c.Nation)||V['active_'+c.Nation]===false)return false;const e=(x.stacks||{})[scnStackKey(c)];if(e&&(e.off||e.at))return false;const o=(x.terr||{})[c.At];return !!(o&&o.Owner)||(isLand(c.At)&&scnFlipped(x,c.Nation,terr[c.At].Owner))});
+  return scnRelocate(terr,cmds,n=>scnSideOf(x,n)).map(m=>Object.assign(m,{owner:terr[m.from].Owner,flip:!((x.terr||{})[m.from]&&x.terr[m.from].Owner)}))}
+// where one standard stack really starts in this scenario (fix 56: the same words on every page)
+function scnTN(id){const t=T(id);return (t&&t.Name)||id}
+function scnRelocWord(m){return m.to?'starts in '+scnTN(m.to)+' instead, because '+scnTN(m.from)+(m.flip?' belongs to '+scnNat(m.owner)+', now on the other side':' now starts with '+scnNat(m.owner)):'is removed, because '+scnTN(m.from)+(m.flip?' belongs to '+scnNat(m.owner)+', now on the other side,':' now starts with '+scnNat(m.owner)+',')+' and '+scnNat(m.c.Nation)+' holds no land to move it to'}
 function scnUnitKeys(type){return type==='Air'?AIRT:type==='Naval'?NAVT:LANDT}
 function scnGroupOf(st){for(const [g,k] of SCN_GROUPS){if(Array.isArray(k)&&k.includes(st.key))return g;if(typeof k==='string'&&st.key.startsWith(k))return g}return 'Scenario rules'}
 function scnPickHTML(N){const L=scnList();if(!PRO_ON){N.scen='';return ''}if(N.scen&&!scnGet(N.scen))N.scen='';
@@ -11469,8 +11516,10 @@ function scnSpots(x,n,type,at){const land=scnLands().filter(t=>scnSideOf(x,scnSt
   const mine=land.filter(t=>scnStartOwner(x,t.ID)===n).sort(nm),ally=land.filter(t=>scnStartOwner(x,t.ID)!==n).sort(nm);const G=type==='Naval'?[['Sea zones',sea.sort(nm)]]:[[scnNat(n)+' land',mine],['Friendly land',ally]].concat(type==='Land'&&scnNat&&(!x.rules||scnSeaOK(x,n))?[['At sea, on transports',sea.sort(nm)]]:[]);
   return G.filter(g=>g[1].length)}
 function scnSeaOK(x,n){const r=x.rules||{};return r.sea&&(n in r.sea)?!!r.sea[n]:!(n==='China'&&r.chinaNoSea)}
-function scnStackWhy(x,s){if(!s.on)return '';const lim=parseInt(x.adv.stackLimit)||8,tot=s.ks.reduce((a,k)=>a+s.units[k],0);const miss=[];if(!s.at)miss.push('a starting location');if(!tot)miss.push('troops');if(miss.length)return 'Still needs '+miss.join(' and ')+'. Until then it stays off the map.';
-  if(tot>lim)return 'That is more than one stack may hold here ('+lim+'). It starts with '+lim+', the last '+(tot-lim)+' left out. Remove '+(tot-lim)+', or raise the limit under Movement.';const t=T(s.at);if(t&&isLand(s.at)){const o=scnStartOwner(x,s.at);if(scnSideOf(x,o)!==scnSideOf(x,s.n))return (t.Name||s.at)+' starts with '+scnNat(o)+' in this scenario, so this stack isn\'t placed. Pick another place.'}return ''}
+function scnStackWhy(x,s,review){if(!s.on)return '';const lim=parseInt(x.adv.stackLimit)||8,tot=s.ks.reduce((a,k)=>a+s.units[k],0);const miss=[];if(!s.at)miss.push('a starting location');if(!tot)miss.push('troops');if(miss.length)return 'Still needs '+miss.join(' and ')+'. Until then it stays off the map.';
+  if(tot>lim)return 'That is more than one stack may hold here ('+lim+'). It starts with '+lim+', the last '+(tot-lim)+' left out. Remove '+(tot-lim)+', or raise the limit under Movement.';const t=T(s.at);if(t&&isLand(s.at)){const o=scnStartOwner(x,s.at);if(scnSideOf(x,o)!==scnSideOf(x,s.n)){if(s.e&&s.e.at)return (t.Name||s.at)+' starts with '+scnNat(o)+' in this scenario, so this stack isn\'t placed. Pick another place.';
+    /* fix 56 (Jon Dec 26 "All four"): a stack left at its Global War place either starts there as in Global War, or moves as What you changed says */
+    const m=s.c&&scnRelocList(x).find(q=>q.c&&scnStackKey(q.c)===scnStackKey(s.c));if(!m)return '';if(review&&m.to)return '';return 'This stack '+scnRelocWord(m)+'.'}}return ''}
 // Jon, Dec 24: each neutral's army (its defence force when invaded) can be set; a blank list keeps the standard army
 function scnNeutralArmiesHTML(x){const NA=(x.rules&&x.rules.neutralArmy)||{},ids=[...new Set(Object.keys(D.neutralDef||{}).concat(D.territories.filter(t=>t.Kind==='Land'&&t.InPlay!==false&&['Neutral','NeutralAllied','NeutralAxis'].includes(scnStartOwner(x,t.ID))).map(t=>t.ID)))].sort((a,b)=>String(T(a).Name).localeCompare(String(T(b).Name)));
   return '<p class="muted tiny">The army each neutral raises when it is invaded. Where it goes is set on Taking territory &gt; Neutrals. Up to 120 of each unit.</p>'+ids.map(id=>{const a=NA[id]||D.neutralDef[id]||{},own=!!NA[id];return '<div class="pcard stkc"><b>'+esc(T(id).Name)+' ('+esc(id)+')</b>'+(own?' <small class="muted">changed</small> <button class="sm" data-scnnar="'+esc(id)+'">Standard army</button>':'')+'<div class="sxc">'+scnUnitKeys('Land').map(q=>'<label class="f">'+esc(UNAME[q])+'<input type="number" min="0" max="120" data-scnna="'+esc(id)+'|'+q+'" value="'+(parseInt(a[q])||0)+'"></label>').join('')+'</div></div>'}).join('')}
@@ -11495,7 +11544,11 @@ const SCN_ALSO=[['map','who','Who holds each territory (starting owner)'],['map'
   ['movement','ranges','Movement range of each unit'],['movement','blocked','Partial moves'],['movement','blocked','Rail stops short'],['movement','blocked','Planes can be pinned'],['movement','pass','Narrow sea passages: Panama, Suez, straits'],['economy','prices','Build caps'],['victory','Axis','Axis win conditions: territories, medals, stress, resources, last to a round'],['victory','Allies','Allied win conditions'],['victory','general','Both sides win in the same round'],['base','','Scenario to start from'],['base','','Scenario name']];
 function scnFindAll(q){q=q.toLowerCase().trim();if(q.length<2)return [];const W=q.split(/\s+/),out=[],seen=new Set(),ok=t=>{t=t.toLowerCase();return W.every(w=>t.includes(w))};const put=(w,p,t)=>{const k=w+'|'+p+'|'+t;if(!seen.has(k)){seen.add(k);out.push([w,p,t])}};
   for(const a of SCN_ALSO)if(ok(a[2]))put(...a);for(const st of DEFAULT_SETTINGS)if((st.tier==='pro'||st.key==='longRangeLanding')&&!/^win/.test(st.key)&&ok(st.label))put(...({stackLimit:['movement','orders'],longRangeLanding:['movement','ranges'],pactBreakStress:['pacts','']}[st.key]||['economy',st.key.startsWith('cap_')?'prices':'fact']),st.label.split(' (')[0]);
-  for(const d of SX_DEFS){if(!ok(sxName(d)+' '+d.g+' '+d.h))continue;for(const [w] of SCN_WINS){if(w==='review')continue;const P=scnPages(w),p=P.length?(P.find(q0=>scnSxIn(w,q0[0],d))||[])[0]:(scnSxIn(w,'',d)?'':undefined);if(p!==undefined){put(w,p,sxName(d));break}}}
+  // scenario fix 58 (Jon Dec 26 "All four"): a setting that only shows once another one is changed says which one; settings only older scenarios use are left out
+  const X=typeof SCN_EDIT!=='undefined'&&SCN_EDIT&&typeof SCN_EDIT==='object'?SCN_EDIT:null,V=X?k=>scnSxVal(X,k):null;
+  const need=d=>{let q=d,top=null;while(q&&q.on){const [k,w]=q.on,v=V(k);if(!(w===null?!!v:v===w))top=[k,w];q=SX[k]}return top};
+  for(const d of SX_DEFS){if(!ok(sxName(d)+' '+d.g+' '+d.h))continue;let lab=sxName(d);if(V&&!sxShown(d,V)){if(/older scenarios/.test(d.g))continue;const n=need(d);if(n&&SX[n[0]]){const z=SX[n[0]];lab+=' (shows once '+sxName(z)+' is '+(n[1]===null?'on':sxText(z,n[1]))+')'}}
+    for(const [w] of SCN_WINS){if(w==='review')continue;const P=scnPages(w),p=P.length?(P.find(q0=>scnSxIn(w,q0[0],d))||[])[0]:(scnSxIn(w,'',d)?'':undefined);if(p!==undefined){put(w,p,lab);break}}}
   return out}
 function scnHitsHTML(){const L=scnFindAll(SCN_Q);if(SCN_Q.trim().length<2)return '';return '<div class="scwq">'+(L.length?L.slice(0,40).map(([w,p,t])=>{const W=SCN_WINS.find(q=>q[0]===w),P=scnPages(w).find(q=>q[0]===p);return '<button data-scn="goto" data-id="'+w+'|'+p+'">'+esc(t)+'<small>'+esc(W[1])+(P?' › '+esc(P[1]):'')+'</small></button>'}).join('')+(L.length>40?'<p class="muted tiny">'+(L.length-40)+' more. Add a word to narrow it.</p>':''):'<p class="muted">No setting has that name.</p>')+'</div>'}
 // ---- the windows ----
@@ -11534,10 +11587,10 @@ function scnDiff(x){const d=scnDef(),r=x.rules||{},R=d.rules,out=[],put=(w,t)=>o
   for(const k of Object.keys(r.passages||{})){const [a,b]=k.split('|');put('movement','Passage '+nm(a)+' to '+nm(b)+': '+({open:'open to everyone',closed:'closed',custom:'held by other land'}[r.passages[k].mode]||'changed'))}
   if(r.win||(Array.isArray(r.altWin)&&r.altWin.length))for(const sd of ['Axis','Allies'])put('victory',sd+' win by: '+scnConds(x,sd).map((c,i)=>(i?(c.join==='or'?'or ':'and '):'')+scnCondShort(c,sd)).join(', '));
   {const lim=parseInt((x.adv||{}).stackLimit)||8;if(lim<8){const keys=new Set(scnGW().cmds.filter(c=>PLAY_NATIONS.includes(c.Nation)).map(scnStackKey).concat(Object.keys(x.stacks||{})));let k=0;for(const key of keys){const st=scnStack(x,key);if(st.on&&st.ks.reduce((a,q)=>a+st.units[q],0)>lim)k++}if(k)put('stk',k+' starting stack'+(k>1?'s are':' is')+' over the limit of '+lim+' units and start'+(k>1?'':'s')+' cut down to '+lim)}}
-  for(const m of scnRelocList(x)){const l=scnNat(m.c.Nation)+' '+m.c.Type.toLowerCase()+' '+m.c.Cmd;put('stk',m.to?l+': '+nm(m.from)+' now starts with '+scnNat(m.owner)+', so this stack starts in '+nm(m.to)+' instead':l+': removed, because '+scnNat(m.c.Nation)+' holds no land to move it to')}
+  for(const m of scnRelocList(x)){const l=scnNat(m.c.Nation)+' '+m.c.Type.toLowerCase()+' '+m.c.Cmd;put('stk',l+' '+scnRelocWord(m))}
   if((r.bothWin||'continue')!=='continue')put('victory','Both sides win in the same round: '+({draw:'draw',Axis:'the Axis win',Allies:'the Allies win'}[r.bothWin]||r.bothWin));if((r.collapseWin||'other')!=='other')put('victory','A collapsed nation\'s land still counts for its own side');
   return out}
-function scnReviewHTML(x){const L=scnDiff(x),pr=scnWinProblems(x),gw=scnGW(),bad=Object.keys(x.stacks||{}).map(k=>[k,scnStackWhy(x,scnStack(x,k,gw))]).filter(q=>q[1]);
+function scnReviewHTML(x){const L=scnDiff(x),pr=scnWinProblems(x),gw=scnGW(),bad=Object.keys(x.stacks||{}).map(k=>[k,scnStackWhy(x,scnStack(x,k,gw),true)]).filter(q=>q[1]);
   return (pr.length?'<div class="pcard"><p class="warn">This can\'t be saved yet:</p>'+pr.map(q=>'<p class="warn tiny">'+esc(q.side+(q.i>=0?' condition '+(q.i+1):'')+': '+q.msg)+'</p>').join('')+'</div>':'')
    +(bad.length?'<div class="pcard"><p class="warn">Stacks that won\'t be placed:</p>'+bad.map(([k,w])=>{const s=scnStack(x,k,gw);return '<p class="tiny">'+esc(scnNat(s.n)+' '+s.type.toLowerCase()+' '+s.cmd+': '+w)+'</p>'}).join('')+'</div>':'')
    +(L.length?SCN_WINS.filter(w=>L.some(q=>q[0]===w[0])).map(w=>'<div class="sxg"><div class="lab">'+esc(w[1].toUpperCase())+' <button class="sm" data-scn="win" data-id="'+w[0]+'">Open</button></div><ul class="tiny">'+L.filter(q=>q[0]===w[0]).map(q=>'<li>'+esc(q[1])+'</li>').join('')+'</ul></div>').join(''):'<p>Nothing yet. Everything is on its default, so this plays like the standard Global War.</p>')}
@@ -11709,9 +11762,9 @@ function scnMapHTML(x){x.terr=x.terr||{};x.stacks=x.stacks||{};const gw=globalWa
    +'<label class="f">Territory<select data-scnat><option value="">Pick a territory</option>'+regs.map(t=>'<option value="'+esc(t.ID)+'"'+(SCN_AT===t.ID?' selected':'')+'>'+esc(t.Name)+(changed.has(t.ID)?' (changed)':'')+'</option>').join('')+'</select></label>';
   const t=SCN_AT&&regs.find(r=>r.ID===SCN_AT);
   if(t){const base=gw.terr[t.ID]||{},e=x.terr[t.ID]||{};const val=k=>e[k]!=null?e[k]:base[k];
-    if(t.Kind==='Land'){const bo=base.Owner,so=e.Owner||bo;const oo=SCN_OWNERS;const left=so!==bo?gw.cmds.filter(c=>c.At===t.ID&&scnSideOf(x,c.Nation)!==scnSideOf(x,so)):[];
+    if(t.Kind==='Land'){const bo=base.Owner,so=e.Owner||bo;const oo=SCN_OWNERS;const left=scnRelocList(x).filter(m=>m.from===t.ID);
       h+='<label class="f">Starting owner <small class="muted">(Global War: '+esc((NAT[bo]||{}).short||bo)+')</small><select data-scnown>'+oo.map(m=>'<option value="'+esc(m)+'"'+(m===so?' selected':'')+'>'+esc((NAT[m]||{}).name||m)+'</option>').join('')+'</select></label>'
-       +(left.length?'<p class="warn tiny">'+left.length+' starting stack'+(left.length===1?'':'s')+' of the other side here ('+left.map(c=>esc((NAT[c.Nation]||{}).short||c.Nation)+' '+esc(c.Cmd)).join(', ')+') will not be placed.</p>':'')}
+       +(left.length?left.map(m=>'<p class="warn tiny">'+esc(scnNat(m.c.Nation)+' '+m.c.Type.toLowerCase()+' '+m.c.Cmd+' '+scnRelocWord(m))+'.</p>').join(''):'')}
     if(t.Kind==='Land'){const bh0=ORIG_EXTRA[t.ID]||(gw.terr[t.ID]||{}).Owner,bh=(e.Owner&&e.Owner!==(gw.terr[t.ID]||{}).Owner)?e.Owner:bh0,hm=((x.rules||{}).home||{})[t.ID]||bh;const opts=PLAY_NATIONS.concat(PLAY_NATIONS.includes(bh)?[]:[bh]);
       h+='<label class="f">Home nation <small class="muted">(rulebook: '+esc((NAT[bh]||{}).short||bh)+')</small><select data-scnhome>'+opts.map(m=>'<option value="'+esc(m)+'"'+(m===hm?' selected':'')+'>'+esc((NAT[m]||{}).name||m)+'</option>').join('')+'</select></label><p class="muted tiny">The nation this land rightfully belongs to. An ally that retakes it hands it back, and the Soviet and Chinese entry rules follow it.</p>'}
     if(t.Kind==='Land')h+='<div class="lab" style="margin-top:8px">'+esc(t.Name.toUpperCase())+'</div>'+[['Oil','Oil'],['Iron','Iron'],['OSR','OSR'],['Value','Strategic value']].map(([k,l])=>'<label class="f">'+l+' <small class="muted">(Global War: '+(base[k]||0)+')</small><input type="number" min="0" max="'+NUM_CAP+'" data-scnt="'+k+'" value="'+esc(val(k)||0)+'"></label>').join('');
