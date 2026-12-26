@@ -1917,8 +1917,11 @@ html.bbpc .bq2 .c.dm.two .ds.s2.has{flex:3 1 auto}
 html.bbpc .bq2 .c.dm.two .ds.s2:not(.has) .dsn{opacity:.7}
 html.bbpc .bq2 .c.dm.two .ds.s2 .dsn{top:50%;transform:translateY(-50%)}
 html.bbpc .bq2 .c.dm.two .ds.s2.has .sqx.pc{margin:0 2px 2px 6px}
-html.bbpc .bq2 .c.dm.dvd{flex-wrap:wrap!important;align-content:center;justify-content:center}
-html.bbpc .bq2 .c.dm.dvd .dg{display:inline-flex;align-items:center;gap:2px;transform:scale(.8);transform-origin:center}
+html.bbpc .bq2 .c.dm.dvd{flex-direction:column!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:0!important;padding:1px 2px!important;overflow:hidden}
+html.bbpc .bq2 .c.dm.dvd .ds{flex:0 0 auto!important;align-self:center;min-height:0}
+html.bbpc .bq2 .c.dm.dvd .ds .sqx.pc{transform:scale(.82);transform-origin:center;margin:-2px 0 -2px 4px}
+html.bbpc .bq2 .c.dm.dvd .dg{display:flex;align-items:center;gap:2px;transform:scale(.78);transform-origin:center;margin:-3px 0}
+html.bbpc .bq2 .c.dm.dvd .dg .dv{font-size:11px;line-height:1}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -8180,7 +8183,7 @@ function bbPiece(h,n){if(!BB_PIECES)return h;const f=typeof natFlag==='function'
 // readable words on a nation chip: dark on light nation colours, white on dark ones
 function inkOn(hex){const n=parseInt(String(hex||'#888').slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#1d1b13':'#fff'}
 function mixWhite(hex,k){const n=parseInt(String(hex).slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*k);return 'rgb('+m(r)+','+m(g)+','+m(b)+')'}
-function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B.board][type][st][2];let ini='',dmg='',elim='',elimMany=false;
+function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B.board][type][st][2];let ini='',dmg='',elim='',elimMany=false,dvN=0;
   if(setup){const cnt=B.stance[sd][type]||{};const opts=Object.keys(BB[B.board][type]);const n=cnt[st]||0;
     ini='<div class="ln all">'+(n?'<button class="stk" data-tap="'+sd+'|'+type+'|'+opts.slice(0,opts.indexOf(st)).reduce((q,o)=>q+(cnt[o]||0),0)+'"'+(opts.length<2?' disabled':'')+'>'+sqx(type,n,'')+'</button>':'')+'</div>'}
   else{const by={},dm={},dmN={},deadN={},esc={};let dead=0,anyAlive=false;
@@ -8191,6 +8194,7 @@ function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B
     const dmAt=can?' data-tg="'+key+'" data-tn=""':'';
     // one slot per wound stage: 2-hit units have 1 stage, 3-hit units have 2 (after 1 hit, after 2 hits)
     const slots=[];for(let d=1;d<h;d++)slots.push('<div class="ds'+(h>2?' s2':'')+(BB_PIECES&&dm[d]?' has':'')+(BB_PIECES&&dmN[d]&&Object.keys(dmN[d]).length>(h>2?1:2)?' many':'')+'">'+(h>2?'<small class="dsn">'+d+'</small>':'')+(dm[d]?!BB_PIECES?sqx(type,dm[d],'',dmAt,'hurt'+(can?' hot':'')):Object.keys(dmN[d]).sort((a,b)=>turnRank(a)-turnRank(b)).map(n0=>bbPiece(sqx(type,dmN[d][n0],'',dmAt,'hurt'+(can?' hot':'')),n0)).join(''):'')+'</div>');
+    dvN=Object.keys(esc).length;   /* bug Dec 26: the Wounded box read the page's esc() function here, so dived submarines never got their layout and spilled out */
     dmg=(sd==='Axis'&&!(BB_PIECES&&h>2)?slots.slice().reverse():slots).join('')+Object.keys(esc).map(d=>'<span class="dg" title="Dived">'+sqx(type,esc[d],'','','dived')+'<small class="dv">dived</small></span>').join('');
     // Jon Dec 26: each piece in a full row carries its nation's flag mark at the bottom left (one piece per nation, with its total)
     ini=nats.map(n=>{const c=by[n]||0;const at=can&&!anyDmg&&c?' data-tg="'+key+'" data-tn="'+n+'"':'';return '<div class="ln">'+(c?bbPiece(sqx(type,c,'',at,at?'hot':''),n):'')+'</div>'}).join('');
@@ -8198,7 +8202,7 @@ function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B
   // Jon Dec 26: a stance whose units take one hit has no Wounded box: its troop bar is one long bar through that space, in the soft shade;
   // a Wounded box carries the plus in its top right corner (the heading keeps its word)
   const one=h<2,iniC='<div class="c ini'+(one?' one':'')+(ini.includes(' hot')?' tgt':'')+'" style="--ln:'+Math.max(1,setup?1:nats.length)+'"'+(one?' data-fxk="'+sd+'|'+key+'|dm"':'')+'>'+ini+rowDice(B,sd,type,st,setup)+'</div>';
-  const cells=one?['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>',iniC]:['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>','<div class="c dm'+(BB_PIECES&&h>2?' two':'')+(BB_PIECES&&Object.keys(esc).length?' dvd':'')+(dmg.includes('hot')?' tgt':'')+'" data-fxk="'+sd+'|'+key+'|dm"><span class="wplus" aria-hidden="true">'+ic('i-med')+'</span>'+dmg+'</div>',iniC];
+  const cells=one?['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>',iniC]:['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>','<div class="c dm'+(BB_PIECES&&h>2?' two':'')+(BB_PIECES&&dvN?' dvd':'')+(dmg.includes('hot')?' tgt':'')+'" data-fxk="'+sd+'|'+key+'|dm"><span class="wplus" aria-hidden="true">'+ic('i-med')+'</span>'+dmg+'</div>',iniC];
   return (sd==='Axis'?cells:cells.slice().reverse()).map(x=>x.replace('class="c ','class="c '+(sd==='Axis'?'ax':'al')+' ')).join('')}
 function bbLosses(B,sd,nats){const lanes=nats.map(n=>{const lost={};let pts=0;for(const r of B.rows){if(r.side!==sd||r.nat!==n)continue;const h=BB[B.board][r.type][r.stance][2];for(let i=0;i<r.u.length;i++)if(!r.esc[i]&&r.u[i]>=h){lost[r.type]=(lost[r.type]||0)+1;pts+=CAS_PTS[r.type]||0}}
     const ks=UNIT_KEYS.concat('cfr').filter(k=>lost[k]);return '<div class="ln">'+(ks.length?'<div class="lsq">'+ks.map(k=>bbPiece(sqx(k,lost[k],'','','gone'),n)).join('')+'</div><div class="pts">'+pts+' pts</div>':'<span class="none">—</span>')+'</div>'}).join('');
@@ -11152,7 +11156,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 1bc88f6'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 1bc88f6';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 5939db5'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 5939db5';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
