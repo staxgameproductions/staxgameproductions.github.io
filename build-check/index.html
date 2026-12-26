@@ -1794,6 +1794,14 @@ html:is(.tk-room,.tk-all,.tk-soft) header #placeQ::placeholder{color:var(--Lmute
 /* N1 (Dec 26): a nation the person plays is out of the war */
 #outNote{position:fixed;inset:0;z-index:9250;display:flex;align-items:center;justify-content:center;background:rgba(10,10,8,.55);padding:20px}#outNote[hidden]{display:none}
 #outNote .on-box{max-width:440px;background:#efe9dc;color:#1d1b13;border-radius:12px;padding:22px 24px;box-shadow:0 18px 50px rgba(0,0,0,.5);font-size:16px;line-height:1.4}#outNote .on-box b{font-size:20px}#outNote .btns{margin-top:14px;display:flex;justify-content:flex-end}
+
+/* Real browser check (Dec 26): text that read dark on dark
+   WAR ROOM in the top bar: the soft look keeps the dark bar, so the title takes the logo's cream */
+html.tk-soft body.th-dark header h1{color:#e9dcb8!important;text-shadow:0 1px 0 #000!important}
+/* New game squares: "Coming later" stays light on its dark tag, in the picture's top corner */
+.ng-tile .ng-soonl,html:is(.tk-room,.tk-all,.tk-soft,.tk-night) .ng-tile small.ng-soonl{color:#f6efd9!important;background:rgba(20,20,16,.86)!important;top:6px;right:6px;bottom:auto;left:auto}
+/* "Phase N of 7: you are here" help line under the turn bar: dark text on the light looks' light bar */
+html:is(.tk-room,.tk-all,.tk-soft) #guide .gwhy{color:var(--Lmute)!important}html:is(.tk-room,.tk-all,.tk-soft) #guide .gwhy b{color:var(--Lbrass)!important}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -6534,7 +6542,7 @@ function sxStart(g){const v=sxV();if(!v||!Object.keys(v).some(k=>/^(zone0|stress
   for(const n of PLAY_NATIONS){const th=THRESH[n];g.stress[n]=SXV('zone0_'+n)*th+SXV('stress0_'+n);g.zone[n]=zoneFromStress(n,g.stress[n]);g.medals[n]=SXV('medals0_'+n);g.medalsEarned[n]=0}
   if(typeof pactDissolveCheck==='function'){pactDissolveCheck(true);restrictDissolveCheck()}}
 function incomeOf(n){let o=0,i=0,s=0;for(const t of D.territories){const x=T(t.ID);if(x.Kind!=='Land'||!x.InPlay||x.Owner!==n)continue;let a=x.Oil,b=x.Iron,c=x.OSR;
-  if((hotState(t.ID)||x.PermEmbattled)&&SC.settings.embattledRule){if(a>0)a--;else if(b>0)b--;else if(c>0)c--}o+=a;i+=b;s+=c}if(!canCollect(n,'o'))o=0;if(!canCollect(n,'i'))i=0;if(!canCollect(n,'s'))s=0;const cap=SXV('oilCap_'+n);if(cap<99&&o>cap)return {o:cap,i,s,oOver:o-cap};return {o,i,s}}
+  if((hotState(t.ID)||x.PermEmbattled)&&SC.settings.embattledRule){if(a>0)a--;else if(b>0)b--;else if(c>0)c--}o+=a;i+=b;s+=c}if(!canCollect(n,'o'))o=0;if(!canCollect(n,'i'))i=0;if(!canCollect(n,'s'))s=0;const cap=SX['oilCap_'+n]?SXV('oilCap_'+n):99;if(cap<99&&o>cap)return {o:cap,i,s,oOver:o-cap};return {o,i,s}}   // Sandbox fix (Dec 26): neutrals have no oil limit setting; asking for one stopped Sandbox from opening
 function collectIncome(){const g=G();if(g.collected)return;for(const n of PLAY_NATIONS){if(zpOn('income',n)){glog(n+' is in the '+ZONES[zoneOf(n)][0]+' Zone: no income');continue}const x=incomeOf(n),r=g.res[n];r.o+=x.o;r.i+=x.i;r.s+=x.s;if(x.oOver)glog(n+' reaches its oil limit: '+x.oOver+' oil not collected')}try{g.incSnap=vaIncSnap()}catch(e){}g.collected=true;glog('Income collected');commit();renderAll()}
 function toPhase(p){const g=G();g.phase=p;try{if(typeof cardPhase==='function')cardPhase(p)}catch(e){}pactDissolveCheck(false);if(p!==5)deployDue(p);if(p===2&&g.turn&&g.turn.length)g.lastTurn=g.turn.filter(Boolean).slice();if(p===2){g.orders=Object.fromEntries(PLAY_NATIONS.map(n=>[n,[]]));g.bids={};g.turn=[];g.pickIdx=0;g.locked=false;g.olock={};try{const h=planFirstHuman();if(h)g.active=h}catch(e){}}
   if(p===3){for(const k in g.hot)if(g.hot[k]==='embattled')g.hot[k]='active';g.moveIdx=0;g.arrows=[];glog('Embattled hotspots flipped to active')}
@@ -7035,8 +7043,10 @@ function mvUndoShow(snap,n){let el=$('mvUndo');if(!el){el=document.createElement
   el.innerHTML='<span>'+esc(NAT[n].short||n)+'\'s moves are done</span><button class="pri">Undo last order</button>';
   el.querySelector('button').onclick=()=>{el.hidden=true;if(el._stamp&&el._stamp!==JSON.stringify(SC)){toast('Too late to undo: the game has moved on');return}try{SC=JSON.parse(snap);MV_SNAP=null;sel=null;clearFocus();commit();renderAll();toast('Back before '+(NAT[n].short||n)+'\'s last order')}catch(e){}};
   el._t=setTimeout(()=>{el.hidden=true},6000)}
+// Real browser check (Dec 26): a Move waiting for Confirm whose order has already moved (Move all remaining) no longer holds the turn
+function focusStale(){if(!FOCUS||!FOCUS.key)return false;const g=G();if(!g)return true;const m=/^ex\|([^|]+)\|(\d+)$/.exec(FOCUS.key);if(!m)return false;const o=(g.orders[m[1]]||[])[+m[2]];return g.phase!==3||g.moveDone||g.turn[g.moveIdx]!==m[1]||!o||!!o.done}
 let AUTOFIN=0;function autoFinishMoves(){if(AUTOFIN)return;AUTOFIN=1;try{for(let i=0;i<10;i++){const g=G();if(!g||g.phase!==3||g.moveDone||mode!=='game')break;const n=g.turn[g.moveIdx];if(!n||!isHumanNat(n))break;
-    const os=g.orders[n]||[];if(os.some(o=>!o.done))break;if(FOCUS&&FOCUS.run)break;const snap=MV_SNAP&&MV_SNAP.n===n?MV_SNAP.s:null;MV_SNAP=null;const und=MVUNDO&&snap&&os.length;if(und)mvUndoShow(snap,n);else toast((NAT[n].short||n)+(os.length?'\'s moves are done':' has no orders this round'));endNationMoves();
+    const os=g.orders[n]||[];if(os.some(o=>!o.done))break;if(FOCUS&&FOCUS.run){if(focusStale())clearFocus();else break}const snap=MV_SNAP&&MV_SNAP.n===n?MV_SNAP.s:null;MV_SNAP=null;const und=MVUNDO&&snap&&os.length;if(und)mvUndoShow(snap,n);else toast((NAT[n].short||n)+(os.length?'\'s moves are done':' has no orders this round'));endNationMoves();
     // U13 (Dec 26): the Undo is only good while nothing else has happened. It goes away when the computer moves next, and it refuses if the game changed since
     if(und){const el=$('mvUndo'),g2=G();if(el){el._stamp=JSON.stringify(SC);if(g2&&!g2.moveDone&&cpuNat(g2.turn[g2.moveIdx])){el.hidden=true;clearTimeout(el._t);toast((NAT[n].short||n)+'\'s moves are done')}}}}}finally{AUTOFIN=0}}
 function endNationMoves(){const g=G();const n=g.turn[g.moveIdx];for(const o of g.orders[n]||[])if(!o.done){o.done='cancelled';glog(n+': unresolved order cancelled')}g.moveIdx++;
@@ -7201,7 +7211,7 @@ function reorgHTML(){if(!sel||!sel.cmd||sel.cmd.Nation==='Neutral')return '';con
 // units picked to split off, kept per stack so the numbers survive any redraw of the panel
 const SPLITPICK={};function splitPick(c){const p=SPLITPICK[c.id]=SPLITPICK[c.id]||{};for(const k in p)if(p[k]>(c.units[k]||0))p[k]=c.units[k]||0;return p}
 function bindGame(){document.querySelectorAll('[data-lock]').forEach(b=>b.addEventListener('click',()=>{const [k,n]=b.dataset.lock.split('|');
-    if(k==='place'){const R=PL(),ids=Object.keys((R.place||{})[n]||{}).filter(id=>sumU(R.place[n][id]));const e=placeCheck(n);if(e)return toast(e);return focusThen('lock|place|'+n,ids,'Build '+natS(n)+'\'s new units at the highlighted factories',()=>setNatLock('place',n,true))}
+    if(k==='place'){const R=PL(),ids=Object.keys((R.place||{})[n]||{}).filter(id=>sumU(R.place[n][id]));const e=placeCheck(n);if(e)return toast(e);return focusThen('lock|place|'+n,ids,'Build '+natS(n)+'\'s new units at the highlighted factories',()=>{if(natLocked('place',n))return renderAll();setNatLock('place',n,true)})}
     setNatLock(k,n,true)}));
   document.querySelectorAll('[data-unlock]').forEach(b=>b.addEventListener('click',()=>{const [k,n]=b.dataset.unlock.split('|');setNatLock(k,n,false)}));
 document.querySelectorAll('[data-vnat]').forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.vnat;VIEWNAT=(!n||n===VIEWNAT)?null:n;renderSide()}));document.querySelectorAll('[data-vord]').forEach(b=>b.addEventListener('click',()=>{const [a,d]=b.dataset.vord.split('|');focusThen('vord|'+a+'|'+d,[a,d],'',null)}));
@@ -7218,10 +7228,10 @@ const on=(id,ev,f)=>{const e=$(id);if(e)e.addEventListener(ev,f)};const g=G();if
   document.querySelectorAll('[data-slot]').forEach(b=>b.addEventListener('click',()=>{const i=+b.dataset.slot;if(b.classList.contains('armed')){pickSlot(i);return}document.querySelectorAll('[data-slot].armed').forEach(x=>x.classList.remove('armed'));b.classList.add('armed');toast('Tap slot '+(i+1)+' again to take it.',2600);clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('armed'),4000)}));
   document.querySelectorAll('[data-ex]').forEach(b=>b.addEventListener('click',()=>{const n=g.turn[g.moveIdx],o=g.orders[n][+b.dataset.ex];const c=SC.cmds.find(x=>x.id===o.cmd);const from=c?c.At:null;
     const rn=id=>{const r=REG[RIDX[id]];return r&&r.name?r.name+' ('+id+')':id};
-    focusThen('ex|'+n+'|'+b.dataset.ex,[from,o.dest].filter(Boolean),'Move '+esc0(NAT[n]&&NAT[n].short||n)+' '+(c?c.Type+' '+c.Cmd+': ':'')+(from?rn(from)+' ':'')+'→ '+rn(o.dest),()=>{if(o.done)return;mvSnap();executeOrder(n,o);commit();renderAll()});
+    focusThen('ex|'+n+'|'+b.dataset.ex,[from,o.dest].filter(Boolean),'Move '+esc0(NAT[n]&&NAT[n].short||n)+' '+(c?c.Type+' '+c.Cmd+': ':'')+(from?rn(from)+' ':'')+'→ '+rn(o.dest),()=>{if(o.done)return renderAll();mvSnap();executeOrder(n,o);commit();renderAll()});
     if(FOCUS&&c&&FOCUS.key==='ex|'+n+'|'+b.dataset.ex){FOCUS.cmd=c.id;draw()}}));
   document.querySelectorAll('[data-cx]').forEach(b=>b.addEventListener('click',()=>tapConfirm(b,'Tap again to cancel',()=>{mvSnap();const n=g.turn[g.moveIdx],o=g.orders[n][+b.dataset.cx];o.done='cancelled';glog(n+': order cancelled');commit();renderAll()})));
-  on('gAll','click',()=>{const n=g.turn[g.moveIdx];if(!isHumanNat(n))return toast('The computer moves '+natS(n)+'\'s stacks');mvSnap();for(const o of g.orders[n])if(!o.done){if(executeOrder(n,o)==='ask')break}commit();renderAll()});on('gEndNat','click',endNationMoves);
+  on('gAll','click',()=>{if(FOCUS&&/^ex\|/.test(FOCUS.key||''))clearFocus();const n=g.turn[g.moveIdx];if(!isHumanNat(n))return toast('The computer moves '+natS(n)+'\'s stacks');mvSnap();for(const o of g.orders[n])if(!o.done){if(executeOrder(n,o)==='ask')break}commit();renderAll()});on('gEndNat','click',endNationMoves);
   document.querySelectorAll('[data-pin]').forEach(e=>e.addEventListener('change',()=>{g.pinMode=g.pinMode||{};g.pinMode[e.dataset.pin]=e.value;commit()}));
   on('gPinOk','click',()=>{const p=g.pending,o=g.orders[p.nat][p.idx],c=SC.cmds.find(x=>x.id===o.cmd);const st={};let tot=0;document.querySelectorAll('[data-stay]').forEach(i=>{const v=Math.max(0,Math.min(c.units[i.dataset.stay],parseInt(i.value)||0));st[i.dataset.stay]=v;tot+=v});
     if(tot!==p.need)return toast('Leave exactly '+p.need+' (you picked '+tot+')');const take={};for(const k of UNIT_KEYS)take[k]=(c.units[k]||0)-(st[k]||0);o.take=take;g.pending=null;executeOrder(p.nat,o);delete o.take;commit();renderAll()});
@@ -7659,7 +7669,7 @@ function clearFocus(){FOCUS=null;document.body.classList.remove('focusing');cons
 function showFocusBar(){let el=$('focusBar');if(!el){el=document.createElement('div');el.id='focusBar';$('stage').appendChild(el)}
   if(!FOCUS||!FOCUS.run){el.hidden=true;setTimeout(()=>{if(FOCUS&&!FOCUS.run&&performance.now()-FOCUS.t>2400){FOCUS=null;draw()}},2500);return}
   el.hidden=false;document.body.classList.add('focusing');el.innerHTML='<span>'+esc(FOCUS.label)+'</span><button id="fbGo" class="pri">Confirm</button><button id="fbX">Cancel</button>';
-  $('fbGo').onclick=()=>{const f=FOCUS;clearFocus();if(f&&f.run)f.run()};$('fbX').onclick=clearFocus}
+  $('fbGo').onclick=()=>{const f=FOCUS;clearFocus();if(f&&f.run)f.run()};$('fbX').onclick=()=>{clearFocus();renderAll()}}
 function drawFocus(){if(!FOCUS)return;const pulse=0.55+0.45*Math.abs(Math.sin(performance.now()/380));
   for(const id of FOCUS.ids){const r=REG[RIDX[id]];if(!r||!r.p)continue;ctx.fillStyle='rgba(255,211,106,'+(0.12*pulse)+')';ctx.fill(r.p,'evenodd');ctx.strokeStyle='rgba(255,211,106,'+pulse+')';ctx.lineWidth=5/s;ctx.stroke(r.p)}}
 setInterval(()=>{if(FOCUS&&!flyRaf)draw()},120);
@@ -8597,7 +8607,7 @@ function latePanel(){const g=rg();let h='';
   if(g.phase===5)h+=refitPanel();if(g.phase===6)h+=moralePanel();if(g.phase===7)h+=prodPanel();return h}
 function bindLate(){if(typeof aiBindOpen==='function')aiBindOpen();const g=G();if(!g)return;const on=(id,f)=>{const e=$(id);if(e)e.addEventListener('click',f)};
   on('rStay',()=>{const c=sel.cmd;g.refit.land[c.id]=c.At;(g.refit.picked=g.refit.picked||{})[c.id]=true;sel=nearestUnlanded(c);commit();renderAll()});
-  on('cToRefit',startRefit);on('rStart',startRefit);on('rLand',()=>{const R=G().refit;const ids=[...new Set(airToLand().map(c=>R.land[c.id]||c.At))];focusThen('rLand',ids,'Land '+airToLand().length+' air stack'+(airToLand().length===1?'':'s')+' where shown',confirmLandings)});bindPlace();on('rDeploy',()=>focusThen('rDeploy',(()=>{const R=PL(),out=[];for(const n in R.place)for(const id in R.place[n])if(sumU(R.place[n][id]))out.push(id);return out})(),'Deploy the new units at the highlighted factories',()=>{if(confirmPlace()){prepDeploySea();confirmDeploy()}}));on('rDone',startMorale);
+  on('cToRefit',startRefit);on('rStart',startRefit);on('rLand',()=>{const R=G().refit;const ids=[...new Set(airToLand().map(c=>R.land[c.id]||c.At))];focusThen('rLand',ids,'Land '+airToLand().length+' air stack'+(airToLand().length===1?'':'s')+' where shown',()=>{const g2=G();if(g2&&g2.phase===5&&g2.refit&&g2.refit.step===1)confirmLandings();else renderAll()})});bindPlace();on('rDeploy',()=>focusThen('rDeploy',(()=>{const R=PL(),out=[];for(const n in R.place)for(const id in R.place[n])if(sumU(R.place[n][id]))out.push(id);return out})(),'Deploy the new units at the highlighted factories',(st0=>()=>{const g2=G();if(!(g2&&g2.phase===5&&g2.refit&&g2.refit.step===st0))return renderAll();if(confirmPlace()){prepDeploySea();confirmDeploy()}})(G().refit&&G().refit.step)));on('rDone',startMorale);
   document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{const c=SC.cmds.find(x=>x.id===b.dataset.pick);if(c){sel={cmd:c,reg:RIDX[c.At]};renderAll();focusThen('pick|'+c.id,[c.At].concat(landingSpots(c).map(x=>x.id)),'',null)}}));
   document.querySelectorAll('[data-pl]').forEach(i=>i.addEventListener('change',()=>{const [n,id,k]=i.dataset.pl.split('|');if(plBlocked(n)){renderAll();return}const P=(PL().place[n]=PL().place[n]||{});const pl=P[id]=P[id]||{};pl[k]=0;
     const cap=(capSites(n).find(x=>x.id===id)||{cap:0}).cap;const want=Math.max(0,parseInt(i.value)||0);const v=Math.min(want,cap-sumU(pl));if(v<want)toast(id+' is at its output max');pl[k]=v;commit();renderAll()}));
@@ -8623,7 +8633,7 @@ function bindLate(){if(typeof aiBindOpen==='function')aiBindOpen();const g=G();i
       if(!g.hard&&+d>0&&buyOver(g.active)){p.buy[k]--;toast('No factory room left'+(NAVT.includes(k)?' for ships (need a port)':''));return}commit();renderAll()}));
     document.querySelectorAll('[data-civstep]').forEach(b=>b.addEventListener('click',()=>{p.civ=Math.max(0,(p.civ||0)+(+b.dataset.civstep));if(p.civ>prodCap('civ')){p.civ=prodCap('civ');toast('The limit is '+prodCap('civ')+' civilian goods per turn')}commit();renderAll()}));
     const pc=document.querySelector('[data-pciv]');if(pc)pc.addEventListener('change',()=>{p.civ=Math.max(0,Math.min(prodCap('civ'),parseInt(pc.value)||0));commit();renderAll()})}
-  on('plDone',()=>focusThen('plDone',(()=>{const R=PL(),out=[];for(const n in R.place)for(const id in R.place[n])if(sumU(R.place[n][id]))out.push(id);return out})(),'Build the new units at the highlighted factories and end the round',finishPlacing))}
+  on('plDone',()=>focusThen('plDone',(()=>{const R=PL(),out=[];for(const n in R.place)for(const id in R.place[n])if(sumU(R.place[n][id]))out.push(id);return out})(),'Build the new units at the highlighted factories and end the round',()=>{const g2=G();if(g2&&g2.phase===7&&g2.placing)finishPlacing();else renderAll()}))}
 window.__rd={startPlacing,finishPlacing,autoPlace,capSites,buyOver,confirmPlace,prepPlace,overflowOf,startRefit,confirmLandings,confirmDeploy,startMorale,evaluateMorale,applyMorale,startProduction,finishProduction,tradePartners,industrySites,prodLeft};
 
 // ---- landing indicator: pulsing ring + plane badge on air stacks that still have their landing move ----
@@ -10711,7 +10721,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 f37d20e'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 f37d20e';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 f9a1827'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 f9a1827';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
