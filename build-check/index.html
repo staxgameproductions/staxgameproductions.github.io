@@ -6439,22 +6439,43 @@ function perfSummary(){const q=(arr)=>{if(!arr.length)return null;const s=arr.sl
 const FLY={mode:'live',on:false,A:null,B:null,C:null,W:null,F:null,E:null,force:false,noRail:false,n:0};let LASTV=null;   // camera flights, see flyPrep
 let FASTPAN_ON=true,VMOVE=0,VSETTLE=0;const SNAP={b:null,o:null,ox:0,oy:0,s:0,w:0,h:0,dpr:0,ok:false};
 function viewMoving(){if(FASTPAN_ON)VMOVE=performance.now()}
-function snapTake(){try{for(const k of ['b','o']){const src=k==='b'?cv:ocv;let c=SNAP[k];if(!c)c=SNAP[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0)}
+function snapTake(){try{for(const k of ['b','o']){const src=k==='b'?cv:ocv;let c=SNAP[k];if(!c)c=SNAP[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0);if(k==='o')hudCut(x)}
   Object.assign(SNAP,{dirty:false})}catch(e){SNAP.ok=false}}
 // speed (Jon Dec 25): a full frame only notes where the map was; the two screen copies are made when a pan or zoom actually starts, from the frame still on screen, not after every frame
 function snapMark(){Object.assign(SNAP,{ox,oy,s,w:cv.width,h:cv.height,dpr,ok:true,dirty:true})}
+// Jon Dec 26 (map edges blank while dragging): while the hand drags or zooms, the last frame is slid as one picture (fastPanDraw), and what it
+// no longer covers used to be a flat colour until the board is drawn in full again. Once the board has been still for a moment, the land and sea
+// a third of a screen beyond each edge are drawn into a spare picture, without pieces or labels; a slid frame lays that picture underneath, so the
+// edges show the map while moving. The pieces, labels and names there come back as soon as the hand stops, as before. Nothing changes in a full frame.
+const EDGE={cv:null,key:null,ox:0,oy:0,s:0,mx:0,my:0,d:1,ok:false,t:0,n:0};
+function edgeKey(){const k=mapCacheKey().split('#');return k[0].split(',').slice(8).join(',')+'|'+VW+'|'+VH+'|'+dpr+'#'+k.slice(1).join('#')}
+function edgeCan(){return FASTPAN_ON&&!GL3D&&!TILT&&RC===1&&RS===0&&!EXL&&!EXT&&!EXB&&!FLY.on}
+function edgeSoon(){if(!edgeCan())return;if(EDGE.ok&&EDGE.ox===ox&&EDGE.oy===oy&&EDGE.s===s&&EDGE.key===edgeKey())return;clearTimeout(EDGE.t);
+  EDGE.t=setTimeout(()=>{const go=()=>{try{if(!VMOVE&&edgeCan())edgeRender()}catch(e){EDGE.ok=false}};if(typeof requestIdleCallback==='function')requestIdleCallback(go,{timeout:800});else go()},350)}
+function edgeRender(){const key=edgeKey();if(EDGE.ok&&EDGE.ox===ox&&EDGE.oy===oy&&EDGE.s===s&&EDGE.key===key)return;
+  const mx=Math.ceil(VW*0.36),my=Math.ceil(VH*0.36),EW=VW+2*mx,EH=VH+2*my,d=Math.max(0.5,Math.min(dpr,Math.sqrt(9e6/(EW*EH))));
+  if(!EDGE.cv)EDGE.cv=document.createElement('canvas');const c=EDGE.cv,pw=Math.round(EW*d),ph=Math.round(EH*d);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}
+  const x=c.getContext('2d');const sv={ctx,ox,oy,VW,VH,dpr,cs:CURSHIFT};EDGE.ok=false;
+  try{ctx=x;dpr=d;ox=sv.ox+mx;oy=sv.oy+my;VW=EW;VH=EH;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,pw,ph);x.fillStyle=LK('#4d5552','#e7e0cf');x.fillRect(0,0,pw,ph);
+    for(const shift of SH3){const offx=ox+shift*s;if(WRAP&&(offx>VW+400||offx+W*s<-400))continue;CURSHIFT=shift;wT(x,offx);x.lineJoin='round';x.save();basePass1(shift);x.restore()}
+    const P=texPat('speck');if(P){x.save();x.setTransform(d,0,0,d,0,0);x.globalCompositeOperation='multiply';x.globalAlpha=themeMap().sp;x.fillStyle=P;x.fillRect(0,0,EW,EH);x.restore()}
+    Object.assign(EDGE,{key,ox:sv.ox,oy:sv.oy,s,mx,my,d,ok:true});EDGE.n++}
+  finally{ctx=sv.ctx;ox=sv.ox;oy=sv.oy;VW=sv.VW;VH=sv.VH;dpr=sv.dpr;CURSHIFT=sv.cs}}
+function edgeUnder(){if(!EDGE.ok||!EDGE.cv||EDGE.key!==edgeKey())return;const ke=s/EDGE.s;if(!(ke>0.55&&ke<1.8))return;
+  let best=ox,bd=Infinity;for(const c of (WRAP?[0,-W*s,W*s]:[0])){const v=Math.abs(ox+c-ke*EDGE.ox);if(v<bd){bd=v;best=ox+c}}
+  const dx=(best-ke*(EDGE.mx+EDGE.ox))*dpr,dy=(oy-ke*(EDGE.my+EDGE.oy))*dpr,f=ke*dpr/EDGE.d;bctx.drawImage(EDGE.cv,dx,dy,EDGE.cv.width*f,EDGE.cv.height*f)}
 function fastPanDraw(){if(!FASTPAN_ON||!VMOVE||!SNAP.ok||GL3D||TILT||RC!==1||RS!==0||EXL||EXT||EXB)return false;if(performance.now()-VMOVE>140)return false;
   if(SNAP.dpr!==dpr||SNAP.w!==cv.width||SNAP.h!==cv.height)return false;const k=s/SNAP.s;if(SNAP.dirty&&k>0.6&&k<1.6){snapTake();if(!SNAP.ok)return false}if(!(k>0.6&&k<1.6))return false;
   const dx=(ox-SNAP.ox*k)*dpr,dy=(oy-SNAP.oy*k)*dpr;if(Math.abs(dx+(k-1)*0)>cv.width*0.34&&Math.abs(k-1)<1e-6)return false;
   // how far the picture moved on screen at its centre: too far and most of the screen would be empty
   const cx=cv.width/2,mvx=cx*k+dx-cx,mvy=cv.height/2*k+dy-cv.height/2;if(Math.abs(mvx)>cv.width*0.34||Math.abs(mvy)>cv.height*0.34)return false;
-  bctx.setTransform(1,0,0,1,0,0);bctx.fillStyle=LK('#4d5552','#e7e0cf');bctx.fillRect(0,0,cv.width,cv.height);bctx.drawImage(SNAP.b,dx,dy,SNAP.w*k,SNAP.h*k);
-  octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);octx.drawImage(SNAP.o,dx,dy,SNAP.w*k,SNAP.h*k);
+  bctx.setTransform(1,0,0,1,0,0);bctx.fillStyle=LK('#4d5552','#e7e0cf');bctx.fillRect(0,0,cv.width,cv.height);try{edgeUnder()}catch(e){};bctx.drawImage(SNAP.b,dx,dy,SNAP.w*k,SNAP.h*k);
+  octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);octx.drawImage(SNAP.o,dx,dy,SNAP.w*k,SNAP.h*k);hudOnTop();
   clearTimeout(VSETTLE);VSETTLE=setTimeout(()=>{VMOVE=0;draw()},150);FASTSHOWN=true;return true}
 // a tap must hit what is on screen now: if a slid copy is showing, the board is drawn in full first so name labels, cancel marks and pieces are where they look
 let FASTSHOWN=false;function settleNow(){if(!FASTSHOWN)return;clearTimeout(VSETTLE);VMOVE=0;cancelAnimationFrame(raf);if(FLY.on){layout();FLY.force=true;try{drawNow()}finally{FLY.force=false}}else drawNow()}
 cv.addEventListener('pointerdown',settleNow,true);
-function drawNow(){if(FLY.on&&!FLY.force)return;if(fastPanDraw()){LASTV={ox,oy,s,w:cv.width,h:cv.height,dpr};return}FASTSHOWN=false;drawNow0();if(typeof stDrawTop==='function')stDrawTop();if(GL3D&&typeof drawMoveFx==='function'&&typeof MVFX!=='undefined'&&MVFX.length){ctx=octx;try{drawMoveFx(true)}catch(e){}finally{ctx=bctx}}if(typeof drawStackGhost==='function'){ctx=octx;try{drawStackGhost()}finally{ctx=bctx}}const P=texPat('speck');if(P){ctx.save();if(D.disc&&!WRAP){wT(ctx,ox);ctx.beginPath();ctx.arc(D.disc[0],D.disc[1],D.disc[2],0,Math.PI*2);ctx.clip()}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=themeMap().sp;ctx.fillStyle=P;ctx.fillRect(-EXL,-EXT,VW+2*EXL,VH+EXT+EXB);ctx.restore()}if(GL3D)g3render();if(FASTPAN_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB)snapMark();else SNAP.ok=false;LASTV=GL3D?null:{ox,oy,s,w:cv.width,h:cv.height,dpr}}
+function drawNow(){if(FLY.on&&!FLY.force)return;if(fastPanDraw()){LASTV={ox,oy,s,w:cv.width,h:cv.height,dpr};return}FASTSHOWN=false;drawNow0();if(typeof stDrawTop==='function')stDrawTop();if(GL3D&&typeof drawMoveFx==='function'&&typeof MVFX!=='undefined'&&MVFX.length){ctx=octx;try{drawMoveFx(true)}catch(e){}finally{ctx=bctx}}if(typeof drawStackGhost==='function'){ctx=octx;try{drawStackGhost()}finally{ctx=bctx}}const P=texPat('speck');if(P){ctx.save();if(D.disc&&!WRAP){wT(ctx,ox);ctx.beginPath();ctx.arc(D.disc[0],D.disc[1],D.disc[2],0,Math.PI*2);ctx.clip()}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.globalCompositeOperation='multiply';ctx.globalAlpha=themeMap().sp;ctx.fillStyle=P;ctx.fillRect(-EXL,-EXT,VW+2*EXL,VH+EXT+EXB);ctx.restore()}if(GL3D)g3render();if(FASTPAN_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB){snapMark();try{edgeSoon()}catch(e){}}else SNAP.ok=false;LASTV=GL3D?null:{ox,oy,s,w:cv.width,h:cv.height,dpr}}
 let LABHIT=[];   // screen boxes of territory name labels: a click on one opens that territory's details (Jon, Dec 24)
 let MAPC_ON=true;
 const MAPC={key:null,cv:null,hits:0,saves:0};
@@ -6467,13 +6488,8 @@ function mapCacheKey(){const g=SC.game;let k=[ox,oy,s,VW,VH,dpr,cv.width,cv.heig
 function mapCacheRails(){return !FLY.noRail&&SC.settings.showRail!==false&&!(typeof lampMoment==='function'&&THEMES[THEME]&&THEMES[THEME].lamp&&lampMoment()&&DIMON[lampMoment()])&&!(typeof combatIds==='function'&&combatIds().length)}
 function mapCacheSave(k){try{if(!MAPC.cv)MAPC.cv=document.createElement('canvas');const c=MAPC.cv;if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}
   const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.drawImage(cv,0,0);MAPC.key=k;MAPC.saves++}catch(e){MAPC.key=null}}
-function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);bctx.setTransform(dpr,0,0,dpr,-EXL*dpr,-EXT*dpr);bctx.clearRect(0,0,VW+2*EXL,VH+EXT+EXB);ctx.setTransform(dpr,0,0,dpr,0,0);if(!TILT&&!GL3D){ctx.fillStyle=LK('#4d5552','#e7e0cf');ctx.fillRect(0,0,VW,VH)}
-  // Jon, Dec 24 (speed): the land, sea, coasts and borders are drawn once and kept as a picture; while the view and the territory colours stay the same,
-  // each redraw copies that picture and draws only what sits on top (rails, highlights, tokens). Any change in view, owners, hotspots or look redraws it.
-  const mk=MAPC_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB?mapCacheKey():null,mhit=!!(mk&&MAPC.key===mk&&MAPC.cv);if(mhit){bctx.save();bctx.setTransform(1,0,0,1,0,0);bctx.drawImage(MAPC.cv,0,0);bctx.restore();MAPC.hits++}
-  const mrail=!!(mk&&mapCacheRails());let mrd=false;
-  for(const pass of [1,2,3])for(const shift of SH3){if(pass===2&&!LAMPD){LAMPD=true;if(mrail&&!mhit){for(const sh of SH3){const ofx=ox+sh*s;if(WRAP&&(ofx>VW+400||ofx+W*s<-400))continue;wT(ctx,ofx);ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}}if(mk&&!mhit&&!(typeof flyRaf!=='undefined'&&flyRaf))mapCacheSave(mk);/* speed (Jon Dec 25): no cache copy for frames of a camera flight, which never repeat */if(typeof drawLamp==='function')drawLamp()}if(pass===1&&mhit)continue;const offx=ox+shift*s;CURSHIFT=shift;if(WRAP&&(offx>VW+400||offx+W*s<-400))continue;wT(ctx,offx);ctx.lineJoin='round';
-    if(pass===1){if(D.disc){const [dx,dy,dr]=D.disc;ctx.save();ctx.beginPath();ctx.arc(dx,dy,dr,0,Math.PI*2);ctx.clip()}
+// the land, sea, textures, coasts and borders of one copy of the world (the first drawing pass); also used for the picture beyond the screen edges, see edgeRender
+function basePass1(shift){if(D.disc){const [dx,dy,dr]=D.disc;ctx.save();ctx.beginPath();ctx.arc(dx,dy,dr,0,Math.PI*2);ctx.clip()}
     for(const r of REG){if(r.kind==='sea'||r.kind==='oop'){ctx.fillStyle=regionFill(r);ctx.fill(rp(r),'evenodd')}}
     if(POLISH){ctx.save();ctx.lineJoin='round';ctx.lineCap='round';for(const [w,a] of [[190,.07],[120,.08],[60,.10]]){ctx.strokeStyle='rgba(222,238,244,'+a+')';ctx.lineWidth=w;ctx.stroke(COASTP)}ctx.restore()}
     for(const r of REG){if(r.kind==='sea'||r.kind==='oop')continue;ctx.fillStyle=regionFill(r);ctx.fill(rp(r),'evenodd')}
@@ -6494,6 +6510,13 @@ function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0
     for(const r of REG){if(r.isl&&r.cc){drawIsle(r)}else if(r.dp){ctx.fillStyle='rgba(255,255,255,.45)';ctx.fill(r.dp);ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1/s;ctx.stroke(r.dp)}}
     if(D.disc)ctx.restore();
     if(D.disc){const [dx,dy,dr]=D.disc;ctx.beginPath();ctx.arc(dx,dy,dr+3/s,0,Math.PI*2);ctx.strokeStyle='#1d2421';ctx.lineWidth=6/s;ctx.stroke();ctx.beginPath();ctx.arc(dx,dy,dr,0,Math.PI*2);ctx.strokeStyle='#b08d3c';ctx.lineWidth=2/s;ctx.stroke()}if(typeof drawHubWheel==='function')drawHubWheel()}
+function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);bctx.setTransform(dpr,0,0,dpr,-EXL*dpr,-EXT*dpr);bctx.clearRect(0,0,VW+2*EXL,VH+EXT+EXB);ctx.setTransform(dpr,0,0,dpr,0,0);if(!TILT&&!GL3D){ctx.fillStyle=LK('#4d5552','#e7e0cf');ctx.fillRect(0,0,VW,VH)}
+  // Jon, Dec 24 (speed): the land, sea, coasts and borders are drawn once and kept as a picture; while the view and the territory colours stay the same,
+  // each redraw copies that picture and draws only what sits on top (rails, highlights, tokens). Any change in view, owners, hotspots or look redraws it.
+  const mk=MAPC_ON&&!GL3D&&!TILT&&!EXL&&!EXT&&!EXB?mapCacheKey():null,mhit=!!(mk&&MAPC.key===mk&&MAPC.cv);if(mhit){bctx.save();bctx.setTransform(1,0,0,1,0,0);bctx.drawImage(MAPC.cv,0,0);bctx.restore();MAPC.hits++}
+  const mrail=!!(mk&&mapCacheRails());let mrd=false;
+  for(const pass of [1,2,3])for(const shift of SH3){if(pass===2&&!LAMPD){LAMPD=true;if(mrail&&!mhit){for(const sh of SH3){const ofx=ox+sh*s;if(WRAP&&(ofx>VW+400||ofx+W*s<-400))continue;wT(ctx,ofx);ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}}if(mk&&!mhit&&!(typeof flyRaf!=='undefined'&&flyRaf))mapCacheSave(mk);/* speed (Jon Dec 25): no cache copy for frames of a camera flight, which never repeat */if(typeof drawLamp==='function')drawLamp()}if(pass===1&&mhit)continue;const offx=ox+shift*s;CURSHIFT=shift;if(WRAP&&(offx>VW+400||offx+W*s<-400))continue;wT(ctx,offx);ctx.lineJoin='round';
+    if(pass===1)basePass1(shift);
     if(pass===2){if(SC.settings.showRail!==false&&!mrail){ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}
     const hr=hover&&hover.reg!=null?REG[hover.reg]:null;if(hr){ctx.strokeStyle='#ffffff';ctx.lineWidth=3/s;ctx.stroke(hr.p)}drawFocus();
     if(sel&&sel.reg!=null){const r=REG[sel.reg];ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill(r.p,'evenodd');ctx.strokeStyle='#ffffff';ctx.lineWidth=4/s;ctx.stroke(r.p);
@@ -7924,7 +7947,7 @@ function flyFastOK(){return FASTPAN_ON&&MAPC_ON&&!GL3D&&!TILT&&RC===1&&RS===0&&!
 function flyBase(slot){const key=mapCacheKey();if(!(MAPC.cv&&MAPC.key===key))return null;let o=FLY[slot];if(!o||!o.b)o={b:document.createElement('canvas')};const c=o.b;
   if(c.width!==MAPC.cv.width||c.height!==MAPC.cv.height){c.width=MAPC.cv.width;c.height=MAPC.cv.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);x.drawImage(MAPC.cv,0,0);
   return Object.assign(o,{ox,oy,s,w:c.width,h:c.height,dpr,key})}
-function flyShot(o){for(const k of ['sb','so']){const src=k==='sb'?cv:ocv;let c=o[k];if(!c)c=o[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0)}}
+function flyShot(o){for(const k of ['sb','so']){const src=k==='sb'?cv:ocv;let c=o[k];if(!c)c=o[k]=document.createElement('canvas');if(c.width!==src.width||c.height!==src.height){c.width=src.width;c.height=src.height}const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,c.width,c.height);x.drawImage(src,0,0);if(k==='so')hudCut(x)}}
 function flyFull(){layout();VMOVE=0;const f=FLY.force;FLY.force=true;try{drawNow()}finally{FLY.force=f}}
 function flyPrep(ts,cx,cy,s0,wx0,wy0){const V={ox,oy,s};const R=()=>{ox=V.ox;oy=V.oy;s=V.s};try{FLY.on=false;FLY.C=null;const fr=flyRaf;flyRaf=0;
     try{const cur=LASTV&&LASTV.ox===ox&&LASTV.oy===oy&&LASTV.s===s&&LASTV.w===cv.width&&LASTV.h===cv.height&&LASTV.dpr===dpr&&!FASTSHOWN;
@@ -7953,7 +7976,7 @@ function flyFrame(e){const A=FLY.A,B=FLY.B,ra=flyRect(A),rb=flyRect(B),ca=flyCop
   if(FLY.mode==='pics'){const RB=flyRects(rb,cb);bctx.setTransform(1,0,0,1,0,0);bctx.globalAlpha=1;bctx.fillStyle=LK('#4d5552','#e7e0cf');bctx.fillRect(0,0,cv.width,cv.height);
     flyPut(bctx,A.sb,ra,ca,1,null);flyPut(bctx,B.sb,rb,cb,e,RA,true);flyPut(bctx,B.sb,rb,cb,1,RA,false);
     octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,ocv.width,ocv.height);
-    flyPut(octx,A.so,ra,ca,1-e,RB,true);flyPut(octx,A.so,ra,ca,1,RB,false);flyPut(octx,B.so,rb,cb,e,RA,true);flyPut(octx,B.so,rb,cb,1,RA,false);
+    flyPut(octx,A.so,ra,ca,1-e,RB,true);flyPut(octx,A.so,ra,ca,1,RB,false);flyPut(octx,B.so,rb,cb,e,RA,true);flyPut(octx,B.so,rb,cb,1,RA,false);hudOnTop();
     LASTV={ox,oy,s,w:cv.width,h:cv.height,dpr};FASTSHOWN=true;FLY.n++;return}
   let F=FLY.F;if(!F)F=FLY.F=document.createElement('canvas');if(F.width!==cv.width||F.height!==cv.height){F.width=cv.width;F.height=cv.height}const g=F.getContext('2d');
   g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=LK('#4d5552','#e7e0cf');g.fillRect(0,0,F.width,F.height);
@@ -9068,10 +9091,14 @@ function drawHubWheel(hh){const h=hh||hubGeo();if(!h)return;const [cx,cy,R]=h;co
 // flat world strip: the turn-order / stress wheel is a panel in the corner of the map (the round board has it at the pole).
 // It grows while nations pick turn order and during the stress evaluation, and shrinks back afterwards.
 function hubBig(){const g=G();return !!(g&&((g.phase===2&&g.locked)||g.phase===6))}
-function drawHubHud(){if(hubGeo()||!G())return;const big=hubBig(),R=Math.min(big?150:64,Math.min(VW,VH)*(big?0.24:0.12)),m=14,cx=m+R,cy=VH-58-R;
+function drawHubHud(){if(hubGeo()||!G()){HUDBOX=null;return}const big=hubBig(),R=Math.min(big?150:64,Math.min(VW,VH)*(big?0.24:0.12)),m=14,cx=m+R,cy=VH-58-R;
   const prev=ctx;ctx=octx;ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fillStyle='#24201a';ctx.fill();ctx.restore();
   ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);drawHubWheel([cx,cy,R]);ctx.restore();ctx=prev;HUDBOX=[cx,cy,R]}
 let HUDBOX=null;
+// Jon Dec 26 (smoothness; check thread T3: the turn wheel slid with the map and showed twice in camera flights): the wheel sits still in the
+// corner of the window, so it is cut out of the copies of a frame that slide while dragging or flying, and drawn again in its place on top.
+function hudCut(x){if(!HUDBOX)return;const [cx,cy,R]=HUDBOX,r=R+24;x.save();x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(cx-r,cy-r,2*r,2*r);x.restore()}
+function hudOnTop(){try{drawHubHud()}catch(e){}}
 // ===================== RULE GAPS: carrier fighters, commander choices, desertion, collapse =====================
 const REVERT={G6:'USSR',G7:'USSR',J3:'China',J4:'China',J5:'China'};
 const isCollapsed=n=>{const g=G();return !!(g&&g.collapsed&&g.collapsed[n])};
@@ -11116,7 +11143,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 e817119'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 e817119';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 a9bd4c5'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 a9bd4c5';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
