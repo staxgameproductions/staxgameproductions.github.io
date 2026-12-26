@@ -1878,6 +1878,15 @@ html.bbpc .bq2 .rw:not(.hd) .c .sqx.pc b,html.bbpc .bq2 .rw:not(.hd) .c.ini:not(
 html.bbpc:root body .bq2 .ntok.ntok b{color:var(--nt,#1d1b13)!important;text-shadow:none!important}
 html.bbpc:root body .bq2 .ntok.ntok .fg{color:var(--nt,#1d1b13)!important;fill:var(--nt,#1d1b13)!important}
 html .bq2 .stchip,html .bq2 .advc,html .bq2 .mid2 .un{white-space:nowrap}
+/* Dec 26: with three or more nations in one Wounded or Lost box, the pieces wrap and shrink so they stay inside the box (held with the pieces) */
+html.bbpc .bq2 .c.dm .ds,html.bbpc .bq2 .c.el{flex-wrap:wrap;align-content:center;justify-content:center;overflow:visible}
+html.bbpc .bq2 .ds.many .sqx.pc,html.bbpc .bq2 .c.el.many .sqx.pc{transform:scale(.78);transform-origin:center;margin:-3px -2px -1px 2px}
+html.bbpc .bq2 .ds.many,html.bbpc .bq2 .c.el.many{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:0 1px;align-items:center}
+html.bbpc .bq2 .ds.s2.many .sqx.pc{transform:scale(.66);margin:-5px -7px -4px -1px}
+html.bbpc .bq2 .c.el.many .sqx.pc{transform:scale(.7);margin:-5px -6px -4px 0}
+/* check pass Dec 26 (Q2): the bottom bar keeps one height: its caption takes at most two lines (the rest ends in ...; the Recap button has it all),
+   so a long battle result never grows the bar over the board */
+#aiBar .abRow .abCap{flex:1 1 260px;min-width:160px;max-height:2.7em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -6043,7 +6052,7 @@ let GRIT=null;function grit(){if(GRIT)return GRIT;const c=document.createElement
   GRIT=ctx.createPattern(c,'repeat');return GRIT}
 // token layout
 function stacksAt(id){return SC.cmds.filter(c=>c.At===id).sort((a,b)=>(a.Nation>b.Nation?1:a.Nation<b.Nation?-1:0)||(['Land','Air','Naval'].indexOf(a.Type)-['Land','Air','Naval'].indexOf(b.Type))||a.Cmd-b.Cmd)}
-let tokenBoxes=[],LABELY={};
+let tokenBoxes=[],LABELY={},LABBOT={};
 // Command tokens scale with the zoom: tiny at the fitted view, a readable working size by the middle zoom, capped up close
 // (Jon, Dec 19: zoomed out the stacks just get tiny, no badges). The layout still shrinks them where a territory is tight.
 function tokSize(){if(typeof GL3D!=='undefined'&&GL3D)return Math.max(24,Math.min(64,56*s));   // the 3D board's physical pieces are unchanged
@@ -6057,6 +6066,22 @@ const TOK_FLOOR=34,GRP_MIN=30;
 // and every stack is drawn, down to TOK_TINY px. Only a territory that can't fit its stacks even at TOK_TINY groups them (xN), as before.
 // Set TOK_SHRINK false to bring back the Dec 24 hold. GROUPVIEW is the player's "Group stacks" switch: one token per nation and type with xN, any zoom.
 const TOK_SHRINK=true,TOK_TINY=10;
+// Jon Dec 26 ("adding the black boxes to bottom with the colored dots and unit count", "the boxes also need to follow the same resolution rules as
+// the command stacks", "When zoomed in at standard zoom level the numbers revert to being on the command stack"): under BIG_MIN a black box joined
+// to the bottom of the stack carries a dot and a count per troop type. It is sized from the stack's own size S, so it shrinks and stops with it,
+// counts in the stack's place on the map, and goes when the stack is grouped. From BIG_MIN up the stack is drawn as before (dots and counts in its stripe).
+// STACK_BOX: '' off (as before), 'A' box added and the side colour blocks kept, 'B' box replaces the side blocks. Held until Jon picks.
+let STACK_BOX=(()=>{try{const v=localStorage.getItem('wr-stackbox');return v==='A'||v==='B'?v:''}catch(e){return ''}})();
+function sboxOn(S){return WRAP&&STACK_BOX&&S<BIG_MIN}
+function sboxM(c,S){const dot=S*0.34,cf=S*0.56,gap=S*0.05,pad=S*0.16,px=S*0.14,lh=Math.max(dot,cf*0.82)+S*0.06;const items=UNITS[c.Type].filter(([k])=>(c.units[k]||0)>0).map(([k,,col])=>{const tx=String(c.units[k]);return {col,tx,iw:dot+gap+tx.length*cf*0.47}});
+  // a box never runs much wider than its stack (so it doesn't reach over a neighbour): extra troop types go on a second row
+  const w=c.Type==='Naval'?S*1.9:S,maxW=Math.max(w*1.35,S*2.7);const rows=[[]];let rw=0;for(const it of items){const add=(rows[rows.length-1].length?pad:0)+it.iw;if(rows[rows.length-1].length&&rw+add+2*px>maxW){rows.push([]);rw=0}rows[rows.length-1].push(it);rw+=(rows[rows.length-1].length>1?pad:0)+it.iw}
+  const rowW=rows.map(r=>r.reduce((a,b)=>a+b.iw,0)+Math.max(0,r.length-1)*pad),inner=Math.max(0,...rowW);return {dot,cf,gap,pad,items,rows,rowW,lh,inner,sw:Math.max(w,inner+2*px),sh:lh*rows.length+S*0.08}}
+function stackBox(c,x,y,w,h,S){const M=sboxM(c,S);if(!M.items.length)return;const sw=M.sw,sh=M.sh,sx=x+w/2-sw/2,sy=y+h-Math.max(0.5,S*0.02);const r=Math.min(S*0.12,sh/2);
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(sx,sy,sw,sh,[0,0,r,r]);else ctx.rect(sx,sy,sw,sh);ctx.fillStyle='#0b0b0b';ctx.fill();ctx.lineWidth=Math.max(0.6,S*0.03);ctx.strokeStyle='rgba(0,0,0,.9)';ctx.stroke();
+  const dot=M.dot;ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='700 '+M.cf+'px "Barlow Condensed",sans-serif';
+  M.rows.forEach((row,ri)=>{let xx=sx+sw/2-M.rowW[ri]/2;const cy=sy+S*0.04+M.lh*(ri+0.5);
+    for(const it of row){ctx.beginPath();ctx.arc(xx+dot/2,cy,dot/2,0,Math.PI*2);ctx.fillStyle=it.col;ctx.fill();ctx.fillStyle='#f4f1e6';ctx.fillText(it.tx,xx+dot+M.gap,cy+M.cf*0.04);xx+=it.iw+M.pad}})}
 let GROUPVIEW=(()=>{try{return localStorage.getItem('wr-groupview')==='1'}catch(e){return false}})();
 function setGroupView(v){GROUPVIEW=!!v;try{localStorage.setItem('wr-groupview',v?'1':'0')}catch(e){}const b=$('grpBtn');if(b){b.classList.toggle('on',GROUPVIEW);b.textContent=GROUPVIEW?'Group stacks · on':'Group stacks'}layout();draw()}
 const SMIN=22;
@@ -6064,8 +6089,8 @@ let NOSTRIP=false;const SMALLDOT=new Set();function compactM(c,S,h){const sm=SMA
   ctx.font='700 '+cf+'px "Barlow Condensed",sans-serif';const items=UNITS[c.Type].filter(([k])=>(c.units[k]||0)>0).map(([k,,col])=>{const tx=String(c.units[k]);return {col,tx,iw:dot+gap+ctx.measureText(tx).width}});
   const inner=items.reduce((a,b)=>a+b.iw,0)+Math.max(0,items.length-1)*pad;return {dot,cf,gap,pad,items,inner,sw:Math.max(c.Type==='Naval'?S*1.9*0.7:S*0.8,inner+8),sh:dot+6}}
 const STRIP_MIN=12;   // flat map: below this token size (far zoom) stacks show only the unit count, not the dots (Jon, Dec 24: dots at the Europe zoom)
-function stripW(c,S){if(WRAP)return c.Type==='Naval'?S*1.9:S;const w=c.Type==='Naval'?S*1.9:S;if(S>=40)return w;return Math.max(w,compactM(c,S,c.Type==='Naval'?S*0.8:S).sw)}
-function stripH(c,S){if(WRAP)return 0;if(S>=40)return 0;return compactM(c,S,S).sh+1}
+function stripW(c,S){if(WRAP)return sboxOn(S)?sboxM(c,S).sw:c.Type==='Naval'?S*1.9:S;const w=c.Type==='Naval'?S*1.9:S;if(S>=40)return w;return Math.max(w,compactM(c,S,c.Type==='Naval'?S*0.8:S).sw)}
+function stripH(c,S){if(WRAP)return sboxOn(S)?sboxM(c,S).sh:0;if(S>=40)return 0;return compactM(c,S,S).sh+1}
 // place each stack's footprint (token + dot strip) on a territory spot without overlapping; nations fill their own columns
 function fitAt(list,slots,blockOf,sp){const gap=0.06*sp;const need=list.length;
   const tryOrder=cand=>{const out=[],boxes=[],used=new Set();
@@ -6077,35 +6102,49 @@ function fitAt(list,slots,blockOf,sp){const gap=0.06*sp;const need=list.length;
   const colMajor=arr=>arr.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const M of [need*3+3,need*6+6,slots.length]){const r=tryOrder(colMajor(slots.slice(0,Math.min(slots.length,M))));if(r)return r}
   return tryOrder(slots)}
-function layout(){tokenBoxes=[];LABELY={};const Sd=tokSize(),ud=Sd/s;const by={};for(const c of SC.cmds)(by[c.At]=by[c.At]||[]).push(c);if(autoTotals()&&layoutTotals(by))return;
+function layout(){tokenBoxes=[];LABELY={};LABBOT={};const Sd=tokSize(),ud=Sd/s;const by={};for(const c of SC.cmds)(by[c.At]=by[c.At]||[]).push(c);if((autoTotals()||sumView())&&layoutTotals(by))return;
   for(const id in by){const r=REG[RIDX[id]];if(!r||!r.lp)continue;const list=stacksAt(id);const L=(D.slots||{})[id]||{};const levels=Object.keys(L).map(Number).sort((a,b)=>a-b);
     if(planTier()&&list.some(c=>list.filter(x=>x.Nation===c.Nation).length>1)){layoutPiles(id,r,list,Sd);continue}
     if(WRAP&&GROUPVIEW&&list.some(c=>list.filter(x=>x.Nation===c.Nation&&x.Type===c.Type).length>1)){layoutPiles(id,r,list,Sd);continue}   // Group stacks switch
     let start=levels.findIndex(u=>u>=ud);if(start<0)start=levels.length-1;let placed=null,U=0;const chipAll=false;
     for(const small of (chipAll?[]:[false,true])){for(const c of list){if(small)SMALLDOT.add(c.id);else SMALLDOT.delete(c.id)}
-      for(let k=start;k>=0;k--){const u=levels[k];if(Math.min(Sd,u*s)<(WRAP&&TOK_SHRINK&&Sd<TOK_FLOOR?TOK_TINY:WRAP&&Sd>=GRP_MIN?GRP_MIN:Math.min(SMIN,Sd*0.7)))break;const Su=Math.min(Sd,u*s);const f=fitAt(list,L[u],c=>[stripW(c,Su)/s,((c.Type==='Naval'?Su*0.8:Su)+stripH(c,Su))/s],1.12*u);if(f){placed=f;U=u;break}}
+      for(let k=start;k>=0;k--){const u=levels[k];if(Math.min(Sd,u*s)<(sboxOn(Sd)?Math.max(STRIP_MIN+1,Sd*0.6):WRAP&&TOK_SHRINK&&Sd<TOK_FLOOR?TOK_TINY:WRAP&&Sd>=GRP_MIN?GRP_MIN:Math.min(SMIN,Sd*0.7)))break;const Su=Math.min(Sd,u*s);const f=fitAt(list,L[u],c=>[stripW(c,Su)/s,((c.Type==='Naval'?Su*0.8:Su)+stripH(c,Su))/s],1.12*u);if(f){placed=f;U=u;break}}
       if(placed)break}
     const ax=r.lp[0],ay=r.lp[1];
-    if(placed){const S=Math.min(Sd,U*s),sp=1.12*U;let top=1e9;
-      for(const p of placed){const wide=p.c.Type==='Naval';const w=wide?S*1.9:S,h=wide?S*0.8:S;const bh=(h+stripH(p.c,S))/s,v=p.j*sp-bh/2+h/2/s,u=p.i*sp,mx=ax+RC*u+RS*v,my=ay-RS*u+RC*v;tokenBoxes.push({c:p.c,mx,my,dx:-w/2,dy:-h/2,w,h,S,strip:!WRAP||S>=STRIP_MIN});top=Math.min(top,ay+p.j*sp-bh/2)}
-      LABELY[id]=top}
+    if(placed){const S=Math.min(Sd,U*s),sp=1.12*U;let top=1e9,bot=-1e9;
+      for(const p of placed){const wide=p.c.Type==='Naval';const w=wide?S*1.9:S,h=wide?S*0.8:S;const bh=(h+stripH(p.c,S))/s,v=p.j*sp-bh/2+h/2/s,u=p.i*sp,mx=ax+RC*u+RS*v,my=ay-RS*u+RC*v;tokenBoxes.push({c:p.c,mx,my,dx:-w/2,dy:-h/2,w,h,S,strip:!WRAP||S>=STRIP_MIN});top=Math.min(top,ay+p.j*sp-bh/2);bot=Math.max(bot,ay+p.j*sp+bh/2)}
+      LABELY[id]=top;LABBOT[id]=bot}
     else layoutPiles(id,r,list,Sd)}}
 // not enough room for every stack side by side: each nation's stacks pile on top of each other, piles side by side
+// Jon Dec 26 ("I2 shows in I1 zone"): a label pushed above a territory's stacks can leave its own region. Its box is tested against the region's
+// outline (with some clearance); if it doesn't fit above the stacks it goes below them, then back to its own label point.
+function ringsHas(r,x,y){let ins=false;for(const g of r.rings){for(let i=0,j=g.length-2;i<g.length;j=i,i+=2){const xi=g[i],yi=g[i+1],xj=g[j],yj=g[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}}return ins}
+function labelFits(r,AN,dy,hw,top,bot){const P=(h,v)=>[AN[0]+RC*h+RS*(dy+v),AN[1]-RS*h+RC*(dy+v)];for(const [h,v] of [[-hw,top],[0,top],[hw,top],[-hw,0],[hw,0],[-hw,bot],[0,bot],[hw,bot]]){const q=P(h,v);if(!ringsHas(r,q[0],q[1]))return false}return true}
+const LABPICK={},LABPOS={};
+// Jon Dec 26 ("we should change the font of I or the 1 so that I1 is easier to understand"): on map labels the stencil font draws I and 1 as two
+// plain bars. Here I gets a top and a bottom bar, and 1 a flag and a foot, at the font's own height and weight; every other letter is the font's.
+function labText(t,x,y){t=String(t);if(!/[I1]/.test(t)){ctx.fillText(t,x,y);return}const m=/([\d.]+)px/.exec(ctx.font);const em=m?+m[1]:12;
+  const gw=em*0.4,ws=[...t].map(ch=>ch==='I'||ch==='1'?gw:ctx.measureText(ch).width),tot=ws.reduce((a,b)=>a+b,0);const al=ctx.textAlign;let cx=al==='center'?x-tot/2:al==='right'||al==='end'?x-tot:x;
+  ctx.save();ctx.textAlign='left';const H=em*0.7,sw=em*0.14,top=y-H/2-em*0.015,bt=top+H;
+  [...t].forEach((ch,i)=>{const w=ws[i];if(ch!=='I'&&ch!=='1'){ctx.fillText(ch,cx,y);cx+=w;return}const mid=cx+w/2;ctx.beginPath();
+    if(ch==='I'){const bw=w*0.78,bh=sw*0.8;ctx.rect(mid-sw/2,top,sw,H);ctx.rect(mid-bw/2,top,bw,bh);ctx.rect(mid-bw/2,bt-bh,bw,bh)}
+    else{const sx=mid-sw/2+w*0.06,fw=w*0.8,fh=sw*0.8;ctx.rect(sx,top,sw,H);ctx.moveTo(sx,top);ctx.lineTo(sx+sw*0.2,top);ctx.lineTo(sx-w*0.3,top+H*0.32);ctx.lineTo(sx-w*0.3,top+H*0.32-sw*0.95);ctx.closePath();ctx.rect(mid-fw/2+w*0.04,bt-fh,fw,fh)}
+    ctx.fill();cx+=w});ctx.restore()}
 function layoutPiles(id,r,list,Sd){const TORD={Land:0,Air:1,Naval:2};
     const S=Sd,step=S*0.3,gap=S*0.55;const nats=[...new Set(list.map(c=>c.Nation))];
     let piles=nats.map(n=>{const cs=list.filter(c=>c.Nation===n).sort((a,b)=>(TORD[b.Type]-TORD[a.Type])||(b.Cmd-a.Cmd));return {n,cs,w:Math.max(...cs.map(c=>c.Type==='Naval'?S*1.9:S))}});
     // flat map (Jon, Dec 24 worst case): stacks that can't fit side by side group into ONE token per nation and stack type, marked x5, with the
     // group's units added up on the stripe. Zoom in and they split apart; tap the group to pick one of its stacks.
     if(WRAP){piles=[];for(const n of nats)for(const ty of ['Land','Air','Naval']){const cs=list.filter(c=>c.Nation===n&&c.Type===ty).sort((a,b)=>b.Cmd-a.Cmd);if(!cs.length)continue;
-        const units={};for(const c of cs)for(const k in c.units)units[k]=(units[k]||0)+(c.units[k]||0);piles.push({n,cs,w:ty==='Naval'?S*1.9:S,grp:cs.length>1?Object.assign({},cs[0],{Cmd:'×'+cs.length,units}):null})}}
-    const tw=piles.reduce((q,p)=>q+p.w,0)+gap*(piles.length-1);let X=-tw/2,top=0;
+        const units={};for(const c of cs)for(const k in c.units)units[k]=(units[k]||0)+(c.units[k]||0);const grp=cs.length>1?Object.assign({},cs[0],{Cmd:'×'+cs.length,units}):null,tw0=ty==='Naval'?S*1.9:S;piles.push({n,cs,w:sboxOn(S)?Math.max(tw0,sboxM(grp||cs[0],S).sw):tw0,grp})}}
+    const tw=piles.reduce((q,p)=>q+p.w,0)+gap*(piles.length-1);let X=-tw/2,top=0,bot=0;
     for(const p of piles){const k=p.cs.length;
       p.cs.forEach((c,i)=>{const wide=c.Type==='Naval',w=wide?S*1.9:S,h=wide?S*0.8:S;const dy=WRAP?-h/2:S*0.5-h+(k-1)*step*0.5-i*step;
-        tokenBoxes.push({c,mx:r.lp[0],my:r.lp[1],dx:X+(p.w-w)/2,dy,w,h,S,strip:true,pile:{nat:p.n,id,size:k,idx:WRAP?k-1-i:i,grp:WRAP?p.grp:null}});top=Math.min(top,dy)});
+        tokenBoxes.push({c,mx:r.lp[0],my:r.lp[1],dx:X+(p.w-w)/2,dy,w,h,S,strip:true,pile:{nat:p.n,id,size:k,idx:WRAP?k-1-i:i,grp:WRAP?p.grp:null}});top=Math.min(top,dy);bot=Math.max(bot,dy+h+(WRAP?stripH(c,S):0))});
       if(k>1&&TOTALS&&!WRAP){const f=Math.max(8,Math.min(totF(),S*0.42)),o={side:(NAT[p.n]||{}).faction,nat:p.n,n:k,c:totCounts(p.cs),cmds:p.cs},bw=totChipW(o,f),bh=f*1.7,ptop=S*0.5-(p.cs[k-1].Type==='Naval'?S*0.8:S)+(k-1)*step*0.5-(k-1)*step;
         tokenBoxes.push({badge:{hdr:o,cmds:p.cs,nat:p.n},reg:RIDX[id],mx:r.lp[0],my:r.lp[1],dx:X+p.w/2-bw/2,dy:ptop-bh-S*0.12,w:bw,h:bh,S:bh,f});top=Math.min(top,ptop-bh-S*0.12)}
       X+=p.w+gap}
-    LABELY[id]=r.lp[1]+top/s}
+    LABELY[id]=r.lp[1]+top/s;LABBOT[id]=r.lp[1]+bot/s}
 
 // ---- map info strip: factory, resources, port; cargo ships in convoy zones ----
 const RESC={o:'#e0574b',i:'#4f8be0',s:'#f2c230'};
@@ -6186,7 +6225,13 @@ function autoChips(){return false}
 function autoTotals(){return AUTOTOT&&mode==='game'&&!!G()&&!(typeof GL3D!=='undefined'&&GL3D)&&s<=fitS()*TOTZ}
 const PLANZ=1.4;   // the planning level runs from the end of the badges to this much further in
 function planTier(){return false}
-function setTotals(v){TOTALS=v;try{localStorage.setItem('wr-towerbadge',v?'1':'0')}catch(e){}const b=$('totBtn');if(b){b.classList.toggle('on',v);b.textContent=v?'Σ Summary · on':'Σ Summary';b.title='Show a summary badge (land / air / sea, number of stacks) above stacked command tokens'}layout();draw()}
+// Jon Dec 26 ("the summary view doesn't do anything"): on the flat map the Summary button did nothing (its badges only exist for piled stacks on
+// the old board). There it now switches the summary view: one badge per nation in each territory (land, air and sea counts, number of stacks),
+// at any zoom, in place of the stacks. Off by default; Group stacks and the stacks themselves are unchanged.
+let SUMV=(()=>{try{return localStorage.getItem('wr-sumview')==='1'}catch(e){return false}})();
+function sumView(){return WRAP&&SUMV&&mode==='game'&&!!G()&&!(typeof GL3D!=='undefined'&&GL3D)}
+function sumOn(){return WRAP?SUMV:TOTALS}
+function setTotals(v){if(WRAP){SUMV=v;try{localStorage.setItem('wr-sumview',v?'1':'0')}catch(e){}const b=$('totBtn');if(b){b.classList.toggle('on',v);b.textContent=v?'Σ Summary · on':'Σ Summary';b.title='Summary view: one badge per nation in each territory instead of the stacks'}layout();draw();return}TOTALS=v;try{localStorage.setItem('wr-towerbadge',v?'1':'0')}catch(e){}const b=$('totBtn');if(b){b.classList.toggle('on',v);b.textContent=v?'Σ Summary · on':'Σ Summary';b.title='Show a summary badge (land / air / sea, number of stacks) above stacked command tokens'}layout();draw()}
 const TOTC={Axis:{bg:'rgba(38,40,42,.94)',ed:'#b9b2a0',tag:'#8b8f92',lab:'AXIS'},Allies:{bg:'rgba(22,44,74,.94)',ed:'#9cc3ff',tag:'#5b8fd6',lab:'ALLIES'}};
 function totCounts(cmds){const o={land:0,air:0,sea:0};for(const c of cmds)for(const [t,ks] of BTYPES)for(const k of ks)o[t]+=(c.units&&c.units[k])||0;return o}
 function totF(){return Math.max(10,Math.min(15,11*Math.sqrt(s)))}
@@ -6215,7 +6260,7 @@ function layoutTotals(by){const f0=farF();
     const room=Math.max(1,2*(r.rin||60)*s),hh=rows.length*f0*1.7+(rows.length-1)*f0*0.3,ww=Math.max(...rows.map(o=>totChipW(o,f0)));
     const k=Math.max(BADGE_MINK,5.5/f0,Math.min(1,room*1.1/hh,room*1.7/ww)),f=f0*Math.min(1,k),h=f*1.7,g=f*0.3;
     const tot=rows.length*h+(rows.length-1)*g;rows.forEach((o,i)=>{const w=totChipW(o,f);tokenBoxes.push({badge:{tot:o,cmds:o.cmds,nat:o.nat},reg:RIDX[id],mx:r.lp[0],my:r.lp[1],dx:-w/2,dy:-tot/2+i*(h+g),w,h,S:h,f})});
-    LABELY[id]=r.lp[1]-tot/2/s}
+    LABELY[id]=r.lp[1]-tot/2/s;LABBOT[id]=r.lp[1]+tot/2/s}
   return true}
 function drawTotChip(b,X,Y){const o=b.badge.tot||b.badge.hdr,C=TOTC[o.side]||TOTC.Allies,f=b.f||totF(),z=f*0.72,gap=f*0.2,pad=f*0.5,cy=Y+b.h/2;const N=o.nat?(NAT[o.nat]||NAT.Neutral):null;ctx.save();
   const rp=new Path2D();rp.roundRect(X,Y,b.w,b.h,b.h/2);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=4;ctx.fillStyle=C.bg;ctx.fill(rp);ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle=b.badge.cmds.some(c=>embattled(c.At))?'#FFA51F':(N?(N.color||C.ed):C.ed);ctx.stroke(rp);
@@ -6257,13 +6302,13 @@ function drawToken(c,x,y,w,h,S){ctx.setLineDash([]);ctx.lineCap='butt';const n=N
     let xx=x+w/2-M.inner/2;const cy=sy+sh/2,dot=M.dot;ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='700 '+M.cf+'px "Barlow Condensed",sans-serif';ctx.lineJoin='round';
     for(const it of M.items){ctx.beginPath();ctx.arc(xx+dot/2,cy,dot/2,0,Math.PI*2);ctx.fillStyle=it.col;ctx.fill();ctx.lineWidth=Math.max(1.2,dot*0.13);ctx.strokeStyle=dot>=13?(DOT_RING[it.col]||'#f1ead3'):'#000';ctx.stroke();ctx.lineWidth=Math.max(2,M.cf*0.28);ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(it.tx,xx+dot+M.gap,cy+0.5);ctx.fillStyle='#f4f1e6';ctx.fillText(it.tx,xx+dot+M.gap,cy+0.5);xx+=it.iw+M.pad}
     return}
-  const sr=c.Type==='Naval'?0.41:(c.Type==='Air'?0.47:0.46),sw=c.Type==='Naval'?w*sr:S*sr;ctx.fillStyle='#000';ctx.fillRect(x+w-sw,y,sw,h);
+  const noSide=sboxOn(S)&&STACK_BOX==='B'&&!NOSTRIP;const sr=c.Type==='Naval'?0.41:(c.Type==='Air'?0.47:0.46),sw=noSide?0:c.Type==='Naval'?w*sr:S*sr;if(sw){ctx.fillStyle='#000';ctx.fillRect(x+w-sw,y,sw,h)}
   const rows=UNITS[c.Type].filter(([k])=>(c.units[k]||0)>0);
   {const lh=Math.min(h/(rows.length+0.4),S*0.3),dot=Math.max(6,Math.min(S*0.22,lh*0.8)),fs=Math.max(8,dot*1.0);let yy=y+h/2-lh*(rows.length-1)/2;const dx=x+w-sw+(c.Type==='Air'?sw*0.08:sw*0.1);
     ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='700 '+fs+'px "Barlow Condensed",sans-serif';
     // Jon Dec 26 ("I need troop composition appearing at this zoom level"): under BIG_MIN the counts can't be read, so the black stripe shows
     // one solid block per troop type, in the same colours and order as the dots, filling the stripe (no numbers); from BIG_MIN up, dots and counts
-    if(WRAP&&S<BIG_MIN&&rows.length){const mx=Math.max(1,sw*0.14),bw=sw-2*mx,gp=Math.max(1,h*0.05),my=Math.max(1,h*0.08),bh=(h-2*my-gp*(rows.length-1))/rows.length;
+    if(WRAP&&S<BIG_MIN&&rows.length&&sw){const mx=Math.max(1,sw*0.14),bw=sw-2*mx,gp=Math.max(1,h*0.05),my=Math.max(1,h*0.08),bh=(h-2*my-gp*(rows.length-1))/rows.length;
       if(bw>=2&&bh>=1.5){let by=y+my;for(const [,,col] of rows){ctx.fillStyle=col;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x+w-sw+mx,by,bw,bh,Math.min(1.5,bh/3));else ctx.rect(x+w-sw+mx,by,bw,bh);ctx.fill();by+=bh+gp}}}
     for(const [k,,col] of (WRAP&&S<BIG_MIN?[]:rows)){ctx.beginPath();ctx.arc(dx+dot/2,yy,dot/2,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=Math.max(1.2,dot*0.13);ctx.strokeStyle=dot<13?'#000':DOT_RING[col]||'#f1ead3';ctx.stroke();ctx.fillStyle='#f4f1e6';ctx.fillText(String(c.units[k]),dx+dot+S*0.03,yy+0.5);yy+=lh}
     const fx=x+(c.Type==='Naval'?w*0.13:(c.Type==='Air'?w*0.1:w*0.07)),fw=w-sw-(fx-x);ctx.fillStyle='#f4f1e6';ctx.shadowColor='#000';ctx.shadowBlur=S*0.06;ctx.textAlign=c.Type==='Land'?'left':'center';const tx=c.Type==='Land'?fx:fx+fw/2;
@@ -6275,7 +6320,8 @@ function drawToken(c,x,y,w,h,S){ctx.setLineDash([]);ctx.lineCap='butt';const n=N
   ctx.restore();ctx.lineWidth=Math.max(1,S*0.025);ctx.strokeStyle='rgba(0,0,0,.65)';ctx.stroke(p);
   if(embattled(c.At)){ctx.lineWidth=Math.max(2,S*0.07);ctx.strokeStyle='#FFA51F';ctx.stroke(p)}
   if(sel&&sel.cmd===c){ctx.lineWidth=Math.max(2,S*0.06);ctx.strokeStyle='#ffffff';ctx.setLineDash([S*0.12,S*0.08]);ctx.stroke(p);ctx.setLineDash([])}
-  else if(hover&&hover.cmd===c){ctx.lineWidth=Math.max(2,S*0.05);ctx.strokeStyle='#f4f1e6';ctx.stroke(p)}}
+  else if(hover&&hover.cmd===c){ctx.lineWidth=Math.max(2,S*0.05);ctx.strokeStyle='#f4f1e6';ctx.stroke(p)}
+  if(sboxOn(S)&&!NOSTRIP)stackBox(c,x,y,w,h,S)}
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(drawTimed)}
 // Jon, Dec 24 ("It's just slow"): every map redraw is timed so a bug report can show whether drawing is slow on that computer
 const PERF={draws:[],frames:[],t0:Date.now()};function drawTimed(ts){const a=performance.now();try{drawNow(ts)}finally{const d=performance.now()-a;PERF.draws.push(Math.round(d*10)/10);if(PERF.draws.length>300)PERF.draws.shift()}}
@@ -6349,11 +6395,17 @@ function drawNow0(){LAMPD=false;LABHIT=[];ctx=bctx;octx.setTransform(1,0,0,1,0,0
       const items=ia>0?infoItems(r):[];const u=fs*0.78,rows=[[]];for(const it of items){if(it.k==='gap'){rows.push([]);continue}rows[rows.length-1].push(it)}
       const rw=[items.length*u*1.25*0.9],iw=rw[0],rh=u*1.25,rg=0;
       const showI=items.length&&iw*s<=Math.max(60,(r.bb[2]-r.bb[0])*s*1.15);const sh=showI?rows.length*rh+(rows.length-1)*rg:0;
-      const ly=(has?LABELY[r.id]-fs*0.62-(showI?sh+2/s:0):AN[1])-AN[1];   // offset up the screen from the label point
+      let ly=(has?LABELY[r.id]-fs*0.62-(showI?sh+2/s:0):AN[1])-AN[1];   // offset up the screen from the label point
+      {ctx.font='800 '+fs*1.05+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';const hw=ctx.measureText(r.id).width/2+fs*0.25,tp=-fs*0.75,bt=(showI?fs*0.55+sh:fs*0.5)+fs*0.2;
+        if(has&&r.rings){const key=Math.round(ly*s)+'|'+Math.round((LABBOT[r.id]||0)*s)+'|'+Math.round(fs*s)+'|'+(showI?1:0);let pk=LABPICK[r.id];
+          if(!pk||pk.key!==key){const below=LABBOT[r.id]!==undefined?LABBOT[r.id]+fs*0.62-AN[1]:null;let pick=ly,why='above';
+            if(!labelFits(r,AN,ly,hw,tp,bt)){if(below!==null&&labelFits(r,AN,below,hw,tp,bt)){pick=below;why='below'}else if(labelFits(r,AN,0,hw,tp,bt)){pick=0;why='point'}else why='none'}
+            pk=LABPICK[r.id]={key,ly:pick,why}}ly=pk.ly}
+        LABPOS[r.id]={ly,hw,tp,bt,AN:[AN[0],AN[1]],has}}
       const _prev=ctx,_A=w2s(AN[0],AN[1]),_P=proj(_A[0]+shift*s,_A[1]),_k=depthK(_A[0]+shift*s,_A[1]);{const z=fs*s*_k;LABHIT.push({reg:RIDX[r.id],x:_P[0],y:_P[1]+ly*s*_k,hw:z*(0.32*String(r.id).length+0.35),hh:z*0.62})}ctx=octx;ctx.save();ctx.setTransform(dpr*s*_k,0,0,dpr*s*_k,dpr*_P[0],dpr*_P[1]);ctx.globalAlpha=_prev.globalAlpha;
       const AT=(q,f)=>{if(!q){f(0);return}const a=w2s(q[0],q[1]),pp=proj(a[0]+shift*s,a[1]),kk=depthK(a[0]+shift*s,a[1]);ctx.save();ctx.setTransform(dpr*s*kk,0,0,dpr*s*kk,dpr*pp[0],dpr*pp[1]);f(1);ctx.restore()};   // a piece placed by hand is drawn at its own spot
       ctx.font='800 '+fs*1.05+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillStyle=r.kind==='sea'?(themeMap().raw?LK('#34546a','#f2f6f8'):'#c9d2c8'):textOn(regionFill(r));const _nw=ctx.measureText(r.id).width;AT(MK.num,o=>{const y=o?0:ly;ctx.fillText(r.id,0,y);const gb=G()&&G().build&&G().build[r.id];if(gb&&sumU(gb.units))drawBuildChip(gb,_nw/2+fs*0.35,y,fs)});
+      ctx.fillStyle=r.kind==='sea'?(themeMap().raw?LK('#34546a','#f2f6f8'):'#c9d2c8'):textOn(regionFill(r));const _nw=ctx.measureText(r.id).width;AT(MK.num,o=>{const y=o?0:ly;labText(r.id,0,y);const gb=G()&&G().build&&G().build[r.id];if(gb&&sumU(gb.units))drawBuildChip(gb,_nw/2+fs*0.35,y,fs)});
       if(ia>0&&r.kind!=='sea'&&(T(r.id)||{}).Capital){const own=(D.territories.find(t=>t.ID===r.id)||{}).Owner;ctx.globalAlpha=ia;AT(MK.cap,o=>drawCapFlag(own,o?0:-(_nw/2+fs*0.62),o?0:ly,fs*0.44));ctx.globalAlpha=1}
       if(ia>0&&r.kind!=='sea'){const ind=(T(r.id)||{}).Industry||0;if(ind>0){ctx.globalAlpha=ia;AT(MK.fac,o=>drawFactory(0,o?fs*0.45:ly-fs*0.6,fs,ind));ctx.globalAlpha=1;const d=MK.fac?fs*0.45:ly-fs*0.6,F0=MK.fac||AN;FACPOS[r.id]=[F0[0]+RS*d,F0[1]+RC*d,fs,ind]}}
       if(showI||(MK.bar&&items.length)){ctx.globalAlpha=ia;AT(MK.bar,o=>drawResBar(items,0,o?-u*0.625:ly+fs*0.55,u*1.25));ctx.globalAlpha=1}
@@ -7159,7 +7211,10 @@ function gameClick(h){const g=G();if(!g||mode!=='game')return false;if(typeof st
     // with a stack selected, any tap inside a territory it can reach (stack, folded icon or ground) gives the order there
     if(cur&&h&&h.cmd!==cur&&dest!==cur.At){const L=legalForSel();const reach=L?(!!L[dest]||planFrom(cur,()=>breaksPactOnly(cur,dest))):!(h.cmd&&h.cmd.Nation===cur.Nation);if(reach||!h.cmd&&!h.badge){addOrder(cur,dest);const o=ordersOf(cur).pop();if(o&&o.dest===dest){sel=null;draw();renderCard();renderSide()}return true}}
     if(h&&h.cmd&&h.cmd===cur){sel=null;draw();renderCard();renderSide();return true}
-    if(h&&h.cmd&&h.cmd.Nation!=='Neutral'){sel=h;if(cpuNat(h.cmd.Nation)||planHidden(h.cmd.Nation)){draw();renderCard();return true}/* R1 (Jon Dec 26): in hotseat the other side's stack shows its public card only *//* item 18: a computer nation's stack shows its card only; the panel stays on the person's nation */planNat=h.cmd.Nation;g.active=h.cmd.Nation;draw();renderCard();renderSide();return true}}
+    // Jon Dec 26 ("I liked being able to do any nations orders at any point-maybe auto switch to their section orders"): tapping a stack of any nation
+    // a person plays switches the orders to that nation and selects the stack in the same tap; the other side's plans then hide from view as before.
+    // Only the computer's nations stay closed.
+    if(h&&h.cmd&&h.cmd.Nation!=='Neutral'){sel=h;if(cpuNat(h.cmd.Nation)){draw();renderCard();return true}if((g.olock||{})[h.cmd.Nation]&&g.active!==h.cmd.Nation)toast(natS(h.cmd.Nation)+'\'s orders are locked: tap Unlock in the orders panel to change them.',3600);/* R1 (Jon Dec 26): in hotseat the other side's stack shows its public card only *//* item 18: a computer nation's stack shows its card only; the panel stays on the person's nation */planNat=h.cmd.Nation;g.active=h.cmd.Nation;draw();renderCard();renderSide();return true}}
   if(g.phase===5&&g.refit&&g.refit.step===1){const need=airToLand();
     if(h&&h.cmd&&need.includes(h.cmd)&&!(sel&&sel.cmd===h.cmd)&&!(sel&&sel.cmd&&need.includes(sel.cmd)&&landingSpots(sel.cmd).some(x=>x.id===REG[h.reg].id)&&REG[h.reg].id!==sel.cmd.At)){sel=h;draw();renderCard();renderSide();return true}
     if(h&&sel&&sel.cmd&&need.includes(sel.cmd)){const id=(h.cmd&&h.cmd===sel.cmd)?sel.cmd.At:REG[h.reg].id;const ok=landingSpots(sel.cmd).some(x=>x.id===id);if(!ok){toast('Can\'t land there: pick a lit friendly territory within 2 regions');return true}
@@ -7357,7 +7412,7 @@ function sdEnd(){if(!SD)return false;const d=SD;if(!d.active){SD=null;return fal
   if(d.tgt&&d.err===''){SD=null;draw();mergeDialog(d.c,d.tgt);return true}
   // new-player review item 17: in Planning, dropping your own stack on a territory writes that order; anything else says how orders work
   {const g=G();if(g&&g.phase===2&&!g.locked&&(!d.tgt||d.tgt.At!==d.c.At)&&d.c.Nation!=='Neutral'){let h=null;try{h=pick(d.x,d.y)}catch(e){}const dest=h&&h.reg!=null&&REG[h.reg]?REG[h.reg].id:null;
-    if(dest&&dest!==d.c.At&&!cpuNat(d.c.Nation)&&!planHidden(d.c.Nation)){const n0=ordersOf(d.c).length;SD=null;addOrder(d.c,dest);const o=ordersOf(d.c).pop();if(o&&o.dest===dest&&ordersOf(d.c).length>=n0){sel=null;draw();renderCard();renderSide();return true}SD=d}
+    if(dest&&dest!==d.c.At&&!cpuNat(d.c.Nation)){if(d.c.Nation!==g.active){planNat=d.c.Nation;g.active=d.c.Nation}const n0=ordersOf(d.c).length;SD=null;addOrder(d.c,dest);const o=ordersOf(d.c).pop();if(o&&o.dest===dest&&ordersOf(d.c).length>=n0){sel=null;draw();renderCard();renderSide();return true}SD=d}
     else if(!d.tgt)toast(cpuNat(d.c.Nation)?'The computer writes '+natS(d.c.Nation)+'\'s orders.':'Tap the stack, then tap where it goes.')}}
   if(d.tgt&&d.err)toast('✕ '+d.err);
   // snap back to where it started
@@ -7597,7 +7652,7 @@ function handBattle(){const g=G();let guard=0,stop=false,shown=false;while(g.com
     if(B.debrief){finishDebrief();break}
     nextStep()}
   if(shown){bbHidden=false;commit();renderAll();diceTumble();return}
-  commit();if(stop){bbHidden=false;renderAll();diceTumble();const R=g.combat.battle.stage.roll;toast('Your roll: place '+R.faces.filter((f,i)=>!(R.used||[])[i]).length+' hits on the board. Tap Auto-resolve again after.',4200)}else renderAll()}
+  commit();if(stop){bbHidden=false;renderAll();diceTumble();const R=g.combat.battle.stage.roll;toast('Your roll: place '+usableCount(g.combat.battle,R)+' hits on the board. Tap Auto-resolve again after.',4200)}else renderAll()}
 function autoRunStage(){const B=G().combat.battle;let guard=0;while(B.stage&&!B.stage.over&&guard++<80){if(!B.stage.roll)rollBatchQuiet();applyRoll()}}
 function rollBatchQuiet(){const g=G(),B=g.combat.battle,st=B.stage;let sd=st.turn;if(!st.left[sd])sd=OTHER(sd);if(!st.left[sd]){st.over=true;return}
   const n=Math.min(batchN(),st.left[sd]);st.left[sd]-=n;const faces=Array.from({length:n},roll1),hf=blackHits(faces);st.roll={side:sd,faces:hf,hits:planHits(B,sd,hf,st)};B.log.push(sd+' rolls '+n+': '+faces.map(f=>DIE_NAME[f]).join(', '));logRoll(B,sd+' · '+stageName(B),faces)}
@@ -7956,7 +8011,7 @@ function bbPiece(h,n){if(!BB_PIECES)return h;const f=typeof natFlag==='function'
 // readable words on a nation chip: dark on light nation colours, white on dark ones
 function inkOn(hex){const n=parseInt(String(hex||'#888').slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#1d1b13':'#fff'}
 function mixWhite(hex,k){const n=parseInt(String(hex).slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255,m=v=>Math.round(v+(255-v)*k);return 'rgb('+m(r)+','+m(g)+','+m(b)+')'}
-function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B.board][type][st][2];let ini='',dmg='',elim='';
+function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B.board][type][st][2];let ini='',dmg='',elim='',elimMany=false;
   if(setup){const cnt=B.stance[sd][type]||{};const opts=Object.keys(BB[B.board][type]);const n=cnt[st]||0;
     ini='<div class="ln all">'+(n?'<button class="stk" data-tap="'+sd+'|'+type+'|'+opts.slice(0,opts.indexOf(st)).reduce((q,o)=>q+(cnt[o]||0),0)+'"'+(opts.length<2?' disabled':'')+'>'+sqx(type,n,'')+'</button>':'')+'</div>'}
   else{const by={},dm={},dmN={},deadN={},esc={};let dead=0,anyAlive=false;
@@ -7966,15 +8021,15 @@ function bbSide(B,sd,type,st,targ,setup,nats){const key=type+'|'+st;const h=BB[B
     // damaged units must be hit first, so while any exist only the Damaged cell is a target
     const dmAt=can?' data-tg="'+key+'" data-tn=""':'';
     // one slot per wound stage: 2-hit units have 1 stage, 3-hit units have 2 (after 1 hit, after 2 hits)
-    const slots=[];for(let d=1;d<h;d++)slots.push('<div class="ds'+(h>2?' s2':'')+'">'+(h>2?'<small class="dsn">'+d+'</small>':'')+(dm[d]?!BB_PIECES?sqx(type,dm[d],'',dmAt,'hurt'+(can?' hot':'')):Object.keys(dmN[d]).sort((a,b)=>turnRank(a)-turnRank(b)).map(n0=>bbPiece(sqx(type,dmN[d][n0],'',dmAt,'hurt'+(can?' hot':'')),n0)).join(''):'')+'</div>');
+    const slots=[];for(let d=1;d<h;d++)slots.push('<div class="ds'+(h>2?' s2':'')+(BB_PIECES&&dmN[d]&&Object.keys(dmN[d]).length>(h>2?1:2)?' many':'')+'">'+(h>2?'<small class="dsn">'+d+'</small>':'')+(dm[d]?!BB_PIECES?sqx(type,dm[d],'',dmAt,'hurt'+(can?' hot':'')):Object.keys(dmN[d]).sort((a,b)=>turnRank(a)-turnRank(b)).map(n0=>bbPiece(sqx(type,dmN[d][n0],'',dmAt,'hurt'+(can?' hot':'')),n0)).join(''):'')+'</div>');
     dmg=(sd==='Axis'?slots.slice().reverse():slots).join('')+Object.keys(esc).map(d=>'<span class="dg" title="Dived">'+sqx(type,esc[d],'','','dived')+'<small class="dv">dived</small></span>').join('');
     // Jon Dec 26: each piece in a full row carries its nation's flag mark at the bottom left (one piece per nation, with its total)
     ini=nats.map(n=>{const c=by[n]||0;const at=can&&!anyDmg&&c?' data-tg="'+key+'" data-tn="'+n+'"':'';return '<div class="ln">'+(c?bbPiece(sqx(type,c,'',at,at?'hot':''),n):'')+'</div>'}).join('');
-    elim=dead?!BB_PIECES?sqx(type,dead,'','','gone'):Object.keys(deadN).sort((a,b)=>turnRank(a)-turnRank(b)).map(n0=>bbPiece(sqx(type,deadN[n0],'','','gone'),n0)).join(''):''}
+    elimMany=BB_PIECES&&Object.keys(deadN).length>2;elim=dead?!BB_PIECES?sqx(type,dead,'','','gone'):Object.keys(deadN).sort((a,b)=>turnRank(a)-turnRank(b)).map(n0=>bbPiece(sqx(type,deadN[n0],'','','gone'),n0)).join(''):''}
   // Jon Dec 26: a stance whose units take one hit has no Wounded box: its troop bar is one long bar through that space, in the soft shade;
   // a Wounded box carries the plus in its top right corner (the heading keeps its word)
   const one=h<2,iniC='<div class="c ini'+(one?' one':'')+(ini.includes(' hot')?' tgt':'')+'" style="--ln:'+Math.max(1,setup?1:nats.length)+'"'+(one?' data-fxk="'+sd+'|'+key+'|dm"':'')+'>'+ini+rowDice(B,sd,type,st,setup)+'</div>';
-  const cells=one?['<div class="c el" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>',iniC]:['<div class="c el" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>','<div class="c dm'+(dmg.includes('hot')?' tgt':'')+'" data-fxk="'+sd+'|'+key+'|dm"><span class="wplus" aria-hidden="true">'+ic('i-med')+'</span>'+dmg+'</div>',iniC];
+  const cells=one?['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>',iniC]:['<div class="c el'+(elimMany?' many':'')+'" data-fxk="'+sd+'|'+key+'|el">'+elim+'</div>','<div class="c dm'+(dmg.includes('hot')?' tgt':'')+'" data-fxk="'+sd+'|'+key+'|dm"><span class="wplus" aria-hidden="true">'+ic('i-med')+'</span>'+dmg+'</div>',iniC];
   return (sd==='Axis'?cells:cells.slice().reverse()).map(x=>x.replace('class="c ','class="c '+(sd==='Axis'?'ax':'al')+' ')).join('')}
 function bbLosses(B,sd,nats){const lanes=nats.map(n=>{const lost={};let pts=0;for(const r of B.rows){if(r.side!==sd||r.nat!==n)continue;const h=BB[B.board][r.type][r.stance][2];for(let i=0;i<r.u.length;i++)if(!r.esc[i]&&r.u[i]>=h){lost[r.type]=(lost[r.type]||0)+1;pts+=CAS_PTS[r.type]||0}}
     const ks=UNIT_KEYS.concat('cfr').filter(k=>lost[k]);return '<div class="ln">'+(ks.length?'<div class="lsq">'+ks.map(k=>bbPiece(sqx(k,lost[k],'','','gone'),n)).join('')+'</div><div class="pts">'+pts+' pts</div>':'<span class="none">—</span>')+'</div>'}).join('');
@@ -8045,7 +8100,7 @@ function bbMiddle(B){const g=G(),st=B.stage;let h='';
   if(st&&!st.over){h+='<div class="mid"><div class="stg">'+(st.name==='air'?'AIR STAGE':B.board==='land'?'GROUND STAGE':'SURFACE STAGE')+(st.fa?' <span class="badge">'+st.fa+' Force Advantage</span>':'')+(st.name==='surface'&&portAdv(B,'Axis')?' <span class="badge">Axis Port Advantage</span>':'')+(st.name==='surface'&&portAdv(B,'Allies')?' <span class="badge">Allies Port Advantage</span>':'')+'</div>';
     h+='<div class="dl"><span>Axis <b>'+st.left.Axis+'</b> dice left</span><span>Allies <b>'+st.left.Allies+'</b> dice left</span></div>';
     if(!st.roll){let sd=st.turn;if(!st.left[sd])sd=OTHER(sd);h+=sideHuman(B,sd)?'<div class="btns"><button id="bRoll" class="pri big">🎲 Roll '+Math.min(batchN(),st.left[sd])+' for '+sd+'</button><button id="bAutoStage">Auto-roll stage</button></div>':'<p class="muted">The computer rolls for the '+sd+' next.</p>'}
-    else{const R=st.roll;R.used=R.used||[];const left=R.faces.filter((f,i)=>!R.used[i]).length;h+=diceKeyHTML(B,st.name);const me=sideHuman(B,R.side),nm0=(B.cmdr&&B.cmdr[R.side])?natS(B.cmdr[R.side])+' ('+R.side+')':R.side;
+    else{const R=st.roll;R.used=R.used||[];const left=usableCount(B,R);h+=diceKeyHTML(B,st.name);const me=sideHuman(B,R.side),nm0=(B.cmdr&&B.cmdr[R.side])?natS(B.cmdr[R.side])+' ('+R.side+')':R.side;
       h+=(me?'<p class="handp"><b>'+nm0+': place '+left+' hit'+(left===1?'':'s')+' on '+OTHER(R.side)+' units.</b> '+(function(){const c=curDie(B,R);return c?'Now the <b class="dcur" style="--dc:'+DIE_HEX[c.f]+'">'+DIE_NAME[c.f]+'</b> die: tap a glowing unit to hit it.':''})()+' Dice go in this order: '+hOrd().map(f=>DIE_NAME[f]).join(', ')+'. A die with no glowing unit is skipped. '+(SXV('black')==='extra'?'Each black die counts as 2 hits. ':'')+'The battle goes on when every die is placed.</p>'
         :'<p><b>'+R.side+'</b> rolled. Dice resolve in order: '+hOrd().map(f=>DIE_NAME[f]).join(' → ')+'. '+(SXV('black')==='extra'?'Each black die counts as 2 hits. ':'')+''+'The computer places these hits.</p>')+'<div class="dice">'+R.faces.map((f,i)=>({f,i})).sort((a,b)=>hOrd().indexOf(a.f)-hOrd().indexOf(b.f)).map(({f,i})=>'<span class="dz'+(R.used[i]?' dead':'')+(function(){const c=curDie(B,R);return c&&c.i===i?' cur':''})()+'">'+dieHTML(f,false,i)+'<small>'+(R.used[i]?(dieWhyFor(R)[i]?'missed':'used'):DIE_NAME[f])+'</small></span>').join('')+'</div>'+(function(){const W=dieWhyFor(R),k=Object.keys(W);if(!k.length)return '';const grp=new Map();for(const i of k){const key=DIE_NAME[R.faces[i]].toLowerCase()+'|'+W[i];grp.set(key,(grp.get(key)||0)+1)}   // U14 (Dec 26): one line per colour and reason, not one per die
         return '<p class="muted tiny dwhy">'+[...grp].map(([key,n])=>{const [cn,why]=key.split('|');return (n>1?'The '+n+' '+cn+' dice missed: ':'The '+cn+' die missed: ')+why+'.'}).join(' ')+'</p>'})();
@@ -8289,6 +8344,7 @@ function curDie(B,R){const en=OTHER(R.side),st=B.stage;const fa=st.name==='surfa
 let DIE_WHY={},DIE_WHY_R=null;function dieWhyFor(R){if(DIE_WHY_R!==R){DIE_WHY_R=R;DIE_WHY={}}return DIE_WHY}
 function dieFor(B,R,key){const d=curDie(B,R);if(!d)return null;const en=OTHER(R.side);return hitOptions(B,en,B.stage.name,d.f).some(o=>o.key===key)?d:null}
 const HIT_AUTO_BTN=false;
+function usableCount(B,R){const en=OTHER(R.side),st=B.stage;const fa=st.name==='surface'&&st.fa===en;return R.faces.filter((f,i)=>!(R.used||[])[i]&&!faMiss(fa,f)&&hitOptions(B,en,st.name,f).length>0).length}   // Q5: 'place N hits' counts only dice that can hit something
 function anyUsable(B,R){const en=OTHER(R.side),st=B.stage;const fa=st.name==='surface'&&st.fa===en;
   return R.faces.some((f,i)=>!R.used[i]&&!faMiss(fa,f)&&hitOptions(B,en,st.name,f).length>0)}
 function tapHit(key,nat){const g=G(),B=g.combat.battle,st=B.stage,R=st&&st.roll;if(!R)return;const d=dieFor(B,R,key);if(!d){const c=curDie(B,R);toast(c?'Apply the '+DIE_NAME[c.f]+' die first: tap a glowing unit':'No die left that can hit that unit');return}
@@ -8298,7 +8354,8 @@ function tapHit(key,nat){const g=G(),B=g.combat.battle,st=B.stage,R=st&&st.roll;
 function finishManual(){const g=G(),B=g.combat.battle,st=B.stage,R=st.roll;const en=OTHER(R.side);const msgs=(R.done||[]).slice();
   if(st.name==='surface'){for(const r of B.rows)if(r.side===en&&r.type==='sub')if(SXV('subDive'))for(let i=0;i<r.u.length;i++)if(alive(B,r,i)&&HP(B,r)>1&&r.u[i]===HP(B,r)-1){r.esc[i]=true;msgs.push(natS(r.nat)+' Submarine dives and escapes')}}
   const unused=R.faces.filter((f,i)=>!R.used[i]).length;B.log.push(R.side+' hits: '+(msgs.join('; ')||'none')+(unused?' ('+unused+' miss'+(unused>1?'es':'')+')':''));
-  st.roll=null;st.turn=OTHER(R.side);if(!st.left.Axis&&!st.left.Allies)st.over=true;commit();renderAll()}
+  st.roll=null;st.turn=OTHER(R.side);pruneStage(B);   // check pass Dec 26 (Q4): after hits placed by hand, a side with nothing left to hit rolls no more dice, as after an auto-placed roll
+  if(!st.left.Axis&&!st.left.Allies)st.over=true;commit();renderAll()}
 function autoRest(){const g=G(),B=g.combat.battle,st=B.stage,R=st.roll;if(!R)return;let guard=0;
   while(anyUsable(B,R)&&guard++<130){const en=OTHER(R.side);const free=R.faces.map((f,i)=>({f,i})).filter(x=>!R.used[x.i]);
     const order=hOrd();free.sort((a,b)=>order.indexOf(a.f)-order.indexOf(b.f));let did=false;
@@ -8708,8 +8765,11 @@ function endRound(){const g=rg();if(g.winner&&g.report&&g.report.round===g.round
   if(!g.winner){const L=roundLimitOf(g);if(L&&g.round>=L){const r=limitWinner();g.winner=r.w;g.winBy='limit';glog('★ Round limit ('+L+') reached: '+(r.w==='Draw'?'THE WAR ENDS IN A DRAW':r.w+' WIN THE WAR')+' ('+r.why+')')}}
   if(typeof makeReport==='function'){g.report=makeReport();PW.report=true}
   if(g.winner){g.placing=null;commit();renderAll();return} // the war is over: no further rounds
-  g.round++;g.collected=false;g.raided={};g.arrows=[];g.combat=null;g.refit=null;g.morale=null;g.prod={};g.placing=null;g.moveDone=false;g.pending=null;
+  nextRoundStart(g)}
+function nextRoundStart(g){g.round++;g.collected=false;g.raided={};g.arrows=[];g.combat=null;g.refit=null;g.morale=null;g.prod={};g.placing=null;g.moveDone=false;g.pending=null;
   glog('— Round '+g.round+' begins —');toPhase(1);if(typeof snapRound==='function')snapRound()}
+// check pass Dec 26 (Q1): a won game whose round has ended waits on its report; "Keep playing" starts the next round, also after a reload
+function wonRoundDone(g){return !!(g&&g.winner&&g.report&&g.report.round===g.round&&g.report.winner&&g.phase===7&&!g.placing)}
 function resChip(k,v,sub){return '<span class="rc2 '+k+'"><b>'+v+'</b><small>'+({o:'Oil',i:'Iron',s:'OSR'})[k]+(sub!==undefined?' · '+sub:'')+'</small></span>'}
 // new-player review item 19: each price chip says which resource it is
 function costChips(k){const c=COSTS[k];return '<span class="cost">'+(c[0]?'<i class="o" title="'+c[0]+' oil">'+c[0]+'<small> oil</small></i>':'')+(c[1]?'<i class="i" title="'+c[1]+' iron">'+c[1]+'<small> iron</small></i>':'')+(c[2]?'<i class="s" title="'+c[2]+' OSR (other strategic resources)">'+c[2]+'<small> OSR</small></i>':'')+'</span>'}
@@ -8763,7 +8823,7 @@ function latePanel(){const g=rg();let h='';
 function bindLate(){if(typeof aiBindOpen==='function')aiBindOpen();const g=G();if(!g)return;const on=(id,f)=>{const e=$(id);if(e)e.addEventListener('click',f)};
   on('rStay',()=>{const c=sel.cmd;g.refit.land[c.id]=c.At;(g.refit.picked=g.refit.picked||{})[c.id]=true;sel=nearestUnlanded(c);commit();renderAll()});
   on('cToRefit',startRefit);on('rStart',startRefit);on('rLand',()=>{const R=G().refit;const ids=[...new Set(airToLand().map(c=>R.land[c.id]||c.At))];focusThen('rLand',ids,'Land '+airToLand().length+' air stack'+(airToLand().length===1?'':'s')+' where shown',()=>{const g2=G();if(g2&&g2.phase===5&&g2.refit&&g2.refit.step===1)confirmLandings();else renderAll()})});bindPlace();on('rDeploy',()=>focusThen('rDeploy',(()=>{const R=PL(),out=[];for(const n in R.place)for(const id in R.place[n])if(sumU(R.place[n][id]))out.push(id);return out})(),'Deploy the new units at the highlighted factories',(st0=>()=>{const g2=G();if(!(g2&&g2.phase===5&&g2.refit&&g2.refit.step===st0))return renderAll();if(confirmPlace()){prepDeploySea();confirmDeploy()}})(G().refit&&G().refit.step)));on('rDone',startMorale);
-  document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{const c=SC.cmds.find(x=>x.id===b.dataset.pick);if(c){sel={cmd:c,reg:RIDX[c.At]};renderAll();focusThen('pick|'+c.id,[c.At].concat(landingSpots(c).map(x=>x.id)),'',null)}}));
+  document.querySelectorAll('[data-pick]').forEach(b=>b.addEventListener('click',()=>{const c=SC.cmds.find(x=>x.id===b.dataset.pick);if(c){sel={cmd:c,reg:RIDX[c.At]};{const g2=G();if(g2&&g2.phase===2&&!g2.locked&&c.Nation!=='Neutral'&&!cpuNat(c.Nation)&&g2.active!==c.Nation){planNat=c.Nation;g2.active=c.Nation}}renderAll();focusThen('pick|'+c.id,[c.At].concat(landingSpots(c).map(x=>x.id)),'',null)}}));
   document.querySelectorAll('[data-pl]').forEach(i=>i.addEventListener('change',()=>{const [n,id,k]=i.dataset.pl.split('|');if(plBlocked(n)){renderAll();return}const P=(PL().place[n]=PL().place[n]||{});const pl=P[id]=P[id]||{};pl[k]=0;
     const cap=(capSites(n).find(x=>x.id===id)||{cap:0}).cap;const want=Math.max(0,parseInt(i.value)||0);const v=Math.min(want,cap-sumU(pl));if(v<want)toast(id+' is at its output max');pl[k]=v;commit();renderAll()}));
   document.querySelectorAll('[data-plose]').forEach(i=>i.addEventListener('change',()=>{const [n,k]=i.dataset.plose.split('|');if(plBlocked(n)){renderAll();return}const L=(PL().lose[n]=PL().lose[n]||{});L[k]=Math.max(0,Math.min(g.pool[n][k]||0,parseInt(i.value)||0));
@@ -10371,8 +10431,9 @@ function reportHTML(R){const zn=z=>ZONES[z][0];
   h+='<div class="lab">VICTORY CHECK <small class="muted">chip colour = who holds it now</small></div>'+vicPanelHTML();   // the running game's own win conditions (scenario ones included), with progress
   h+='<div class="lab">TERRITORIES CHANGED HANDS · '+R.caps.length+'</div>'+(R.caps.length?'<div class="chg">'+R.caps.map(c=>'<div><b>'+esc(c.id)+'</b> '+esc(T(c.id).Name||'')+': '+natS(c.from)+' → <b>'+natS(c.to)+'</b></div>').join('')+'</div>':'<p class="muted">No captures.</p>');
   h+='<div class="lab">NATIONS</div><table class="nt rt"><tr><th></th><th>Units</th><th>Stress</th><th>Zone</th><th>Medals</th><th>To place</th></tr>'+R.rows.map(x=>{const d=x.u1-x.u0;return '<tr'+(x.col?' class="col"':'')+'><td><i class="sw" style="background:'+NAT[x.n].color+'"></i>'+natS(x.n)+(x.col?' <small>(collapsed)</small>':'')+'</td><td>'+x.u1+' <small class="'+(d<0?'neg':'pos')+'">'+(d?(d>0?'+':'')+d:'')+'</small></td><td>'+x.s1+(x.s1!==x.s0?' <small>('+(x.s1-x.s0>0?'+':'')+(x.s1-x.s0)+')</small>':'')+'</td><td>'+(x.z1!==x.z0?'<b class="'+(x.z1>x.z0?'neg':'pos')+'">'+zn(x.z0)+' → '+zn(x.z1)+'</b>':zn(x.z1))+'</td><td>'+x.m1+'</td><td>'+(x.pool||'')+'</td></tr>'}).join('')+'</table>';
-  return h+'<div class="btns"><button id="repGo" class="pri big">'+(R.winner?'Keep playing: round '+(R.round+1)+' →':'Start round '+(R.round+1)+' →')+'</button></div>'+(R.winner?'<p class="muted tiny">The war is decided. You can stop here, or keep playing for fun.</p>':'')+'</div>'}
-function bindReport(){const b=$('repGo');if(b)b.addEventListener('click',()=>{PW.report=false;SIDEV='phase';renderAll()})}
+  return h+'<div class="btns"><button id="repGo" class="pri big">'+(R.winner?'Keep playing: round '+(R.round+1)+' →':'Start round '+(R.round+1)+' →')+'</button>'+(R.winner?'<button id="repMenu">Main menu</button>':'')+'</div>'+(R.winner?'<p class="muted tiny">The war is decided. You can stop here, or keep playing for fun.</p>':'')+'</div>'}
+function bindReport(){const b=$('repGo');if(b)b.addEventListener('click',()=>{PW.report=false;SIDEV='phase';const g=G();if(wonRoundDone(g)){nextRoundStart(g);commit()}renderAll()});
+  const m=$('repMenu');if(m)m.addEventListener('click',()=>{PW.report=false;renderAll();if(typeof titleShow==='function')titleShow()})}
 
 // ---------- Phase 5 placement: pick a unit in the tray, tap a factory on the map ----------
 function inPlacement(){const g=G();return !!(g&&mode==='game'&&((g.phase===7&&g.placing)||(g.phase===5&&PL()&&PL().step===2))&&poolNats().length)}
@@ -10617,7 +10678,7 @@ function recapAdd(it){const g=G();if(!g)return;if(AI_RECAP.round!==g.round)AI_RE
 {const _bb=beginBattle;beginBattle=function(id){const r=_bb.apply(this,arguments);try{if(!(typeof STRAT!=='undefined'&&STRAT.on)){mvFxAdd({kind:'battle',from:id,to:id,dur:Math.max(2600,BB_PAN_MS+1500)});const B=G()&&G().combat&&G().combat.battle;
       aiCap(null,'<b>Battle: '+esc((T(id)||{}).Name||id)+' ('+id+')</b>'+(B&&B.cmdr?' · '+['Axis','Allies'].map(sd=>sd+(B.cmdr[sd]&&NAT[B.cmdr[sd]]?' ('+natS(B.cmdr[sd])+')':'')).join(' vs '):''))}}catch(e){}return r}}
 {const _rb=rollBatch;rollBatch=function(){const r=_rb.apply(this,arguments);try{const B=G().combat.battle,R=B&&B.stage&&B.stage.roll;if(R)aiCap(null,'<b>'+esc(B.id)+' · '+R.side+' rolls '+R.faces.length+'</b>',R.faces.slice())}catch(e){}return r}}
-{const _fm=finishManual;finishManual=function(){const B=G().combat.battle;const n0=B.log.length;const r=_fm.apply(this,arguments);try{const l=B.log.slice(n0).find(x=>/ hits: /.test(x));if(l){const m=l.match(/^(\S+) hits: (.*?)(?: \((\d+) miss(?:es)?\))?$/);const parts=m?m[2].split('; ').filter(x=>x&&x!=='none'):[];const hit=parts.filter(x=>!/→ miss/.test(x)).map(x=>x.replace(/^\S+ → /,''));const miss=parts.filter(x=>/→ miss/.test(x)).length+(m&&m[3]?+m[3]:0);
+{const _fm=finishManual;finishManual=function(){const B=G().combat.battle;const n0=B.log.length;const R0=B.stage&&B.stage.roll,nF=R0?R0.faces.length:0,nHit=R0?(R0.done||[]).filter(x=>!/→ miss/.test(x)).length:0;const r=_fm.apply(this,arguments);try{const l=B.log.slice(n0).find(x=>/ hits: /.test(x));if(l){const m=l.match(/^(\S+) hits: (.*?)(?: \((\d+) miss(?:es)?\))?$/);const parts=m?m[2].split('; ').filter(x=>x&&x!=='none'):[];const hit=parts.filter(x=>!/→ miss/.test(x)).map(x=>x.replace(/^\S+ → /,''));const miss=R0?Math.max(0,nF-nHit):parts.filter(x=>/→ miss/.test(x)).length+(m&&m[3]?+m[3]:0);   // Q3 (check pass Dec 26): misses = dice rolled minus dice that hit, each die counted once
       const cnt={};for(const h of hit)cnt[h]=(cnt[h]||0)+1;const txt=Object.keys(cnt).map(k=>(cnt[k]>1?cnt[k]+'× ':'')+k).join(', ');aiCap(null,'<b>'+esc(B.id)+' · '+esc(m?m[1]:'')+' hits:</b> '+(txt?esc(txt):'nothing')+(miss?' <span class="muted">· '+miss+' miss'+(miss>1?'es':'')+'</span>':''))}}catch(e){}return r}}
 {const _tp=tlPush;tlPush=function(text,kind){const r=_tp.apply(this,arguments);try{const ty=tlType(String(text),kind);if(ty==='battle_end'){const m=String(text).match(/^Battle in (\S+) resolved: (.*)$/);if(m){recapAdd({kind:'battle',from:m[1],to:m[1],html:'<b>'+esc((T(m[1])||{}).Name||m[1])+' ('+m[1]+')</b>: '+esc(m[2])});aiCap(null,'<b>'+esc((T(m[1])||{}).Name||m[1])+' ('+m[1]+')</b>: '+esc(m[2]))}}
     else if(ty==='movement_complete'||(ty==='phase_start'&&/^Phase 5/.test(String(text)))){if(PLAY_NATIONS.some(n=>aiOn(n))&&AI_RECAP.items.length&&!(typeof navigator!=='undefined'&&navigator.webdriver&&!window.__wrPan)){RECAP_NEW=true;aiBarRender()}}}catch(e){}return r}}
@@ -10636,7 +10697,7 @@ function aiBarRender(){let el=document.getElementById('aiBar');const g=G();if(g&
   el.hidden=false;document.body.classList.add('hasbar');const anyAI=PLAY_NATIONS.some(n=>aiOn(n));const cap=AI_CAP;const col=cap&&cap.nat&&NAT[cap.nat]?NAT[cap.nat].color:'#c9a227';
   let h='';if(RECAP_OPEN){const mv=AI_RECAP.items.map((it,i)=>[it,i]);const moves=mv.filter(([it])=>it.kind==='move'),bat=mv.filter(([it])=>it.kind==='battle');const row=([it,i])=>'<button data-ab="show" data-i="'+i+'" title="Show it on the map">'+it.html+'</button>';
     h+='<div class="abRecap"><div class="lab">ROUND '+AI_RECAP.round+' RECAP <span class="sp"></span><button data-ab="recap">Close</button></div>'+(bat.length?'<div class="lab2">Battles ('+bat.length+')</div>'+bat.map(row).join(''):'')+(moves.length?'<div class="lab2">Moves ('+moves.length+')</div>'+moves.map(row).join(''):'')+(!mv.length?'<p class="muted">Nothing yet this round.</p>':'')+'<p class="muted tiny">Tap a line to flash it on the map.</p></div>'}
-  h+='<div class="abRow"><i class="abDot" style="background:'+col+'"></i><div class="abCap">'+(cap?cap.html+(cap.dice?'<span class="abDice">'+DORDER.flatMap(f=>cap.dice.filter(x=>x===f)).map(f=>dieHTML(f)).join('')+'</span>':''):(anyAI?'<span class="muted">The AI\'s moves and battles show here.</span>':''))+'</div>'
+  h+='<div class="abRow"><i class="abDot" style="background:'+col+'"></i><div class="abCap"'+(cap?' title="'+String(cap.html).replace(/<[^>]*>/g,'').replace(/["<>&]/g,'')+'"':'')+'>'+(cap?cap.html+(cap.dice?'<span class="abDice">'+DORDER.flatMap(f=>cap.dice.filter(x=>x===f)).map(f=>dieHTML(f)).join('')+'</span>':''):(anyAI?'<span class="muted">The AI\'s moves and battles show here.</span>':''))+'</div>'
     +'<span class="abBtns">'+(anyAI?'<button data-ab="pause" title="Pause or resume the AI">'+(AI_PAUSE?'▶ Resume':'⏸ Pause')+'</button><button data-ab="step" title="Pause, and let the AI take one action">Step</button><select data-absp title="AI speed">'+AI_SPEEDS.map(([v,l])=>'<option value="'+v+'"'+(aiSpeed0()===v?' selected':'')+'>'+l+'</option>').join('')+'</select>':'')+'<button data-ab="recap"'+(RECAP_NEW&&!RECAP_OPEN?' class="abNew"':'')+' title="Everything that moved and every battle this round">'+(RECAP_NEW&&!RECAP_OPEN?'What the computer did':'Recap')+(AI_RECAP.items.length?' ('+AI_RECAP.items.length+')':'')+'</button></span></div>';
   if(el._h!==h){const sc=el.querySelector('.abRecap');const st=sc?sc.scrollTop:0;el.innerHTML=h;el._h=h;const sc2=el.querySelector('.abRecap');if(sc2)sc2.scrollTop=st}}
 function syncFlash(){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9995;background:#fff;display:flex;align-items:center;justify-content:center;font:800 64px/1 sans-serif;color:#111;pointer-events:none';d.textContent='SYNC';document.body.appendChild(d);
@@ -10780,7 +10841,7 @@ const OUT_SEEN=new Set();function outNotice(g){if(!g||typeof isCollapsed!=='func
 function renderAll(){if(typeof autoFinishMoves==='function'&&!AUTOFIN)autoFinishMoves();if(typeof screenKeyCheck==='function')screenKeyCheck();if(typeof aiBarRender==='function')try{aiBarRender()}catch(e){}if(FXQ.length)requestAnimationFrame(fxFlush);if(FOCUS&&G()&&FOCUS.phase!==G().phase)clearFocus();$('scTitle').textContent=SC.name;try{const sn=SC.game?((SC.settings&&SC.settings.scenarioName)||'Global War'):'';const t='War Room'+(sn?' · '+sn+(SC.game.round?' · Round '+SC.game.round:''):'');if(document.title!==t)document.title=t}catch(e){}draw();renderCard();renderSide();sidePhaseTop();if(mode!=='game'&&typeof renderPW==='function'){renderPW();renderGuide()}if(typeof renderBoard==='function')renderBoard();if(typeof aiSchedule==='function')aiSchedule();maybeAdvance()}
 if(WR_PLAYER){document.querySelectorAll('[data-mode]').forEach(b=>{if(['strategy','edit','data'].includes(b.dataset.mode))b.remove()});document.body.classList.add('player');document.addEventListener('copy',e=>{const t=e.target;if(!(t&&t.closest&&t.closest('input,textarea')))e.preventDefault()})}
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(typeof rpClose==='function')rpClose();const want=b.dataset.mode;if(WR_PLAYER&&['strategy','edit','data'].includes(want))return;if(want==='settings'){optsOpen();return}if(want==='strategy'){mode='game';if(typeof stEnter==='function')stEnter()}else{if(typeof stExit==='function')stExit();mode=want}renderAll();document.body.classList.toggle('wide',mode==='data');setTimeout(()=>{resize();layout();draw()},0);placing=null;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));renderSide();draw()}));
-$('fit').addEventListener('click',()=>{fit();layout();draw()});{const gb=$('grpBtn');if(gb){gb.addEventListener('click',e=>{e.stopPropagation();setGroupView(!GROUPVIEW)});gb.addEventListener('pointerdown',e=>e.stopPropagation());gb.classList.toggle('on',GROUPVIEW);gb.textContent=GROUPVIEW?'Group stacks · on':'Group stacks'}}{const tb=$('totBtn');if(tb){tb.addEventListener('click',e=>{e.stopPropagation();setTotals(!TOTALS)});tb.addEventListener('pointerdown',e=>e.stopPropagation());tb.classList.toggle('on',TOTALS);tb.textContent=TOTALS?'Σ Summary · on':'Σ Summary'}}
+$('fit').addEventListener('click',()=>{fit();layout();draw()});{const gb=$('grpBtn');if(gb){gb.addEventListener('click',e=>{e.stopPropagation();setGroupView(!GROUPVIEW)});gb.addEventListener('pointerdown',e=>e.stopPropagation());gb.classList.toggle('on',GROUPVIEW);gb.textContent=GROUPVIEW?'Group stacks · on':'Group stacks'}}{const tb=$('totBtn');if(tb){tb.addEventListener('click',e=>{e.stopPropagation();setTotals(!sumOn())});tb.addEventListener('pointerdown',e=>e.stopPropagation());tb.classList.toggle('on',sumOn());tb.textContent=sumOn()?'Σ Summary · on':'Σ Summary'}}
 resize();fit();layout();renderAll();initCaps();
 if(document.fonts)document.fonts.ready.then(()=>draw());
 window.__sim={gl3d:()=>typeof GL3D!=='undefined'&&!!GL3D,ra:()=>renderAll(),tokpos:id=>{const b=tokenBoxes.find(x=>!x.badge&&x.c.id===id);if(!b)return null;if(b.P){const k=b.k,X=b.P[0]+k*(b.dx+b.w/2),Y=b.P[1]+k*(b.dy+b.h/2);if(X>0&&X<VW)return [X,Y]}for(const shift of SH3){const A=w2s(b.mx,b.my),X=A[0]+shift*s+b.dx+b.w/2,Y=A[1]+b.dy+b.h/2;if(X>0&&X<VW)return proj(X,Y)}return null},tilt:v=>{if(v!==undefined)setTilt(v);return TILT},proj,unproj,tap:h=>{if(gameClick(h))return;sel=h;draw();renderCard();renderSide()},rail:()=>(SC.rail||[]).map(([a,b])=>{const p=railPts(a,b),A=REG[RIDX[a]].lp,B=REG[RIDX[b]].lp,d=(q,r)=>Math.hypot(q[0]-r[0],q[1]-r[1]);return {a,b,n:p.length,sa:d(p[0],A)|0,sb:d(p[0],B)|0,ea:d(p[p.length-1],A)|0,eb:d(p[p.length-1],B)|0}}),gc:h=>gameClick(h),scr:id=>{const r=REG[RIDX[id]];return [ox+r.lp[0]*s,oy+r.lp[1]*s]},fit:(id,u)=>{const L=(D.slots||{})[id]||{};const Sd=tokSize();const Su=Math.min(Sd,u*s);const list=stacksAt(id);const f=fitAt(list,L[u],c=>[stripW(c,Su)/s,((c.Type==="Naval"?Su*0.8:Su)+stripH(c,Su))/s],1.12*u);return {Su,blocks:list.map(c=>[stripW(c,Su).toFixed(0),((c.Type==="Naval"?Su*0.8:Su)+stripH(c,Su)).toFixed(0)]),slots:L[u],ok:!!f}},dbg:(id)=>{const L=(D.slots||{})[id]||{};const Sd=tokSize();const list=stacksAt(id);return {s,Sd,levels:Object.keys(L).map(u=>[u,L[u].length,(Math.min(Sd,u*s)).toFixed(1),list.map(c=>{const Su=Math.min(Sd,u*s),sp=1.12*u*s;return [Math.ceil((stripW(c,Su)+3)/sp-0.001),Math.ceil(((c.Type==="Naval"?Su*0.8:Su)+stripH(c,Su)+3)/sp-0.001),stripW(c,Su).toFixed(0)]})])}},view:(id,ss)=>{const r=REG[RIDX[id]];s=ss;centerAt(r.lp[0],r.lp[1]);northUp(true);layout();draw()},rot:()=>ROT,northUp:v=>{if(v!==undefined){NORTHUP=!!v;northUp(true)}return NORTHUP},w2s,s2w,tb:()=>tokenBoxes,sel:()=>sel,get SC(){return SC},pick,T,income,legal:c=>legalDests(c)};
@@ -10871,7 +10932,7 @@ function svDelete(id){try{localStorage.removeItem('wr-save-'+id)}catch(e){}svPut
 function svLoad(id){const cur=realSC();if(cur.game&&cur.game.gid!==id&&!SV_GUEST&&!svWrite(cur)){toast(SV_FULL?'Your current game isn\'t saved: the browser is out of space. Delete an old game first, then load.':'Your current game couldn\'t be saved, so it stays open.',7000);return false}let j=null;try{j=localStorage.getItem('wr-save-'+id)}catch(e){}if(!j){toast('That saved game is missing');return false}
   try{SC=JSON.parse(j);fixup()}catch(e){toast('That saved game could not be read');return false}sel=null;if(typeof PW!=='undefined')PW.ng=null;
   try{sessionStorage.setItem('wr-tab-gid',id);localStorage.setItem('wr-last-gid',id)}catch(e){}SV_GUEST=false;svOwnCheck();const t=document.getElementById('title');if(t)t.hidden=true;if(typeof pauseClose==='function')pauseClose();
-  const b=document.querySelector('button[data-mode=game]');if(b)b.click();try{const g=G();if(VAIDS&&g&&g.report&&g.round>1&&!g.winner&&typeof PW!=='undefined')PW.report=true}catch(e){}layout();renderAll();toast('Loaded: round '+(G()?G().round:'?'));return true}
+  const b=document.querySelector('button[data-mode=game]');if(b)b.click();try{const g=G();if(VAIDS&&g&&g.report&&g.round>1&&!g.winner&&typeof PW!=='undefined')PW.report=true;if(wonRoundDone(g)&&typeof PW!=='undefined')PW.report=true}catch(e){}layout();renderAll();toast('Loaded: round '+(G()?G().round:'?'));return true}
 function svWhen(t){try{return new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
 function svListHTML(){const l=svList(),cur=(realSC().game||{}).gid;if(!l.length)return '<p class="muted">No saved games yet. Every game you start is saved here as you play.</p>';
   return '<div class="sv-list">'+l.map(x=>'<div class="sv-row'+(x.id===cur?' cur':'')+'"><div class="sv-info"><b>Round '+x.round+' · '+esc(x.phase)+(x.winner?(x.winner==='Draw'?' · draw':' · '+esc(x.winner)+' won'):'')+'</b><small>'+esc(x.mode)+' · '+esc(x.rules)+' · saved '+esc(svWhen(x.at))+'</small></div>'
@@ -10891,7 +10952,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 513c395'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 513c395';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 d078ce4'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 d078ce4';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
@@ -11461,7 +11522,7 @@ const WR_LOGO={L:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAKACAYAAAAM
 // Jon Dec 26: behind the home screen the map fills the whole window (no strip above it or beside the menu), so the stage is re-measured when it opens and closes
 let TTL_WAS=null;function titleChrome(){const t=document.getElementById('title');const on=!!(t&&!t.hidden);document.body.classList.toggle('ttl-open',on);if(TTL_WAS!==null&&TTL_WAS!==on)setTimeout(()=>{try{window.dispatchEvent(new Event('resize'));if(on&&s<fitS()){fit();layout();draw()}}catch(e){}},0);TTL_WAS=on}
 function titleShow(){if(typeof navigator!=='undefined'&&navigator.webdriver)return;if(typeof SANDBOX!=='undefined'&&SANDBOX.on)sbClose();let el=document.getElementById('title');if(!el){el=document.createElement('div');el.id='title';document.body.appendChild(el);try{new MutationObserver(titleChrome).observe(el,{attributes:true,attributeFilter:['hidden']})}catch(e){}}
-  const g=G(),live=g&&!g.winner;el.hidden=false;
+  const g=G(),live=!!g;el.hidden=false;
   el.innerHTML='<div class="ttl-card"><div class="ttl-head"><img class="ttl-logo" alt="War Room" src="'+(LOOK_SOFT?WR_LOGO.L:WR_LOGO.D)+'"><div class="ttl-name">WAR<br>ROOM</div></div><div class="ttl-sub">World War II strategy, from the board game by Larry Harris</div><div class="ttl-btns">'
    +(live?'<button class="pri" data-ttl="continue">Continue · Round '+g.round+'</button>':'')
    +'<button'+(live?'':' class="pri"')+' data-ttl="new">New game</button>'+(svList().length?'<button data-ttl="load">Load game</button>':'')
