@@ -1850,6 +1850,7 @@ body:has(#mapBtns) #aiBar{position:fixed;max-width:calc(100vw - 24px);width:min(
 #aiBar .abBtns{gap:4px}#aiBar .abBtns button,#aiBar .abBtns select{font-size:12.5px;padding:4px 7px}#aiBar .abBtns select{max-width:96px}
 #aiBar .abBtns [data-ab=recap],#aiBar .abBtns button:last-child{white-space:nowrap}
 #aiBar.abTop{top:10px;bottom:auto}
+#aiBar .abRow{max-width:100%}
 /* Jon Dec 26 ("I need those troop icons to stand out"): battle board only. Each piece is a light chip with a bold dark unit icon and a border in the
    troop colour, so it reads on a row of its own colour; the row-name icon the same. Sizes stay as they were. The map and the unit stacks are untouched. */
 html.bbpc .bq2 .rw .sqx i{background:#f7f2e4!important;border:2.5px solid var(--c)!important;color:#1d1b13!important;box-shadow:0 0 0 1px #000,0 1px 3px rgba(0,0,0,.45)!important}
@@ -6336,7 +6337,21 @@ function layoutTotals(by){const f0=farF();
     const k=Math.max(BADGE_MINK,5.5/f0,Math.min(1,room*1.1/hh,room*1.7/ww)),f=f0*Math.min(1,k),h=f*1.7,g=f*0.3;
     const tot=rows.length*h+(rows.length-1)*g;rows.forEach((o,i)=>{const w=totChipW(o,f);tokenBoxes.push({badge:{tot:o,cmds:o.cmds,nat:o.nat},reg:RIDX[id],mx:r.lp[0],my:r.lp[1],dx:-w/2,dy:-tot/2+i*(h+g),w,h,S:h,f})});
     LABELY[id]=r.lp[1]-tot/2/s;LABBOT[id]=r.lp[1]+tot/2/s}
-  return true}
+  try{totSpread()}catch(e){}return true}
+// browser check Dec 26: zoomed all the way out, Summary badges of neighbouring territories covered each other over Europe and East Asia.
+// Same idea as the stacks: each territory's badges move apart inside their own territory, and a group that still overlaps shrinks a little.
+function totSpread(){const G0={};for(const b of tokenBoxes)if(b.badge&&b.reg!=null)(G0[b.reg]=G0[b.reg]||[]).push(b);const gs=Object.entries(G0).map(([k,bs])=>({r:REG[+k],bs}));if(gs.length<2)return;
+  const rect=g=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const b of g.bs){const U=(RC*b.mx-RS*b.my)*s+b.dx,V=(RS*b.mx+RC*b.my)*s+b.dy;x0=Math.min(x0,U);y0=Math.min(y0,V);x1=Math.max(x1,U+b.w);y1=Math.max(y1,V+b.h)}return [x0,y0,x1,y1]};
+  const inside=(g,du,dv)=>{const R=rect(g),U=(R[0]+R[2])/2+du,V=(R[1]+R[3])/2+dv;return ringsHas(g.r,(RC*U+RS*V)/s,(-RS*U+RC*V)/s)};
+  const mv=(g,du,dv)=>{for(const b of g.bs){b.dx+=du;b.dy+=dv}};const gap=3;
+  for(let it=0;it<24;it++){let any=false;const R=gs.map(rect);
+    for(let i=0;i<gs.length;i++)for(let j=i+1;j<gs.length;j++){const a=R[i],c=R[j];const ox=Math.min(a[2],c[2])-Math.max(a[0],c[0])+gap,oy=Math.min(a[3],c[3])-Math.max(a[1],c[1])+gap;if(ox<=0||oy<=0)continue;any=true;
+      const ax=(a[0]+a[2])/2,ay=(a[1]+a[3])/2,cx=(c[0]+c[2])/2,cy=(c[1]+c[3])/2;let du=0,dv=0;if(ox<oy)du=(ax<cx?-1:1)*ox/2;else dv=(ay<cy?-1:1)*oy/2;
+      if(inside(gs[i],du,dv))mv(gs[i],du,dv);if(inside(gs[j],-du,-dv))mv(gs[j],-du,-dv);R[i]=rect(gs[i]);R[j]=rect(gs[j])}
+    if(!any)break;
+    if(it===16){const R2=gs.map(rect);for(let i=0;i<gs.length;i++){let hit=false;for(let j=0;j<gs.length;j++){if(i===j)continue;const a=R2[i],c=R2[j];if(Math.min(a[2],c[2])>Math.max(a[0],c[0])&&Math.min(a[3],c[3])>Math.max(a[1],c[1])){hit=true;break}}
+      if(hit){const g=gs[i],R0=R2[i],cx=(R0[0]+R0[2])/2,cy=(R0[1]+R0[3])/2;for(const b of g.bs){const k=0.8;b.w*=k;b.h*=k;b.S*=k;b.f=(b.f||totF())*k;const U=(RC*b.mx-RS*b.my)*s;const V=(RS*b.mx+RC*b.my)*s;b.dx=cx-U+(U+b.dx-cx)*k;b.dy=cy-V+(V+b.dy-cy)*k}}}}}
+  for(const g of gs){const R=rect(g),r=g.r;const V0=(R[1]),V1=R[3],U=(R[0]+R[2])/2;LABELY[r.id]=(-RS*U+RC*V0)/s;LABBOT[r.id]=(-RS*U+RC*V1)/s}}
 function drawTotChip(b,X,Y){const o=b.badge.tot||b.badge.hdr,C=TOTC[o.side]||TOTC.Allies,f=b.f||totF(),z=f*0.72,gap=f*0.2,pad=f*0.5,cy=Y+b.h/2;const N=o.nat?(NAT[o.nat]||NAT.Neutral):null;ctx.save();
   const rp=new Path2D();rp.roundRect(X,Y,b.w,b.h,b.h/2);ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=4;ctx.fillStyle=C.bg;ctx.fill(rp);ctx.shadowBlur=0;ctx.lineWidth=1.5;ctx.strokeStyle=b.badge.cmds.some(c=>embattled(c.At))?'#FFA51F':(N?(N.color||C.ed):C.ed);ctx.stroke(rp);
   let x=X+pad*0.8;ctx.textAlign='left';ctx.textBaseline='middle';
@@ -8808,7 +8823,12 @@ function winNation(g,w){if(!g||(w!=='Axis'&&w!=='Allies'))return null;if(g.winne
       const whos=new Set(hit.flatMap(x=>x.map(own)));if(hit.length&&whos.size===1&&[...whos][0])n=[...whos][0]}finally{END_RND=er}}
     if(!n){const so=g.sitOut||{},mine=PLAY_NATIONS.filter(x=>SIDE(x)===w&&!so[x]&&!(typeof aiOn==='function'&&aiOn(x)));
       const ord=(g.turn&&g.turn.length?g.turn:[]).concat(PLAY_NATIONS),first=L=>L.slice().sort((a,b)=>ord.indexOf(a)-ord.indexOf(b))[0];
-      if(mine.length)n=first(mine);else if(WIN_FALLBACK==='first'){const all=PLAY_NATIONS.filter(x=>SIDE(x)===w&&!so[x]),up=all.filter(x=>!isCollapsed(x));n=first(up.length?up:all)||null}}}catch(e){n=null}
+      // coordinator Dec 26: when every winner is a computer nation, show the one holding the deciding capitals or targets (Japan for Moscow),
+      // the same every time the game is opened: ties and the fallback go by the fixed nation order, not this round's turn order
+      const fixed=L=>L.slice().sort((a,b)=>PLAY_NATIONS.indexOf(a)-PLAY_NATIONS.indexOf(b))[0];
+      if(mine.length)n=first(mine);else{try{const er=END_RND;END_RND=true;try{const cnt={};for(const c of winConds(w)){if(c.type!=='hold')continue;for(const id of (c.list||[])){const t=T(id);if(!t)continue;const o=t.Owner;if(PLAY_NATIONS.includes(o)&&SIDE(o)===w&&!so[o])cnt[o]=(cnt[o]||0)+1}}
+          const top=Object.keys(cnt);if(top.length){const mx=Math.max(...top.map(x=>cnt[x]));n=fixed(top.filter(x=>cnt[x]===mx))}}finally{END_RND=er}}catch(e){}
+        if(!n&&WIN_FALLBACK==='first'){const all=PLAY_NATIONS.filter(x=>SIDE(x)===w&&!so[x]),up=all.filter(x=>!isCollapsed(x));n=fixed(up.length?up:all)||null}}}}catch(e){n=null}
   if(g.winner===w)g.winNat=n||'';return n}
 let WINCARD_SEEN=new Set();function REDUCE_G(){try{return REDUCE||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return REDUCE}}
 function winCardShow(w,why,force,nat){const REDUCE=window.REDUCE_OVERRIDE||(typeof REDUCE_G==='function'?REDUCE_G():false);if(w!=='Axis'&&w!=='Allies')return;const k0=w==='Axis'?'axis':'allied';const nk=WIN_NATKEY[nat===undefined?winNation(G(),w):nat];const k=nk&&WIN_ART[nk]?nk:k0;if(!WIN_ART[k])return;
@@ -10906,7 +10926,7 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.targ
 window.__wrlog={text:wrExportText,state:wrState,hash:wrStateHash,finalize:wrFinalize,det:wrDet};
 
 // ---------- chrome ----------
-function toast(m,ms){try{if(VAIDS&&/can.t|not a legal|only|must|locked|first|isn.t|no room|full/i.test(m)&&LAST_TAP.el&&performance.now()-LAST_TAP.t<400&&LAST_TAP.el.tagName!=='CANVAS'&&!(typeof REDUCE_G==='function'?REDUCE_G():REDUCE)){const e=LAST_TAP.el;e.classList.remove('vashake');void e.offsetWidth;e.classList.add('vashake');setTimeout(()=>e.classList.remove('vashake'),450)}}catch(e){}const t=$('toast');if(t.parentNode!==document.body)document.body.appendChild(t);t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,(ms||2600)*PACE)}
+function toast(m,ms){try{if(VAIDS&&/can.t|not a legal|only|must|locked|first|isn.t|no room|full/i.test(m)&&LAST_TAP.el&&performance.now()-LAST_TAP.t<400&&LAST_TAP.el.tagName!=='CANVAS'&&!(typeof REDUCE_G==='function'?REDUCE_G():REDUCE)){const e=LAST_TAP.el;e.classList.remove('vashake');void e.offsetWidth;e.classList.add('vashake');setTimeout(()=>e.classList.remove('vashake'),450)}}catch(e){}const t=$('toast');try{const gd=document.getElementById('guide');const r=gd&&!gd.hidden&&gd.offsetParent!==null?gd.getBoundingClientRect():null;t.style.top=r&&r.height>0&&r.top<120?Math.round(r.bottom+6)+'px':''}catch(e){}/* check thread Dec 26: messages sit under the phase bar, so they never cover the orders count */if(t.parentNode!==document.body)document.body.appendChild(t);t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,(ms||2600)*PACE)}
 // ---- per-nation locks: orders, purchases and placement lock one nation at a time; the phase moves on once every nation is locked ----
 function isHumanNat(n){return !(typeof aiOn==='function'&&aiOn(n))}
 function natLocked(kind,n){const g=G();if(!g)return false;
@@ -11073,7 +11093,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 d31c44f'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 d31c44f';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 cc773ad'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 cc773ad';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
@@ -11823,7 +11843,10 @@ function abPlace(){try{const el=document.getElementById('aiBar');if(!el||el.hidd
     const xs=[];for(const k of [-1,0,1]){const p=w2s(r.lp[0]+k*W,r.lp[1]);xs.push(p)}const pad=36;
     top=xs.some(([x,y])=>{const [X,Y]=sc(x,y);return X>br.left-pad&&X<br.right+pad&&Y>br.top-pad&&Y<br.bottom+pad});
     if(!top&&el.classList.contains('abTop')){const h=br.height;top=xs.some(([x,y])=>{const [X,Y]=sc(x,y);return X>br.left-pad&&X<br.right+pad&&Y>cr.bottom-10-h-pad&&Y<cr.bottom})}}
-  el.classList.toggle('abTop',top)}catch(e){}}
+  el.classList.toggle('abTop',top);
+  // browser check Dec 26: at Jon's window the bar covered Group stacks and Summary. Start the bar to the right of the map buttons, inside the window.
+  const mb=document.getElementById('mapBtns');if(mb&&mb.offsetParent!==null&&!top){const r=mb.getBoundingClientRect();if(r.width>0){const L=Math.round(r.right+10);el.style.left=L+'px';el.style.right='12px';el.style.width='auto';el.style.maxWidth=Math.max(240,(window.innerWidth||1259)-L-12)+'px'}}
+  else{el.style.left='';el.style.width='';el.style.maxWidth=''}}catch(e){}}
 aiBarRender=(f=>function(){const r=f.apply(this,arguments);abPlace();return r})(aiBarRender);
 
 })();
