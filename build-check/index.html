@@ -1784,6 +1784,23 @@ header #placeQ{width:150px;height:32px;border-radius:999px;padding:0 12px;font-s
 
 /* U4 (Jon Dec 26): on a short window the home screen scrolls, so every button can be reached */
 @media (max-height:760px) and (min-width:821px){#title{overflow-y:auto;align-items:flex-start}#title .ttl-card{justify-content:flex-start;padding-top:3vh;padding-bottom:52px;min-height:100%;box-sizing:border-box}}
+
+/* W1 (Jon Dec 26): the Allied card fits the window like the Axis card: its photo is never taller than the window allows; if the window is too short anyway, the card scrolls instead of being cut */
+#winCard{overflow:auto;align-items:safe center}
+#winCard .wc-box{max-height:none;margin:auto 0}
+#winCard.wc-allied .wc-photo{flex:0 0 auto;width:min(58%,calc((100vh - 116px) * 740 / 574))}
+#winCard.wc-axis .wc-photo{flex:0 0 auto;width:min(58%,calc((100vh - 116px) * 1332 / 838))}
+
+/* R4 (Dec 26): Find a place: what you type is readable in every look */
+header #placeQ{color:#ece7d6;caret-color:#ece7d6}header #placeQ::placeholder{color:rgba(236,231,214,.62)}
+html:is(.tk-room,.tk-all,.tk-soft) header #placeQ{background:var(--Lbtn,#fff)!important;color:var(--Link,#1d1b13)!important;caret-color:var(--Link,#1d1b13)!important;border-color:var(--Lline,rgba(0,0,0,.22))!important}
+html:is(.tk-room,.tk-all,.tk-soft) header #placeQ::placeholder{color:var(--Lmute,#6b665c)!important}
+/* R7 (Dec 26): while the dice roll, nothing shows which ones missed or which is next */
+#bbo.rolling .dz.dead{opacity:1}#bbo.rolling .dz.cur{outline:none;animation:none}
+/* R9 (Dec 26): on a short window the small print sits under the buttons instead of across them */
+@media (max-height:760px) and (min-width:821px){#title{flex-wrap:wrap}#title .ttl-foot{position:static;flex:0 0 100%;padding:0 6vw 14px}#title .ttl-card{min-height:0;padding-bottom:14px}}
+/* R10 (Dec 26): the order counters on the nation tabs read clearly on every nation's colour */
+.ntabs.otabs .ntok .tcnt{background:rgba(0,0,0,.55)!important;color:#fff!important}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -7039,11 +7056,11 @@ function gameClick(h){const g=G();if(!g||mode!=='game')return false;if(typeof st
     if((C.left||[]).includes(id)){const n=chooserNat();let mine=C.left.filter(x=>involves(x,n));if(!mine.length)mine=C.left.slice();
       if(mine.includes(id)){sel=null;beginBattle(id);return true}
       toast((NAT[n].short||NAT[n].name)+' picks the next battle: '+mine.join(', '));return true}}
-  if(g.phase===2&&!g.locked){const dest=h?REG[h.reg].id:null;const cur=sel&&sel.cmd&&sel.cmd.Nation!=='Neutral'&&!cpuNat(sel.cmd.Nation)?sel.cmd:null;
+  if(g.phase===2&&!g.locked){const dest=h?REG[h.reg].id:null;const cur=sel&&sel.cmd&&sel.cmd.Nation!=='Neutral'&&!cpuNat(sel.cmd.Nation)&&!planHidden(sel.cmd.Nation)?sel.cmd:null;
     // with a stack selected, any tap inside a territory it can reach (stack, folded icon or ground) gives the order there
     if(cur&&h&&h.cmd!==cur&&dest!==cur.At){const L=legalForSel();const reach=L?(!!L[dest]||planFrom(cur,()=>breaksPactOnly(cur,dest))):!(h.cmd&&h.cmd.Nation===cur.Nation);if(reach||!h.cmd&&!h.badge){addOrder(cur,dest);const o=ordersOf(cur).pop();if(o&&o.dest===dest){sel=null;draw();renderCard();renderSide()}return true}}
     if(h&&h.cmd&&h.cmd===cur){sel=null;draw();renderCard();renderSide();return true}
-    if(h&&h.cmd&&h.cmd.Nation!=='Neutral'){sel=h;if(cpuNat(h.cmd.Nation)){draw();renderCard();return true}/* item 18: a computer nation's stack shows its card only; the panel stays on the person's nation */planNat=h.cmd.Nation;g.active=h.cmd.Nation;draw();renderCard();renderSide();return true}}
+    if(h&&h.cmd&&h.cmd.Nation!=='Neutral'){sel=h;if(cpuNat(h.cmd.Nation)||planHidden(h.cmd.Nation)){draw();renderCard();return true}/* R1 (Jon Dec 26): in hotseat the other side's stack shows its public card only *//* item 18: a computer nation's stack shows its card only; the panel stays on the person's nation */planNat=h.cmd.Nation;g.active=h.cmd.Nation;draw();renderCard();renderSide();return true}}
   if(g.phase===5&&g.refit&&g.refit.step===1){const need=airToLand();
     if(h&&h.cmd&&need.includes(h.cmd)&&!(sel&&sel.cmd===h.cmd)&&!(sel&&sel.cmd&&need.includes(sel.cmd)&&landingSpots(sel.cmd).some(x=>x.id===REG[h.reg].id)&&REG[h.reg].id!==sel.cmd.At)){sel=h;draw();renderCard();renderSide();return true}
     if(h&&sel&&sel.cmd&&need.includes(sel.cmd)){const id=(h.cmd&&h.cmd===sel.cmd)?sel.cmd.At:REG[h.reg].id;const ok=landingSpots(sel.cmd).some(x=>x.id===id);if(!ok){toast('Can\'t land there: pick a lit friendly territory within 2 regions');return true}
@@ -7163,7 +7180,7 @@ function ordersViewHTML(n){const g=G(),os=g.orders[n]||[],i=g.turn.indexOf(n),pa
 // Rulebook p.9: reorganize within a region in Phase 1, Phase 2 step 1 (before orders lock), Phase 4 only at Battle Debrief in that battle's region, and any time in Phases 5-7. Never in Phase 3.
 function reorgPhaseOK(){const g=G();if(!g)return false;const p=g.phase;if(p===1||p>=5)return true;if(p===2)return !g.locked;
   if(p===4)return !!(g.combat&&!g.combat.battle&&(g.combat.done||[]).length);return false}
-function reorgAllowed(c){const g=G();if(!c||c.Nation==='Neutral'||!reorgPhaseOK()||cpuNat(c.Nation))return false;   // P2 (Jon Dec 26): the computer reorganises its own stacks
+function reorgAllowed(c){const g=G();if(!c||c.Nation==='Neutral'||!reorgPhaseOK()||cpuNat(c.Nation))return false;if(g.phase===2&&((g.olock||{})[c.Nation]||planHidden(c.Nation)))return false;   // R1 (Jon Dec 26): a locked nation's stacks, and the other side's, can't be reorganised in Planning   // P2 (Jon Dec 26): the computer reorganises its own stacks
  if(g.phase===4)return (g.combat.done||[]).some(b=>b.id===c.At);return true}
 // Phone (narrow screen): selecting a stack shows only a small chip beside its token; Split opens a full-screen step.
 // Wider screens keep the floating Reorganise box. (Jon, Dec 19: the box covered the map on the phone.)
@@ -7241,7 +7258,7 @@ function sdEnd(){if(!SD)return false;const d=SD;if(!d.active){SD=null;return fal
   if(d.tgt&&d.err===''){SD=null;draw();mergeDialog(d.c,d.tgt);return true}
   // new-player review item 17: in Planning, dropping your own stack on a territory writes that order; anything else says how orders work
   {const g=G();if(g&&g.phase===2&&!g.locked&&(!d.tgt||d.tgt.At!==d.c.At)&&d.c.Nation!=='Neutral'){let h=null;try{h=pick(d.x,d.y)}catch(e){}const dest=h&&h.reg!=null&&REG[h.reg]?REG[h.reg].id:null;
-    if(dest&&dest!==d.c.At&&!cpuNat(d.c.Nation)){const n0=ordersOf(d.c).length;SD=null;addOrder(d.c,dest);const o=ordersOf(d.c).pop();if(o&&o.dest===dest&&ordersOf(d.c).length>=n0){sel=null;draw();renderCard();renderSide();return true}SD=d}
+    if(dest&&dest!==d.c.At&&!cpuNat(d.c.Nation)&&!planHidden(d.c.Nation)){const n0=ordersOf(d.c).length;SD=null;addOrder(d.c,dest);const o=ordersOf(d.c).pop();if(o&&o.dest===dest&&ordersOf(d.c).length>=n0){sel=null;draw();renderCard();renderSide();return true}SD=d}
     else if(!d.tgt)toast(cpuNat(d.c.Nation)?'The computer writes '+natS(d.c.Nation)+'\'s orders.':'Tap the stack, then tap where it goes.')}}
   if(d.tgt&&d.err)toast('✕ '+d.err);
   // snap back to where it started
@@ -8172,7 +8189,7 @@ function landingSpots(c){const side=SIDE(c.Nation);const seen=new Map([[c.At,0]]
   for(let d=1;d<=2;d++){const nx=[];for(const a of fr)for(const b of ADJ[a]||[]){if(!seen.has(b)){seen.set(b,d);nx.push(b)}}fr=nx}
   return [...seen.entries()].filter(([id])=>landHere(id)&&terrSide(id)===side&&!pactBlocks(c.Nation,id)&&!airNoLand(c.Nation,id)).sort((a,b)=>a[1]-b[1]||(T(b[0]).Value||0)-(T(a[0]).Value||0)).map(([id,d])=>({id,d}))}
 function startRefit(){const g=rg();toPhase(5);{const k=removeCF();if(k)glog(k+' carrier fighter'+(k>1?'s':'')+' returned to storage')}g.refit={step:1,land:{}};for(const c of airToLand()){const sp=landingSpots(c);g.refit.land[c.id]=sp.length?sp[0].id:''}
-  if(!airToLand().length){g.refit.step=2;prepDeploy();prepPlace()}else{const c=airToLand()[0];sel={cmd:c,reg:RIDX[c.At]}}commit();renderAll()}
+  if(!airToLand().length){g.refit.step=2;prepDeploy();prepPlace()}else{const c=airToLand().find(q=>!cpuNat(q.Nation));sel=c?{cmd:c,reg:RIDX[c.At]}:null;if(c&&typeof flyTo==='function')flyTo([c.At].concat(landingSpots(c).map(x=>x.id)))}commit();renderAll()}   // R6 (Dec 26): Refit opens on the person's own plane, with the map on it
 function confirmLandings(){const g=rg();const R=g.refit;
   for(const c of airToLand().slice()){const to=R.land[c.id];if(to){if(to!==c.At)glog(c.Nation+' Air '+c.Cmd+' lands in '+to);const from=(g.airFrom||{})[c.id]||null;c.At=to;if(typeof entryPenalty==='function'&&(g.arrows||[]).includes(c.id)){c.landing=true;try{entryPenalty(c,to,from)}finally{delete c.landing}}}
     else{for(const k of AIRT)if(c.units[k])g.casualties[c.Nation][k]=(g.casualties[c.Nation][k]||0)+c.units[k];glog(c.Nation+' Air '+c.Cmd+' has nowhere to land and is lost');SC.cmds.splice(SC.cmds.indexOf(c),1)}}
@@ -8387,9 +8404,10 @@ function finishProduction(){const g=rg();const bad=Object.keys(g.prod).filter(n=
   startPlacing()}
 // ---------- PHASE 7 · step 4: place new units on factories (under construction until next Refit) ----------
 function startPlacing(){const g=rg();g.placing={place:{},lose:{},sea:{}};prepPlace();if(!poolNats().length){g.placing=null;endRound();return}
-  g.placing.pnat=poolNats()[0];commit();renderAll()}
+  g.placing.pnat=poolNats().find(n=>!cpuNat(n))||poolNats()[0];commit();renderAll()}   // R2 (Jon Dec 26): placement opens on the person's own nation
 function finishPlacing(){if(!confirmPlace())return;const g=G();g.placing=null;endRound();commit();renderAll()}
-function placingPanel(){const g=G();return '<div class="steps2"><span class="done">1 Buy &amp; trade</span><span class="on">2 Place new units</span></div>'
+function placingPanel(){const g=G();{const ns=poolNats();if(g.phase===7&&ns.length&&ns.every(n=>cpuNat(n)||natLocked('place',n))&&ns.some(n=>cpuNat(n)&&!natLocked('place',n)))return '<div class="steps2"><span class="done">1 Buy &amp; trade</span><span class="on">2 Place new units</span></div><p class="okline">The computer is placing its units.</p>'}   // R2: nothing left for the person to place
+  return '<div class="steps2"><span class="done">1 Buy &amp; trade</span><span class="on">2 Place new units</span></div>'
   +'<p class="muted tiny">Under construction until next Refit: can\'t move or fight, can be bombed or captured. Ships need a port ⚓.'+(g.pool.China&&g.pool.China.inf?' China\'s Infantry join the map at once.':'')+'</p>'
   +placeTrayHTML()+(g.phase===7?(isHumanNat(placeNat())?lockBar('place',placeNat(),'placement'):'<p class="muted tiny">'+esc(natS(placeNat()))+' is played by the computer.</p>'):'<div class="btns"><button id="plDone" class="pri big">Confirm placement &amp; end round '+g.round+' →</button></div>')}
 // extra ways to win a scenario adds beside the standard one: [{nat, need, list}] = that nation holding any 'need' of 'list' wins it for its side
@@ -8469,8 +8487,12 @@ function wcFireworks(host){const cv=document.createElement('canvas');cv.classNam
   const dpr=Math.min(1.5,window.devicePixelRatio||1);const fit=()=>{cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr)};fit();
   const COL=['#d9b45a','#e9e2cc','#b5523f','#7f9bb8','#c98c3a'];const P=[];const t0=performance.now()+1700,DUR=5200;let last=0,next=0,raf=0;
   const box=host.querySelector('.wc-box');
-  const spot=()=>{const r=box?box.getBoundingClientRect():{left:innerWidth*.2,right:innerWidth*.8,top:innerHeight*.2};// bursts above or beside the card, never over it
-    const side=Math.random();if(side<.5||r.top<120)return [r.left+Math.random()*(r.right-r.left),Math.max(40,r.top*0.5+Math.random()*r.top*0.4)];return side<.75?[Math.max(30,r.left*0.5),innerHeight*(.2+Math.random()*.5)]:[Math.min(innerWidth-30,r.right+(innerWidth-r.right)*0.5),innerHeight*(.2+Math.random()*.5)]};
+  // W1 (Jon Dec 26): bursts go where there is room: above the card, else beside it, else below it; with no room anywhere they go over the card's top corners, in front of it
+  const spot=()=>{const r=box?box.getBoundingClientRect():{left:innerWidth*.2,right:innerWidth*.8,top:innerHeight*.2,bottom:innerHeight*.8};const R={top:r.top,left:r.left,right:innerWidth-r.right,bottom:innerHeight-r.bottom};
+    const ok=[];if(R.top>=110)ok.push('top','top');if(R.left>=50)ok.push('left');if(R.right>=50)ok.push('right');if(!ok.length&&R.bottom>=110)ok.push('bottom');
+    const rnd=(a,b)=>a+Math.random()*(b-a);if(!ok.length){cv.style.zIndex='2';return [Math.random()<.5?rnd(r.left+20,r.left+r.width*.3):rnd(r.right-r.width*.3,r.right-20),rnd(r.top+20,r.top+Math.min(160,(r.bottom-r.top)*.35))]}
+    const k=ok[(Math.random()*ok.length)|0];if(k==='top')return [rnd(r.left+40,r.right-40),Math.max(30,rnd(R.top*.3,R.top*.75))];if(k==='bottom')return [rnd(r.left+40,r.right-40),r.bottom+rnd(R.bottom*.25,R.bottom*.7)];
+    if(k==='left')return [Math.max(20,R.left*.5),rnd(innerHeight*.15,innerHeight*.7)];return [Math.min(innerWidth-20,r.right+R.right*.5),rnd(innerHeight*.15,innerHeight*.7)]};
   const burst=()=>{const [bx,by]=spot();const c=COL[(Math.random()*COL.length)|0];const n=34;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,v=1.4+Math.random()*1.6;P.push({x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,c})}};
   const step=now=>{if(!cv.isConnected||host.hidden){cancelAnimationFrame(raf);return}raf=requestAnimationFrame(step);if(now<t0)return;const el2=now-t0;
     if(el2<DUR&&now>next){burst();next=now+420+Math.random()*380}const dt=Math.min(40,last?now-last:16)/16;last=now;
@@ -8673,7 +8695,7 @@ function cfPanel(){const g=G();const list=carriers();if(!list.length)return '';g
   for(const n of g.turn.filter(x=>!cpuNat(x)&&list.some(o=>o.c.Nation===x)))for(const o of list.filter(o=>o.c.Nation===n)){const v=g.cfPlan[o.key]||'';
     h+='<div class="ord'+(v?' ok':'')+'"><span class="ntok" style="--n:'+NAT[n].color+'"><b>'+natS(n)+'</b></span><span class="ocmd"><span class="oct">'+ic('u-cv')+o.c.Cmd+'</span><small class="muted">at '+esc(o.c.At)+'</small></span><span class="oroute">'+ic('u-ftr')+'<select data-cf="'+o.key+'"><option value="">Stay on carrier</option>'+cfSpots(o.c).map(id=>'<option value="'+id+'"'+(v===id?' selected':'')+'>'+esc(id)+' '+esc(T(id).Name||'')+(hotState(id)?' · hotspot':'')+'</option>').join('')+'</select></span></div>'}
   return h+'</div></div>'}
-function cfMode(){const g=G();return !!(g&&mode==='game'&&g.phase===3&&g.moveDone&&!g.pending&&carriers().length)}
+function cfMode(){const g=G();return !!(g&&mode==='game'&&g.phase===3&&g.moveDone&&!g.pending&&carriers().some(o=>!cpuNat(o.c.Nation)))}   // R5 (Dec 26): only when a person has a carrier
 function cfKeys(c){const o=[];for(let k=0;k<(c.units.cv||0)*SXV('cfPer');k++)o.push(c.id+'#'+k);return o}
 function cfClick(h){const g=G();g.cfPlan=g.cfPlan||{};const cur=sel&&sel.cmd&&!cpuNat(sel.cmd.Nation)&&carriers().some(o=>o.c===sel.cmd)?sel.cmd:null;
   if(cur&&h){if(h.cmd===cur){sel=null;draw();renderCard();renderSide();return true}
@@ -8685,13 +8707,13 @@ function cfClick(h){const g=G();g.cfPlan=g.cfPlan||{};const cur=sel&&sel.cmd&&!c
   if(cur&&h){toast('Out of range: carrier fighters launch into the carrier\'s region'+(SXV('cfRange')>1?' or up to '+SXV('cfRange')+' regions away':SXV('cfRange')?' or one next to it':' only'));return true}
   return false}
 function cfAvail(c){const g=G();const ks=cfKeys(c);const planned=g&&g.cfPlan?ks.filter(k=>g.cfPlan[k]).length:0;const out=SC.cmds.filter(x=>x.cf&&x.parent===c.id).length;return {total:ks.length,planned,out,free:Math.max(0,ks.length-planned-out)}}
-function drawCFIcon(c,X,Y,w,h,S){const a=cfAvail(c),live=cfMode(),on=sel&&sel.cmd===c&&live;const r=Math.max(Math.min(9,S*0.45),S*0.24),cx=X-r*0.45,cy=Y+h/2;
+function drawCFIcon(c,X,Y,w,h,S){const a=cfAvail(c),live=cfMode()&&!cpuNat(c.Nation),on=sel&&sel.cmd===c&&live;const r=Math.max(Math.min(9,S*0.45),S*0.24),cx=X-r*0.45,cy=Y+h/2;
   ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=on?'#ffd36a':(a.free?'#16324f':'#333');ctx.fill();ctx.lineWidth=on?2.5:1.5;ctx.strokeStyle=live&&a.free?'#ffd36a':'#c9d6e6';ctx.stroke();
   ctx.fillStyle=on?'#111':(a.free?'#fff':'#999');ctx.font='bold '+Math.round(r*1.15)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✈',cx,cy+0.5);
   if(a.total>1||a.planned||a.out){const t=a.free+'/'+a.total,br=r*0.62;ctx.font='800 '+Math.round(br*1.3)+'px "Barlow Condensed",sans-serif';const tw=Math.max(br*2,ctx.measureText(t).width+6);ctx.fillStyle='#000';ctx.beginPath();ctx.roundRect(cx-tw/2,cy+r*0.55,tw,br*1.6,br*0.8);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(t,cx,cy+r*0.55+br*0.85)}
   if(live&&a.free&&!on){ctx.globalAlpha=0.5+0.5*Math.sin(performance.now()/300);ctx.lineWidth=2;ctx.strokeStyle='#ffd36a';ctx.beginPath();ctx.arc(cx,cy,r+3,0,Math.PI*2);ctx.stroke()}
   ctx.restore();return [cx,cy,r]}
-function cfLegal(){if(!cfMode()||!sel||!sel.cmd||!carriers().some(o=>o.c===sel.cmd))return null;const o={};for(const id of cfSpots(sel.cmd))o[id]={how:'cf'};return o}
+function cfLegal(){if(!cfMode()||!sel||!sel.cmd||cpuNat(sel.cmd.Nation)||!carriers().some(o=>o.c===sel.cmd))return null;const o={};for(const id of cfSpots(sel.cmd))o[id]={how:'cf'};return o}
 function drawCFPlan(){const g=G();if(!cfMode()||!g.cfPlan)return;
   for(const o of carriers()){const to=g.cfPlan[o.key];if(!to)continue;const c=o.c,a=REG[RIDX[c.At]],b=REG[RIDX[to]];if(!a||!b||!a.lp||!b.lp)continue;
     let ax=a.lp[0],ay=a.lp[1];const tb=tokenBoxes.find(x=>!x.badge&&x.c===c);if(tb){[ax,ay]=off2w(tb.mx,tb.my,tb.dx+tb.w/2,tb.dy+tb.h/2)}
@@ -8862,7 +8884,7 @@ function allAI(){return !anyHuman()}
 // Jon, Dec 24: a computer nation's orders stay sealed only from the other side; friendly computer nations show their planned moves to the people on their side
 // Jon, Dec 24: the other side's computer orders stay hidden until they move ("It can give away a ton. Of the game."): Planning, and Movement until each order runs
 function aiSealed(n){const g=G();return !!(g&&(g.phase===2||(g.phase===3&&!g.moveDone))&&aiOn(n)&&anyHuman()&&!(typeof sideVisible==='function'&&sideVisible(n)))}
-function ordShown(c){const o=orderOf(c);if(!o)return null;return (typeof aiSealed==='function'&&aiSealed(c.Nation)&&!o.done)?null:o}
+function ordShown(c){const o=orderOf(c);if(!o)return null;return (((typeof aiSealed==='function'&&aiSealed(c.Nation))||planHidden(c.Nation))&&!o.done)?null:o}   // R1: no order text for the other side in hotseat
 function aiLog(n,msg){const g=G();g.aiLog=g.aiLog||[];g.aiLog.unshift('R'+g.round+' · '+(n||'AI')+' · '+msg);if(g.aiLog.length>400)g.aiLog.length=400;if(n)glog('AI · '+n+': '+msg)}
 
 // ---------- win conditions (read every time; customizable) ----------
@@ -10393,7 +10415,9 @@ function drawMoveFx(top){if(!MVFX.length)return;const now=performance.now();cons
     if(m.kind==='battle'){ctx.globalAlpha=fade;ctx.beginPath();ctx.arc(B2[0],B2[1],20*u,0,7);ctx.lineWidth=6*u;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.stroke();ctx.lineWidth=3.5*u;ctx.strokeStyle=col;ctx.stroke()}
     ctx.restore()}ctx.restore()}
 function unitsShort(c){return UNIT_KEYS.filter(k=>c.units[k]).map(k=>c.units[k]+' '+UNAME[k]).join(', ')}
-function aiCap(nat,html,dice){AI_CAP={nat,html,dice:dice||null,t:Date.now()};aiBarRender()}
+// U2/R3 (Dec 26): this caption function shares its name with the computer's purchase-cap function above, and wins, so the purchase code calls it with a unit name and no text.
+// That showed "undefined" in the bar. Such a call now changes nothing here; it still returns nothing, exactly as before, so the computer buys as it did. The clash itself is listed for Jon.
+function aiCap(nat,html,dice){if(html===undefined)return undefined;AI_CAP={nat,html,dice:dice||null,t:Date.now()};aiBarRender()}
 // new-player review item 22: one message zone. The computer's bar, the Confirm bar and the stack picker share the bottom centre;
 // they stack in one column from the bottom edge (computer bar lowest), so none covers another. Runs after every draw of the panels.
 function msgZone(){try{let y=10;const vis=e=>e&&!e.hidden&&e.offsetParent!==null&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;
@@ -10413,7 +10437,8 @@ function recapAdd(it){const g=G();if(!g)return;if(AI_RECAP.round!==g.round)AI_RE
       const cnt={};for(const h of hit)cnt[h]=(cnt[h]||0)+1;const txt=Object.keys(cnt).map(k=>(cnt[k]>1?cnt[k]+'× ':'')+k).join(', ');aiCap(null,'<b>'+esc(B.id)+' · '+esc(m?m[1]:'')+' hits:</b> '+(txt?esc(txt):'nothing')+(miss?' <span class="muted">· '+miss+' miss'+(miss>1?'es':'')+'</span>':''))}}catch(e){}return r}}
 {const _tp=tlPush;tlPush=function(text,kind){const r=_tp.apply(this,arguments);try{const ty=tlType(String(text),kind);if(ty==='battle_end'){const m=String(text).match(/^Battle in (\S+) resolved: (.*)$/);if(m){recapAdd({kind:'battle',from:m[1],to:m[1],html:'<b>'+esc((T(m[1])||{}).Name||m[1])+' ('+m[1]+')</b>: '+esc(m[2])});aiCap(null,'<b>'+esc((T(m[1])||{}).Name||m[1])+' ('+m[1]+')</b>: '+esc(m[2]))}}
     else if(ty==='movement_complete'||(ty==='phase_start'&&/^Phase 5/.test(String(text)))){if(PLAY_NATIONS.some(n=>aiOn(n))&&AI_RECAP.items.length&&!(typeof navigator!=='undefined'&&navigator.webdriver&&!window.__wrPan)){RECAP_NEW=true;aiBarRender()}}}catch(e){}return r}}
-function aiBarRender(){let el=document.getElementById('aiBar');const g=G();const show=g&&mode==='game'&&!uiHold()&&!REPLAY.on&&!(typeof STRAT!=='undefined'&&STRAT.on)&&(PLAY_NATIONS.some(n=>aiOn(n))||AI_CAP||AI_RECAP.items.length);
+let AIBAR_GID=null;   // U15 (Dec 26): the bar's caption, recap and pause belong to one game; a new or loaded game starts them fresh
+function aiBarRender(){let el=document.getElementById('aiBar');const g=G();if(g&&(g.gid||'')!==AIBAR_GID){if(AIBAR_GID!==null){AI_CAP=null;AI_RECAP={round:0,items:[]};RECAP_OPEN=false;RECAP_NEW=false;AI_PAUSE=false}AIBAR_GID=g.gid||''}const show=g&&mode==='game'&&!uiHold()&&!REPLAY.on&&!(typeof STRAT!=='undefined'&&STRAT.on)&&(PLAY_NATIONS.some(n=>aiOn(n))||AI_CAP||AI_RECAP.items.length);
   if(!show){if(el)el.hidden=true;document.body.classList.remove('hasbar');return}if(!el){el=document.createElement('div');el.id='aiBar';$('stage').appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-ab]');if(!b)return;const k=b.dataset.ab;
       if(k==='pause'){AI_PAUSE=!AI_PAUSE;if(AI_PAUSE&&typeof AI_T!=='undefined'&&AI_T){clearTimeout(AI_T);AI_T=null}renderAll()}
@@ -10669,7 +10694,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-26 bc2cd16'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 bc2cd16';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-26 6dd4dfa'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-26 6dd4dfa';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
