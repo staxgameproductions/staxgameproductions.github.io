@@ -8377,7 +8377,7 @@ function brows(b){const t=sxTB().BB[b],out=[];for(const [u,st] of BROWS[b])if(t[
   if(t.cfr){const i=out.findIndex(([u])=>!isAirT(u));out.splice(i<0?out.length:i,0,...Object.keys(t.cfr).map(st=>['cfr',st]))}
   for(const u in t)for(const st in t[u])if(/^Custom/.test(st)){let i=-1;out.forEach(([x],j)=>{if(x===u)i=j});out.splice(i<0?out.length:i+1,0,[u,st])}return out}
 // ---- win chance: play the rest of the battle out many times with auto hit choices ----
-function simBattle(B0,N){const setup=B0.step==='setup';let base;
+function simBattle(B0,N,capOn){const setup=B0.step==='setup';let base;   // capOn: the win chance bar applies the Batch Cap like the real battle; computer players' own reading is left as it was (waits for Jon)
   if(setup){base={board:B0.board,id:B0.id,stance:B0.stance,escort:B0.escort,cmdr:B0.cmdr,side0:B0.side0,rows:[]};buildRows(base);base.steps=planSteps(base);base.si=-1;base.stage=null}
   else base=B0;const rows0=JSON.stringify(base.rows);const res={Axis:0,Allies:0,none:0};
   const stLeft=(B,name)=>({Axis:stageDice(B,'Axis',name),Allies:stageDice(B,'Allies',name)});
@@ -8390,14 +8390,14 @@ function simBattle(B0,N){const setup=B0.step==='setup';let base;
     let si=base.si;const st=base.stage;
     if(st&&!st.over){const R=st.roll;const pend=R?{side:R.side,faces:R.faces.filter((f,i)=>!(R.used||[])[i])}:null;runStage(st.name,Object.assign({},st.left),R?OTHER(R.side):st.turn,st.fa,pend)}
     for(const step of base.steps.slice(si+1)){if(step!=='air'&&step!=='surface')continue;
-      let fa=null;if(step==='surface'){const types=B.board==='land'?LANDT:NAVT;const cnt=sd=>new Set(B.rows.filter(r=>r.side===sd&&types.includes(r.type)&&aliveCount(B,r)>0).map(r=>r.type)).size;const a=cnt('Axis'),b=cnt('Allies');fa=SXV('forceAdv')==='off'?null:a>b?'Axis':b>a?'Allies':null}
-      const first=turnRank(base.cmdr.Axis)<=turnRank(base.cmdr.Allies)?'Axis':'Allies';runStage(step,stLeft(B,step),first,fa,null)}
+      let fa=null;if(step==='surface'){const types=B.board==='land'?LANDT:NAVT;const cnt=sd=>new Set(B.rows.filter(r=>r.side===sd&&types.includes(r.type)&&aliveCount(B,r)>0).map(r=>r.type)).size;const a=cnt('Axis'),b=cnt('Allies');fa=SXV('forceAdv')==='off'?null:a>b?'Axis':b>a?'Allies':null;var gap=Math.abs(a-b)}
+      const first=turnRank(base.cmdr.Axis)<=turnRank(base.cmdr.Allies)?'Axis':'Allies';const L0=stLeft(B,step);if(capOn&&step==='surface'&&fa&&SC.settings.batchCap){const weak=OTHER(fa),cap=gap>=2?batchN():2*batchN();if(L0[weak]>cap)L0[weak]=cap}runStage(step,L0,first,fa,null)}
     const live=sd=>B.rows.some(r=>r.side===sd&&aliveCount(B,r)>0);const a=live('Axis'),l=live('Allies');
     if(a&&!l)res.Axis++;else if(l&&!a)res.Allies++;else res.none++}
   return {Axis:res.Axis/N,Allies:res.Allies/N,none:res.none/N}}
 let WIN={key:null,val:null};
 function winChance(B){const key=JSON.stringify([B.id,B.step,B.stance,B.rows,B.si,B.stage&&[B.stage.name,B.stage.left,B.stage.turn,B.stage.over,B.stage.roll&&[B.stage.roll.faces,B.stage.roll.used]]]);
-  if(WIN.key===key)return WIN.val;let v=null;try{v=simBattle(B,400)}catch(e){v=null}WIN={key,val:v};return v}
+  if(WIN.key===key)return WIN.val;let v=null;try{v=simBattle(B,400,true)}catch(e){v=null}WIN={key,val:v};return v}
 function winBar(B){if(B.debrief||B.raid||B.garrison||B.convoy)return '';const w=winChance(B);if(!w)return '';const pc=x=>Math.round(x*100);
   return '<div class="wbar" title="Chance after playing the rest of this battle out 400 times with auto hit choices"><span class="wl ax">Axis '+pc(w.Axis)+'%</span><div class="wb"><i class="ax" style="width:'+w.Axis*100+'%"></i><i class="nn" style="width:'+w.none*100+'%"></i><i class="al" style="width:'+w.Allies*100+'%"></i></div><span class="wl al">'+pc(w.Allies)+'% Allies</span><small>'+(pc(w.none)?'both sides survive '+pc(w.none)+'%':'')+'</small></div>'}
 // dice a row will roll: units alive in that stance × dice per unit
@@ -11440,7 +11440,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-27 f7993ba'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 f7993ba';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-27 fb55ef0'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 fb55ef0';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
