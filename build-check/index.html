@@ -2013,6 +2013,8 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d) #bbo .nbm .btns button{font-family
 .rolling .nbm.nbroll .nbsay{position:relative;color:transparent!important}
 .rolling .nbm.nbroll .nbsay *{visibility:hidden}
 .rolling .nbm.nbroll .nbsay::before{content:'Dice rolling\2026';position:absolute;left:0;top:0;color:#2b2618;font-weight:700;visibility:visible}
+/* check thread TB1 (1214 wide): the hint takes the second row on its own, so the buttons stay together on the first */
+@media (max-width:1400px){#guide.gslim .gt{order:20;flex:1 1 100%;min-width:0}}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -7440,19 +7442,27 @@ let MVUNDO=(()=>{try{return localStorage.getItem('wr-mvundo')!=='0'}catch(e){ret
 function mvSnap(){const g=G();if(g&&g.phase===3&&!g.moveDone)MV_SNAP={s:JSON.stringify(SC),n:g.turn[g.moveIdx]}}
 function mvUndoShow(snap,n){let el=$('mvUndo');if(!el){el=document.createElement('div');el.id='mvUndo';$('stage').appendChild(el)}clearTimeout(el._t);el.hidden=false;
   el.innerHTML='<span>'+esc(NAT[n].short||n)+'\'s moves are done</span><button class="pri">Undo last order</button>';
-  el.querySelector('button').onclick=()=>{el.hidden=true;if(el._stamp&&el._stamp!==JSON.stringify(SC)){toast('Too late to undo: the game has moved on');return}try{SC=JSON.parse(snap);MV_SNAP=null;sel=null;clearFocus();commit();renderAll();toast('Back before '+(NAT[n].short||n)+'\'s last order')}catch(e){}};
+  el.querySelector('button').onclick=()=>{el.hidden=true;if(el._stamp&&el._stamp!==mvStamp()){toast('Too late to undo: the game has moved on');return}try{SC=JSON.parse(snap);MV_SNAP=null;sel=null;clearFocus();commit();renderAll();toast('Back before '+(NAT[n].short||n)+'\'s last order')}catch(e){}};
   el._t=setTimeout(()=>{el.hidden=true},6000)}
 // Real browser check (Dec 26): a Move waiting for Confirm whose order has already moved (Move all remaining) no longer holds the turn
 function focusStale(){if(!FOCUS||!FOCUS.key)return false;const g=G();if(!g)return true;if(/^bat\|/.test(FOCUS.key)){const C=g.combat,pn=typeof chooserNat==='function'?chooserNat():null;return g.phase!==4||!C||!!C.battle||!(C.left||[]).includes(FOCUS.key.slice(4))||!!(pn&&cpuNat(pn))}const m=/^ex\|([^|]+)\|(\d+)$/.exec(FOCUS.key);if(!m)return false;const o=(g.orders[m[1]]||[])[+m[2]];return g.phase!==3||g.moveDone||g.turn[g.moveIdx]!==m[1]||!o||!!o.done}
+// check thread UN1: the autosave bumps svseq, so the undo stamp leaves it out
+function mvStamp(){return JSON.stringify(SC,(k,v)=>k==='svseq'?undefined:v)}
+// check thread LO1: a nation's last move stays on screen a moment (from the one pace setting) before the map goes to the next nation
+let MV_LAST=0,MV_HOLD_T=0;const MV_HOLD=1600;
 let AUTOFIN=0;function autoFinishMoves(){if(AUTOFIN)return;AUTOFIN=1;try{for(let i=0;i<10;i++){const g=G();if(!g||g.phase!==3||g.moveDone||mode!=='game')break;const n=g.turn[g.moveIdx];if(!n||!isHumanNat(n))break;
-    const os=g.orders[n]||[];if(os.some(o=>!o.done))break;if(FOCUS&&FOCUS.run){if(focusStale())clearFocus();else break}const snap=MV_SNAP&&MV_SNAP.n===n?MV_SNAP.s:null;MV_SNAP=null;const und=MVUNDO&&snap&&os.length;if(und)mvUndoShow(snap,n);else toast((NAT[n].short||n)+(os.length?'\'s moves are done':' has no orders this round'));endNationMoves();
+    const os=g.orders[n]||[];if(os.some(o=>!o.done))break;{const left=MV_LAST+MV_HOLD*PACE-performance.now();if(os.length&&left>0){if(!MV_HOLD_T)MV_HOLD_T=setTimeout(()=>{MV_HOLD_T=0;try{renderAll()}catch(e){}},left+30);break}}if(FOCUS&&FOCUS.run){if(focusStale())clearFocus();else break}const snap=MV_SNAP&&MV_SNAP.n===n?MV_SNAP.s:null;MV_SNAP=null;const und=MVUNDO&&snap&&os.length;if(und)mvUndoShow(snap,n);else toast((NAT[n].short||n)+(os.length?'\'s moves are done':' has no orders this round'));endNationMoves();
     // U13 (Dec 26): the Undo is only good while nothing else has happened. It goes away when the computer moves next, and it refuses if the game changed since
-    if(und){const el=$('mvUndo'),g2=G();if(el){el._stamp=JSON.stringify(SC);if(g2&&!g2.moveDone&&cpuNat(g2.turn[g2.moveIdx])){el.hidden=true;clearTimeout(el._t);toast((NAT[n].short||n)+'\'s moves are done')}}}}}finally{AUTOFIN=0}}
+    if(und){const el=$('mvUndo'),g2=G();if(el){el._stamp=mvStamp();if(g2&&!g2.moveDone&&cpuNat(g2.turn[g2.moveIdx])){el.hidden=true;clearTimeout(el._t);toast((NAT[n].short||n)+'\'s moves are done')}}}}}finally{AUTOFIN=0}}
 // Jon Dec 27 (call): Move all remaining plays the orders one at a time, each framed like View (the stack, where it goes and what's around it), at the game's pace; a second tap on the button (Finish now) does the rest at once
 let MOVEALL=null,MA_T=0;function maStep(){const g=G();const M=MOVEALL;if(!M||!g||g.phase!==3||g.moveDone||g.round!==M.round||g.turn[g.moveIdx]!==M.n){MOVEALL=null;return}
   const o=(g.orders[M.n]||[]).find(x=>!x.done);if(!o){MOVEALL=null;commit();renderAll();return}const c=SC.cmds.find(x=>x.id===o.cmd);const ids=[c?c.At:null,o.dest].filter(Boolean);
   try{flyTo(ids,{ctx:true,keepRot:true})}catch(e){}renderSide();const wait=()=>{if(MOVEALL!==M)return;if(typeof flyRaf!=='undefined'&&flyRaf){MA_T=setTimeout(wait,60);return}MA_T=setTimeout(()=>{if(MOVEALL!==M)return;let r=null;try{mvSnapKeep=true;r=executeOrder(M.n,o)}catch(e){console.error(e)}finally{mvSnapKeep=false}commit();renderAll();if(r==='ask'){MOVEALL=null;return}MA_T=setTimeout(maStep,900*PACE)},500*PACE)};wait()}
 let mvSnapKeep=false;
+// check thread LA2: dragging a pile of stacks did nothing and said nothing
+{let PD=null;const cvp=document.getElementById('map');if(cvp){cvp.addEventListener('pointerdown',e=>{PD=null;try{if(mode!=='game'||!G()||e.button)return;const b=stageRect(),h=pick(e.clientX-b.left,e.clientY-b.top);if(h&&h.pile&&!h.cmd)PD={x:e.clientX,y:e.clientY}}catch(err){}},true);
+  cvp.addEventListener('pointerup',e=>{const p=PD;PD=null;if(!p)return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>14)toast('Pick one stack from this pile first, then drag it.',3500)},true)}}
+executeOrder=(f=>function(n,o){const r=f.apply(this,arguments);try{if(!AI_ACTING&&isHumanNat(n)&&o&&o.done)MV_LAST=performance.now()}catch(e){}return r})(executeOrder);
 function endNationMoves(){const g=G();const n=g.turn[g.moveIdx];for(const o of g.orders[n]||[])if(!o.done){o.done='cancelled';glog(n+': unresolved order cancelled')}g.moveIdx++;
   if(g.moveIdx>=g.turn.length){refreshHotspots();glog('Movement complete. Hotspots: '+(Object.keys(g.hot).filter(k=>g.hot[k]).join(', ')||'none'));g.moveDone=true}commit();renderAll()}
 // --- map interaction for the game ---
@@ -8063,7 +8073,7 @@ let FOCUS=null,flyRaf=0;
 // Jon Dec 26 ("It's zooming to stack even when the camera is already on the stack"): a flight to places already on screen doesn't move the camera;
 // one to places off screen slides over at the player's own zoom (zooming out only if they can't all fit). Find a place (opt.always) and Fit map keep their own flights.
 // check thread Dec 27: the Confirm bar and the computer's bar cover the bottom of the map, so a place under them isn't seen; frame inside what's left
-function freeArea(){let y1=VH-86,y0=Math.max(8,VH*0.06),x0=VW*0.05,x1=VW*0.95;try{const sr=stageRect();for(const id of ['focusBar','aiBar','cxNote']){const e=document.getElementById(id);if(!e||e.hidden||e.offsetParent===null)continue;const r=e.getBoundingClientRect();if(!(r.width>0&&r.height>0))continue;const top=r.top-sr.top,bot=r.bottom-sr.top;if(bot>VH*0.6)y1=Math.min(y1,top-8);else if(top<VH*0.4)y0=Math.max(y0,bot+8)}const mb=document.getElementById('mapBtns');if(mb&&mb.offsetParent!==null){const r=mb.getBoundingClientRect();if(r.width>0&&r.right-sr.left<VW*0.25)x0=Math.max(x0,r.right-sr.left+6)}}catch(e){}if(y1-y0<VH*0.4)y1=Math.min(VH,y0+VH*0.4);return [x0,y0,x1,y1]}
+function freeArea(){let y1=VH-86,y0=Math.max(8,VH*0.06),x0=VW*0.05,x1=VW*0.95;try{const sr=stageRect();for(const id of ['focusBar','aiBar','cxNote','guide','stackPick']){const e=document.getElementById(id);if(!e||e.hidden||e.offsetParent===null)continue;const r=e.getBoundingClientRect();if(!(r.width>0&&r.height>0))continue;const top=r.top-sr.top,bot=r.bottom-sr.top;if(bot>VH*0.6)y1=Math.min(y1,top-8);else if(top<VH*0.4)y0=Math.max(y0,bot+8)}const mb=document.getElementById('mapBtns');if(mb&&mb.offsetParent!==null){const r=mb.getBoundingClientRect();if(r.width>0&&r.right-sr.left<VW*0.25)x0=Math.max(x0,r.right-sr.left+6)}}catch(e){}if(y1-y0<VH*0.4)y1=Math.min(VH,y0+VH*0.4);return [x0,y0,x1,y1]}
 function flySeen(ids){const F=freeArea();return ids.every(id=>{const r=REG[RIDX[id]];if(!r||!r.lp)return false;for(const sh of (typeof SH3!=='undefined'?SH3:[0])){const A=w2s(r.lp[0]+sh,r.lp[1]);const P=proj(A[0],A[1]);if(P[0]>F[0]&&P[0]<F[2]&&P[1]>F[1]&&P[1]<F[3])return true}return false})}
 // Jon Dec 27 (call): when the map moves by itself it shows the stack, where it is going and enough of the board around them for context, zooming in or out as needed (never tight, never so far out that stacks can't be read unless the trip is too long to fit otherwise)
 // the zoom at which stacks read at a normal size (tokens about 30 px), whatever the window
@@ -8137,7 +8147,7 @@ function flyCovered(){const ra=flyRect(FLY.A),rb=flyRect(FLY.B),P=W*s*dpr;const 
   let miss=0,n=0;for(let i=0;i<=16;i++)for(let j=0;j<=10;j++){const fx=i/16,fy=j/10,x=fx*cv.width,y=fy*cv.height;n++;if(!inn(ra,x,y)&&!inn(rb,x,y)){if(fx>0.1&&fx<0.9&&fy>0.1&&fy<0.9)return false;miss++}}return miss/n<=0.08}
 // key: what the button means; ids: territories to show; label: what Confirm will do; run: the action (null = just look)
 function focusThen(key,ids,label,run,opt){const g=G();if(FOCUS&&FOCUS.key===key&&run){const f=FOCUS;clearFocus();/* Jon Dec 27: Accept runs once the camera has settled */const go=()=>{if(typeof flyRaf!=='undefined'&&flyRaf)return requestAnimationFrame(go);f.run()};go();return}
-  FOCUS={key,ids,label,run,phase:g?g.phase:null,t:performance.now()};flyTo(ids,opt);showFocusBar()}
+  FOCUS={key,ids,label,run,phase:g?g.phase:null,t:performance.now()};/* check thread Pass 15: the Confirm bar is up before the flight, so the framing keeps clear of it */showFocusBar();flyTo(ids,opt)}
 function esc0(x){return String(x)}
 function clearFocus(){FOCUS=null;document.body.classList.remove('focusing');const el=$('focusBar');if(el)el.hidden=true;draw()}
 function showFocusBar(){let el=$('focusBar');if(!el){el=document.createElement('div');el.id='focusBar';$('stage').appendChild(el)}
@@ -11116,7 +11126,7 @@ function aiCap(nat,html,dice){if(html===undefined)return undefined;AI_CAP={nat,h
 // new-player review item 22: one message zone. The computer's bar, the Confirm bar and the stack picker share the bottom centre;
 // they stack in one column from the bottom edge (computer bar lowest), so none covers another. Runs after every draw of the panels.
 function msgZone(){try{let y=10;const vis=e=>e&&!e.hidden&&e.offsetParent!==null&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().height>0;
-  for(const id of ['aiBar','focusBar','stackPick']){const e=document.getElementById(id);if(!vis(e))continue;if(id==='aiBar'&&!e.textContent.trim())continue;const want=y+'px';if(e.style.bottom!==want)e.style.bottom=want;y+=Math.round(e.getBoundingClientRect().height)+8}
+  for(const id of ['aiBar','focusBar','stackPick']){const e=document.getElementById(id);if(!vis(e))continue;if(id==='aiBar'&&!e.textContent.trim())continue;const want=y+'px';if(e.style.bottom!==want)e.style.bottom=want;{/* check thread Pass 15: measure the bar by its highest visible part, so the stack chooser never sits behind a taller computer bar */let top=e.getBoundingClientRect().top;for(const k of e.querySelectorAll('*')){const r=k.getBoundingClientRect();if(r.height>0&&r.width>0&&r.top<top)top=r.top}const st=document.getElementById('stage');const sb=st?st.getBoundingClientRect().bottom:window.innerHeight;y=Math.max(y+Math.round(e.getBoundingClientRect().height)+8,Math.round(sb-top)+8)}}
   document.body.style.setProperty('--msgz',y+'px')}catch(e){}}
 {const mz=f=>function(){const r=f.apply(this,arguments);msgZone();return r};renderAll=(f=>function(){const r=f.apply(this,arguments);winCardCheck();vaRound();vaTurn();vaStress();vaZone();return r})(renderAll);renderAll=mz(renderAll);aiBarRender=mz(aiBarRender);showFocusBar=mz(showFocusBar);clearFocus=mz(clearFocus);openStackPick=mz(openStackPick);closeStackPick=mz(closeStackPick)}
 function recapAdd(it){const g=G();if(!g)return;if(AI_RECAP.round!==g.round)AI_RECAP={round:g.round,items:[]};AI_RECAP.items.push(it);camFollow(it)}
@@ -11402,7 +11412,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-27 c9d64f3'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 c9d64f3';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-27 9ea5b0c'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 9ea5b0c';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
