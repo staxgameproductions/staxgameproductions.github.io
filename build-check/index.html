@@ -1924,6 +1924,87 @@ html.bbpc .bq2 .c.dm.dvd .dg{display:flex;align-items:center;gap:2px;transform:s
 html.bbpc .bq2 .c.dm.dvd .dg .dv{font-size:11px;line-height:1}
 /* finding 64 (Jon Dec 26 "Fix them all"): in the scenario editor the window is a flex column, so Close stretched into a bar with its top cut off; keep it a small button at the top right */
 .ttl-pane.scw>.ttl-x{position:static;float:none;align-self:flex-end;flex:0 0 auto;margin:6px 8px 0 auto;width:auto}
+
+/* check thread Dec 27 (1214 x 590): the Economy buttons stay in view at the bottom of the side panel, and the top bar's hint gets a row of its own instead of being cut to one word */
+#side .ecobtns{position:sticky;bottom:-14px;z-index:3;margin:8px -16px 0;padding:10px 16px 12px;background:var(--panel);box-shadow:0 -8px 12px -6px rgba(0,0,0,.45)}
+body.th-paper #side .ecobtns{background:#2a1c11}
+#guide.gslim{flex-wrap:wrap;row-gap:2px}#guide.gslim .gt{min-width:170px}
+
+/* Battle board, blocks arranged like the board game (Dec 26). All classes start with nb so nothing in the old board's rules touches them. */
+#bbo .bbw.nbw{max-width:none!important;width:1186px!important;box-sizing:border-box;padding:6px 10px 8px!important}
+#bbo .nbw .bbhd{margin:0 0 4px!important;padding:0!important;min-height:0}
+#bbo .nbw .bbhd button{padding:3px 12px!important;min-height:26px!important;font-size:14px!important}
+#bbo .nbw .bbhd b{font-size:16px}#bbo .nbw .bbhd .muted{font-size:13px}#bbo .nbw .bbg2{gap:5px}
+.nb,.nbm{color:#1d1b13;font-family:'Barlow Condensed',Arial,sans-serif;font-variant-numeric:tabular-nums;text-shadow:none}
+.nb *,.nbm *{box-sizing:border-box}
+#bbo .nb :is(b,span,small):not(.nbt2 *,.nbtop b,.nbh),#bbo .nbm :is(b,span):not(.chk *){color:#1d1b13;text-shadow:none}#bbo .nb .nbt2 *{color:#fff}
+.nbm{display:flex;align-items:center;gap:12px;background:#FBF8EF;border:1px solid #cdb98c;border-radius:8px;padding:5px 10px;min-height:91px;font-size:15px;line-height:1.2}
+.nbm .nbsay{flex:1;min-width:0}.nbm .btns{display:flex;gap:8px;margin:0!important;align-items:center;align-self:flex-start}
+.nbm .btns button{min-height:32px!important;padding:4px 14px!important;font-size:15px!important;white-space:nowrap}
+.nbm label.chk{font-size:13px!important;line-height:1.05;display:inline-flex;align-items:center;gap:5px;margin:0;white-space:nowrap}
+.nbm.nbroll{display:block}.nbm .nbl1{display:flex;align-items:center;gap:12px}.nbm .dice{display:flex;gap:6px;margin-top:4px;flex-wrap:nowrap}
+.nbg{display:flex;align-items:center;gap:8px;border:1.5px solid #cdb98c;border-radius:7px;padding:3px 9px 3px 5px;background:#fff;line-height:1.1;white-space:nowrap}
+.nbg .dz{display:inline-flex!important;min-width:0;padding:0!important;margin-right:-3px}.nbg .dz .die{width:20px;height:20px}
+.nbg .nbt b{display:block;font-size:14px}.nbg .nbt span{font-size:13px}
+.nbg.no{background:#e9e4d5;border-style:dashed}.nbg.no .die{opacity:.5}.nbg.cur{border:2.5px solid #966A13;background:#FFF6DC}
+#bbo:not(.rolling) .nbg .dz.dead{opacity:.25}#bbo .nbg .dz.cur{outline:none;animation:none}
+.nb{background:#EDE8DA;border:1px solid #b9ad8c;border-radius:9px;padding:3px 6px 5px}
+.nbtop{display:flex;align-items:center;gap:10px;font-size:13px;height:20px}.nbtop b{font-size:16px;font-weight:800;letter-spacing:.08em}.nbtop b.ax{color:#9c2f22}.nbtop b.al{color:#1d4b8f}
+.nbtop .nbwin{flex:1;height:7px;border-radius:4px;background:#d6cfbb;display:flex;overflow:hidden}.nbwin i{display:block;height:100%}.nbwin .a{background:#a43833}.nbwin .l{background:#40698d}.nbwin .n{background:repeating-linear-gradient(135deg,#d6cfbb 0 5px,#c5bca0 5px 10px)}
+.nbgrid{display:grid;grid-template-columns:42px 44px 38px minmax(0,1fr) 88px 60px 60px 46px 46px 60px 60px 88px minmax(0,1fr) 38px 44px 42px;column-gap:3px;row-gap:2px}
+.nbgrid.nbu{margin-top:5px;grid-auto-rows:minmax(30px,auto);align-items:stretch!important}
+.nbh{font-size:12.5px;font-weight:700;text-align:center;line-height:1;align-self:end;padding:2px 0 1px;color:#3b372b}.nbh.on{background:#966A13;color:#fff;border-radius:5px 5px 0 0}
+.nbc{border-radius:5px;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
+.nbfull{background:var(--c)}.nbsoft{background:var(--cs);flex-direction:row;gap:2px}.nblost{background:#d9d2c0;border:1px solid #b9ad8c}
+.nblane{display:grid;grid-template-columns:repeat(var(--ln),minmax(0,1fr));justify-items:center;align-items:center}
+.nbplate{border-radius:5px;background:#FBF8EF;border:2.5px solid var(--c);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:1px 2px;line-height:1;text-align:center;white-space:nowrap}
+.nbplate b{font-size:16px;font-weight:800;display:flex;align-items:center;gap:3px;line-height:19px}.nbplate b .ic{width:17px;height:17px;font-size:17px;fill:#191E21;color:#191E21}
+.nbplate span{font-size:13.5px;font-weight:600;line-height:18px;height:18px}.nbplate.one{justify-content:center}.nbplate.many{padding:0 2px}.nbr3{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}.nbr3+.nbr3{border-top:1px dotted #8d8468}.nbr3 b{font-size:14px!important;line-height:14px!important}.nbr3 b .ic{width:13px!important;height:13px!important;font-size:13px!important}.nbr3 span{line-height:13px!important;height:13px!important}
+.nbn{font-size:23px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;background:#FBF8EF;border:2.5px solid var(--c);color:#191E21}
+.nbn.air{border-radius:15px;margin:0 6px}.nbn.sur{border-radius:4px;margin:0 6px}.nbn.raid{font-size:12.5px;font-weight:700;border-style:dashed;margin:0;border-radius:4px;line-height:.95;text-align:center}
+.nbn.nbnil{background:var(--cs);border-color:transparent;color:transparent}
+.nbsum span{background:#FBF8EF;border-radius:4px;font-size:15px;font-weight:600;line-height:21px;width:56px;text-align:center;white-space:nowrap;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.nbsum span b{font-weight:800}.nbsum.nbz span{background:rgba(251,248,239,.6)}.nbsum.nbw3 span{font-size:13px}
+.nb.on-air .nbg2,.nb.on-surface .nba2{opacity:.38}
+.nbp{display:inline-flex;align-items:center;gap:2px;height:22px;padding:0 5px 0 2px;background:#FBF8EF;border:2px solid var(--c);box-shadow:0 0 0 1.2px #191E21;border-radius:4px;position:relative;font-size:15px;font-weight:800;color:#191E21;line-height:1;font-family:inherit;margin:0 0 0 5px;min-height:0!important;opacity:1!important}
+html:root body #bbo .bbw .nb button.nbp{padding:0 5px 0 2px!important;background:#FBF8EF!important;border:2px solid var(--c)!important;color:#191E21!important;border-radius:4px!important;font:800 15px/1 'Barlow Condensed',Arial,sans-serif!important;letter-spacing:0!important;box-shadow:0 0 0 1.2px #191E21!important;filter:none!important;opacity:1!important}
+.nbp .ic{width:15px;height:15px;font-size:15px;fill:#191E21;color:#191E21}.nbp em{position:absolute;left:-7px;bottom:-5px;width:14px;height:9px;line-height:0;box-shadow:0 0 0 1px #191E21;overflow:hidden}.nbp em svg{width:14px;height:9px;display:block}
+.nbp .nbsw{font-size:12px;margin-left:3px}.nbtight .nbp{height:20px;font-size:13px;gap:1px;padding:0 3px 0 1px;margin-left:4px}.nbtight .nbp .ic{width:13px;height:13px;font-size:13px}
+.nbp.gone::after{content:'';position:absolute;left:0;top:0;bottom:0;width:18px;background:linear-gradient(20deg,transparent 45%,#a43833 45% 55%,transparent 55%)}.nblost .nbp,.nbsoft .nbp{margin-left:4px}.nblost{flex-wrap:wrap;align-content:center;gap:5px 0;padding:2px 0 4px}.nblost.nbmini{display:grid;grid-template-columns:1fr 1fr;gap:1px 2px;padding:1px 2px;align-items:center}.nbx{display:inline-flex;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:800;line-height:13px}.nbx svg{width:10px;height:7px;box-shadow:0 0 0 .8px #191E21}
+.nbp.hot{cursor:pointer;outline:2.5px solid #191E21;outline-offset:4px;box-shadow:0 0 0 1.2px #191E21,0 0 0 4.2px #fff,0 0 14px 11px rgba(255,255,255,.9)!important;z-index:2}
+.nbmk{display:flex;align-items:center;gap:2px;font-size:11.5px;font-weight:700;line-height:1;color:#1d1b13}.nbmk .ic{width:13px;height:13px;font-size:13px;color:#b3261a;fill:#b3261a}.nbmk .die{width:12px;height:12px}.nbmk .die.dw{background:#4a463c!important}
+.nbband{margin-top:5px;min-height:37px;background:#FBF8EF;border:1px solid #cdb98c;border-radius:6px}
+.nbband .nbflags{display:grid;grid-column:span 2;grid-template-columns:repeat(var(--ln),minmax(0,1fr));align-items:center;justify-items:center}
+.nbflags span{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:14px;line-height:1;white-space:nowrap}.nbflags svg{width:21px;height:14px;display:block;box-shadow:0 0 0 1px #191E21}.nbtight .nbflags span{flex-direction:column;gap:2px;font-size:12.5px}
+.nbband .nbfa{grid-column:span 8;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px;line-height:1.15;text-align:center;border-left:1px solid #cdb98c;border-right:1px solid #cdb98c}.nbfa b{font-size:15px;font-weight:800}.nbfa .die,.nbtot .die{width:13px;height:13px;vertical-align:-2px;margin:0 1px}
+.nbtot{margin-top:5px;min-height:28px;font-size:14px}.nbtot .nbwhy{grid-column:span 5;display:flex;align-items:center;justify-content:flex-end;gap:4px;font-weight:600;padding:0 4px;white-space:nowrap}.nbtot .nbwhy.al{justify-content:flex-start}
+.nbtot .nbt2{background:#24211a;color:#fff;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;gap:3px;white-space:nowrap}.nbt2 small{font-size:12px!important;font-weight:600;color:#fff}
+.nbtot .nbmm{grid-column:span 2;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:13.5px;line-height:1}
+.nbls{margin-top:4px;min-height:20px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;white-space:nowrap}.nbls>div{display:flex;align-items:center;gap:12px}.nbls span{display:inline-flex;align-items:center;gap:4px}.nbls svg{width:17px;height:11px;box-shadow:0 0 0 1px #191E21}
+.nbdone .nbsum span{display:none}.nbgone{visibility:hidden}
+
+/* one-hit rows (infantry on Offensive): one long bar in the softer shade, the same color as the wounded boxes (Jon, Dec 26) */
+.nblane[data-fxk]{background:var(--cs)}
+.nbmk.nbdv{display:block;text-align:center;line-height:11px}.nbp+.nbdv{font-size:10.5px}
+/* while the block board is open the message bar is slim and sits on the window's edge */
+body:has(#bbo:not([hidden]) .nb) #aiBar{bottom:4px}body:has(#bbo:not([hidden]) .nb) #aiBar .abRow{padding:2px 8px}body:has(#bbo:not([hidden]) .nb) #aiBar .abRow button{min-height:24px;padding:2px 9px}
+.nbsoft:has(.nbp+.nbdv){gap:0;justify-content:flex-start}
+.nbsoft:has(.nbdv) .nbp{padding:0 1px}
+/* one line in that bar, so the board keeps its size from roll to roll; the full text is in Recap and the battle log */
+body:has(#bbo:not([hidden]) .nb) #aiBar .abCap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* the narrow font holds everywhere on the board, also on the new-colors page, whose own font is wider and pushed words out of their boxes */
+html body:not(#_a):not(#_b):not(#_c):not(#_d) #bbo :is(.nb,.nbm) :is(b,span,small,button,label,div){font-family:'Barlow Condensed',Arial,sans-serif!important;letter-spacing:normal}
+html body:not(#_a):not(#_b):not(#_c):not(#_d) #bbo .nbm .btns button{font-family:inherit!important}
+
+/* lost units: the red line crosses the picture only, the count stands clear beside it */
+#bbo .nb .nbp.gone{gap:3px;padding:0 3px 0 1px;font-size:16px}
+/* steps without dice (stage finished, garrison, repairs and captures): the game's own words, close together, beside the button */
+.nbrest .nbsay{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:center;font-size:14px;line-height:1.2}
+#bbo .nbrest .nbsay>*{margin:0!important;font-size:14px!important;line-height:1.2!important;color:#1d1b13!important}
+#bbo .nbrest .nbsay .nbst{flex-basis:100%;font-size:15px!important;font-weight:800}
+.nbrest .nbsay .chk,.nbrest .nbsay .brow{display:inline-flex!important;align-items:center;gap:6px;border:0;padding:0;white-space:normal!important}.nbrest .nbsay .chk input{width:18px;height:18px;margin:0;flex:none}
+.nbrest .nbsay select{min-height:24px;padding:1px 4px;font-size:14px}
+#bbo .nbrest .nbsay>p:only-child{font-size:15px!important;font-weight:700}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -7452,7 +7533,7 @@ function gamePanel(){const g=G();if(!g)return '<h3>Play</h3><p class="muted">Sta
       return '<div class="eco'+(col?' col':'')+'" style="--n:'+NAT[n].color+'"><div class="mh"><span class="ntok" style="--n:'+NAT[n].color+'"><b>'+esc(NAT[n].short||n)+'</b></span>'+(red?'<span class="zc" style="background:#d23b2f">No income</span>':'')+(col?'<small class="muted">collapsed</small>':'')+'</div><div class="ecor">'
         +['o','i','s'].map(k=>'<span class="rc2 '+k+'"><b>'+r[k]+'</b><small>'+({o:'Oil',i:'Iron',s:'OSR'})[k]+(g.collected?'':' <em>+'+(red?0:x[k])+'</em>')+'</small></span>').join('')+'</div>'+(g.collected||col?'':vaIncWhy(n))+'</div>'}).join('')+'</div>';
     h+=g.collected?'<p class="okline">'+ic('i-star')+' Income collected for every nation.</p>':'';
-    h+='<div class="btns">'+(g.collected?'':'<button id="gCollect" class="pri big">Collect income</button>')+'<button id="gNext"'+(g.collected?' class="pri big"':'')+'>Go to Planning →</button></div><p class="muted tiny">Tip: you can split or merge stacks on the map during this phase.</p>'}
+    h+='<div class="btns ecobtns">'+(g.collected?'':'<button id="gCollect" class="pri big">Collect income</button>')+'<button id="gNext"'+(g.collected?' class="pri big"':'')+'>Go to Planning →</button></div><p class="muted tiny">Tip: you can split or merge stacks on the map during this phase.</p>'}
   if(g.phase===2){if(!g.locked){const n=g.active;
       h+='<div class="ntabs otabs">'+PLAY_NATIONS.filter(x=>!(g.collapsed&&g.collapsed[x])).map(x=>{const k=ordUsed(x),L=ORDER_LIMIT(x);return '<button data-nat="'+x+'" class="ntok'+(x===n?' on':'')+(isHumanNat(x)?'':' cpu')+'" style="--n:'+NAT[x].color+';--nt:'+inkOn(NAT[x].color)+'" title="'+esc(NAT[x].name||x)+(isHumanNat(x)?'':' (computer)')+'">'+natFlag(x)+'<b>'+esc(NAT[x].short||x)+'</b><span class="tcnt'+(k>=L?' full':'')+'">'+(natLocked('orders',x)?'🔒':(typeof aiSealed==='function'&&aiSealed(x))?'–':k+'/'+L+(k>=L?' full':''))+'</span></button>'}).join('')+'</div>';
       const h0=h.length,sealed=typeof aiSealed==='function'&&aiSealed(n);const os=g.orders[n]||[];h+='<div class="pcard"><div class="lab">'+ic('i-chev')+' '+esc(NAT[n].name)+' · ORDERS <span class="sp"></span><span class="capm'+(ordUsed(n)>=ORDER_LIMIT(n)?' over':'')+'">'+ordUsed(n)+' / '+ORDER_LIMIT(n)+'</span></div>';
@@ -7787,7 +7868,7 @@ function stageDice(B,sd,stage){let n=0;for(const r of B.rows){if(r.side!==sd)con
 function openStage(stage){const g=G(),B=g.combat.battle;const first=turnRank(B.cmdr.Axis)<=turnRank(B.cmdr.Allies)?'Axis':'Allies';
   let fa=null;if(stage==='surface'){const types=B.board==='land'?LANDT:NAVT;const cnt=sd=>new Set(B.rows.filter(r=>r.side===sd&&types.includes(r.type)&&aliveCount(B,r)>0).map(r=>r.type)).size;
     const a=cnt('Axis'),b=cnt('Allies');fa=SXV('forceAdv')==='off'?null:a>b?'Axis':b>a?'Allies':null;B._gap=Math.abs(a-b)}
-  B.stage={name:stage,dice:{Axis:stageDice(B,'Axis',stage),Allies:stageDice(B,'Allies',stage)},fa,turn:first,roll:null};
+  B.stage={name:stage,dice:{Axis:stageDice(B,'Axis',stage),Allies:stageDice(B,'Allies',stage)},fa,turn:first,roll:null,src:nbSrc(B),ty:[nbTypes(B,'Axis'),nbTypes(B,'Allies')]};
   // Force Advantage Batch Cap (rulebook optional rule, p.31): the side with fewer unit types is limited to 2 batches (1 fewer) or 1 batch (2+ fewer)
   let capNote='';if(stage==='surface'&&fa&&SC.settings.batchCap){const weak=OTHER(fa),cap=B._gap>=2?batchN():2*batchN();if(B.stage.dice[weak]>cap){B.stage.dice[weak]=cap;capNote=' · Batch Cap: '+weak+' limited to '+cap+' dice'}}
   B.stage.left=Object.assign({},B.stage.dice);
@@ -8290,7 +8371,114 @@ function rowDice(B,sd,type,stc,setup){const [a,s2]=BB[B.board][type][stc];let n=
 // Battle board mock-up (Dec 26): the unit symbols are wrapped in the worn-ink filter (#inkw), which turns them to speckle at board size.
 // The board uses copies of the same symbols without it (ub-inf, ub-tank ...); the map and the stacks keep the originals.
 let UB_DONE=false;function ubSprite(){if(UB_DONE||!BB_PIECES)return;try{const syms=[...document.querySelectorAll('symbol[id^="u-"]')];if(!syms.length)return;for(const sy of syms){const id='ub-'+sy.id.slice(2);if(document.getElementById(id))continue;const c=sy.cloneNode(true);c.id=id;c.querySelectorAll('[filter]').forEach(x=>x.removeAttribute('filter'));sy.parentNode.appendChild(c)}UB_DONE=true}catch(e){}}
-function bbBoard(B,targ,enemy){ubSprite();const setup=B.step==='setup',st=B.stage;
+// Battle board, blocks arranged like the board game's battle board, in our own look (Dec 26 mock-up for the build).
+// Looks only: no dice, hit or stance rule is changed. Every number and word comes from the game's own tables (BB, SXV, UCOL, hOrd), so scenario
+// numbers, closed stances and custom stances show as they are. Windows 820 px wide or less keep the board they have today.
+const NB_ON=true;
+let NB_RAW=false;   // true while the game's own bbMiddle is asked for its words and buttons
+const nbUse=()=>NB_ON&&!NB_RAW&&innerWidth>820;
+const NB_COL={y:'yellow',b:'blue',g:'green',r:'red',k:'black',w:'white'};
+const nbKinds=B=>B.board==='land'?'ground units':'ships';
+const nbAt=B=>B.board==='land'?'Ground':'Surface';
+const nbNm=(B,n)=>n==='Neutral'&&B.board==='land'?esc((T(B.id)||{}).Name||natS(n)):natS(n);
+const nbU=t=>'ub-'+(t==='cfr'?'ftr':t);
+// a nation's flag; an army with no flag (a neutral) gets a plain grey mark with N, and its name stands beside the same mark in the band
+const nbFlag=n=>(typeof natFlag==='function'&&natFlag(n))||'<svg class="nflag" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#5d5a50"/><text x="15" y="17" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="19" fill="#fff">N</text></svg>';
+function nbPc(type,n,nat,attr,cls,tail,tag){tag=tag||'span';return '<'+tag+' class="nbp'+(cls?' '+cls:'')+'"'+(attr||'')+'>'+ic(nbU(type))+n+(nat?'<em title="'+esc(natS(nat))+'">'+nbFlag(nat)+'</em>':'')+(tail||'')+'</'+tag+'>'}
+// while stances are being set: the battle as it would open now
+function nbRows(B){if(B.step!=='setup')return B;const b={board:B.board,id:B.id,stance:B.stance,escort:B.escort,cmdr:B.cmdr,side0:B.side0,rows:[]};buildRows(b);b.steps=planSteps(b);return b}
+function nbCount(R,sd,t,s){let n=0;for(const r of R.rows)if(r.side===sd&&r.type===t&&r.stance===s)n+=aliveCount(R,r);return n}
+// dice are counted once, when a stage opens (rulebook p.16). openStage keeps that count in stage.src, so the rows go on adding up to the total
+function nbSrc(B){const o={};for(const sd of ['Axis','Allies'])for(const [t,s] of brows(B.board))o[sd+'|'+t+'|'+s]=nbCount(B,sd,t,s);return o}
+function nbTypes(R,sd){const T=R.board==='land'?LANDT:NAVT;return new Set(R.rows.filter(r=>r.side===sd&&T.includes(r.type)&&aliveCount(R,r)>0).map(r=>r.type)).size}
+function nbFA(B,R){const st=B.stage;if(st&&st.name==='surface'&&st.ty)return {side:st.fa,a:st.ty[0],l:st.ty[1]};const a=nbTypes(R,'Axis'),l=nbTypes(R,'Allies');return {side:SXV('forceAdv')==='off'||!a||!l?null:a>l?'Axis':l>a?'Allies':null,a,l}}
+// one side's dice in one stage: units, port, and any limit that bites
+function nbSum(B,R,src,sd,stage){let n=0;for(const [t,s] of brows(B.board)){if(stage!=='air'&&t==='bmb'&&s==='Strategic')continue;n+=(BB[B.board][t][s][stage==='air'?0:1]||0)*(src?src[sd+'|'+t+'|'+s]||0:nbCount(R,sd,t,s))}
+  const port=stage!=='air'&&n>0&&portAdv(R,sd)&&(src||sideUnits(R,sd,NAVT)>0)?SXV('portDice'):0,max=SXV('stageMax');let tot=n+port,cap='';if(tot>max){tot=max;cap='limit '+max}
+  const f=nbFA(B,R);if(stage!=='air'&&f.side&&f.side!==sd&&SC.settings.batchCap){const c=Math.abs(f.a-f.l)>=2?batchN():2*batchN();if(tot>c){tot=c;cap='Batch Cap: '+c}}return {n,port,tot,cap}}
+function nbSide(B,R,src,sd,type,stc,NN,targ,setup){const hp=BB[B.board][type][stc][2],key=type+'|'+stc,ax=sd==='Axis';const [a,s0]=BB[B.board][type][stc],s=type==='bmb'&&stc==='Strategic'?0:s0;let lane='',wound='',light='',lost='',nL=0;
+  if(setup){const cnt=B.stance[sd][type]||{},opts=Object.keys(BB[B.board][type]),n=cnt[stc]||0;if(n){const can=opts.length>1&&sideHuman(B,sd),nx=opts[(opts.indexOf(stc)+1)%opts.length];
+      lane=nbPc(type,n,'',' data-tap="'+sd+'|'+type+'|'+opts.slice(0,opts.indexOf(stc)).reduce((q,o)=>q+(cnt[o]||0),0)+'"'+(can?' title="Tap: one unit moves to '+(STANCE_LABEL[nx]||nx)+'"':opts.length<2?' disabled':''),'',can?'<span class="nbsw">'+(opts.indexOf(nx)>opts.indexOf(stc)?'▼':'▲')+'</span>':'','button')}}
+  else{const by={},dm=[],dead={};let esc0=0,alv=0;for(const r of B.rows){if(r.side!==sd||r.type!==type||r.stance!==stc)continue;alv+=aliveCount(B,r);r.u.forEach((d,i)=>{if(r.esc[i])esc0++;else if(d>=hp)dead[r.nat]=(dead[r.nat]||0)+1;else if(d>0)dm.push([r.nat,d]);else by[r.nat]=(by[r.nat]||0)+1})}
+    const can=!!(targ&&targ.includes(key)&&alv),at=n=>' data-tg="'+key+'" data-tn="'+n+'"';
+    lane=NN.map(n=>'<div>'+(by[n]?nbPc(type,by[n],n,can&&!dm.length?at(n):'',can&&!dm.length?'hot':''):'')+'</div>').join('');
+    for(const [n,d] of dm){const p=nbPc(type,hp>3&&d<hp-1?d+'/'+hp:'',n,can?at(''):'',can?'hot':'');if(d>=hp-1)wound+=p;else light+=p}
+    if(esc0)wound+='<span class="nbmk nbdv">'+esc0+(wound?'<br>':' ')+'dived</span>';
+    const ks=Object.keys(dead);nL=ks.length;lost=nL>1?ks.map(n=>'<span class="nbx" title="'+esc(natS(n))+' lost '+dead[n]+'">'+nbFlag(n)+'<b>'+dead[n]+'</b>'+'</span>').join(''):ks.map(n=>nbPc(type,dead[n],n,'','gone')).join('')}
+  // what the wound box means, from the rules in play: a red cross (needs repair), white dice hit here, or a submarine that dives
+  const mk=type==='sub'&&SXV('subDive')?'<span class="nbmk">dives</span>':'<span class="nbmk" title="Damaged: needs repair'+(SXV('white')==='damaged'?', and white dice can hit it':'')+'">'+ic('i-med')+(SXV('white')==='damaged'?dieHTML('w'):'')+'</span>';
+  const cnt=setup?nbCount(R,sd,type,stc):src?src[sd+'|'+key]||0:nbCount(R,sd,type,stc);
+  const sum=(v,c)=>{const t=cnt+'×'+v+'='+cnt*v;return '<div class="nbc nbfull nbsum '+c+(v?'':' nbz')+(t.length>6?' nbw3':'')+'">'+(cnt?'<span>'+(v?cnt+'×'+v+'=<b>'+cnt*v+'</b>':'0')+'</span>':'')+'</div>'};
+  const w=hp<2?3:hp<3?2:1;   // no wound box: one long bar; one box; or a light-damage box as well
+  const cells=['<div class="nbc nblost'+(nL>1?' nbmini':'')+'" data-fxk="'+sd+'|'+key+'|el">'+lost+'</div>'];if(hp>1)cells.push('<div class="nbc nbsoft" data-fxk="'+sd+'|'+key+'|dm">'+(wound||mk)+'</div>');if(hp>2)cells.push('<div class="nbc nbsoft"'+'>'+light+'</div>');
+  cells.push('<div class="nbc nbfull nblane" style="grid-column:span '+w+';--ln:'+NN.length+'"'+(hp<2?' data-fxk="'+sd+'|'+key+'|dm"':'')+'>'+lane+'</div>');
+  return ax?[cells.join(''),sum(a,'nba2')+sum(s,'nbg2')]:[cells.reverse().join(''),sum(a,'nba2')+sum(s,'nbg2')]}
+// row colors: the dice's own, or the new-colors page's pairs (NC_ROW) where that page is loaded
+function nbHex(t){const c=DIE_HEX[UCOL[t][0]],n=typeof NC_ROW==='object'&&NC_ROW?NC_ROW[String(c).toLowerCase()]:null;return n||[c,mixWhite(c,.62)]}
+function nbBoard(B,targ,enemy){ubSprite();const setup=B.step==='setup',st=B.stage,on=st&&!st.over?st.name:'',R=nbRows(B),src=st&&st.src||null,G2=nbAt(B);
+  const done=!!B.debrief||!!B.garrison||!!(st&&st.over&&st.name==='surface');   // nothing left to roll here: no sums, no totals
+  const pres=sd=>[...new Set(SC.cmds.filter(c=>c.At===B.id&&cmdSide(c)===sd&&unitTotal(c)>0).map(c=>c.Nation))].sort((a,b)=>turnRank(a)-turnRank(b));
+  const NA=setup?['*']:bbNats(B,'Axis'),NL=setup?['*']:bbNats(B,'Allies'),FA_=setup?pres('Axis'):NA,FL_=setup?pres('Allies'):NL,tight=Math.max(FA_.length,FL_.length)>=3;
+  let h='<div class="nb'+(on?' on-'+on:st&&st.over&&!done?' on-surface':'')+(done?' nbdone':'')+(tight?' nbtight':'')+'">';
+  const w=(B.debrief||B.raid||B.garrison||B.convoy)?null:winChance(B),pc=x=>Math.round(x*100);
+  h+='<div class="nbtop"><b class="ax">AXIS</b>'+(w?'<span>wins '+pc(w.Axis)+'%</span><span class="nbwin"><i class="a" style="width:'+w.Axis*100+'%"></i><i class="n" style="width:'+w.none*100+'%"></i><i class="l" style="width:'+w.Allies*100+'%"></i></span><span>both sides survive '+pc(w.none)+'%</span><span class="nbwin" style="flex:0 0 1px"></span><span>wins '+pc(w.Allies)+'%</span>':'<span style="flex:1"></span>')+'<b class="al">ALLIES</b></div>';
+  const H=(t,x,c)=>'<div class="nbh'+(c?' '+c:'')+'"'+(x?' style="grid-column:span '+x+'"':'')+'>'+t+'</div>',aOn=on==='air'?'on':'',sOn=on==='surface'?'on':'';
+  const sums=H('Air<br>dice',0,aOn)+H(G2+'<br>dice',0,sOn),half=H('Lost')+H('Dam-<br>aged')+H(''),plateH=H('Unit and<br>stance');
+  h+='<div class="nbgrid">'+half+H('')+plateH+sums+H('Each, at<br>planes',0,aOn)+H('Each, at<br>'+(B.board==='land'?'land':'ships'),0,sOn)+sums+plateH+H('')+H('')+H('Dam-<br>aged')+H('Lost')+'</div>';
+  // blocks: one per unit type, its stances stacked, the name plate beside the numbers on both sides
+  const rows=brows(B.board),blocks=[];for(const [t,s] of rows){const l=blocks[blocks.length-1];if(l&&l[0]===t)l[1].push(s);else blocks.push([t,[s]])}
+  const lab=s=>s==='Submarine'?'':(STANCE_LABEL[s]||s);
+  const solo=t=>Object.keys(sxTB().full[B.board][t]||{}).length===1;   // a unit that only ever has one stance here needs no stance name
+  const plate=(t,ss)=>'<div class="nbplate'+(ss.length===1?' one':ss.length>2?' many':'')+'" style="grid-row:span '+ss.length+'">'+(ss.length===2?'<span>'+lab(ss[0])+'</span><b>'+ic(nbU(t))+UNAME[t]+'</b><span>'+lab(ss[1])+'</span>':ss.length>2?ss.map((s,i)=>'<div class="nbr3">'+(i?'':'<b>'+ic(nbU(t))+UNAME[t]+'</b>')+'<span>'+lab(s)+'</span></div>').join(''):'<b>'+ic(nbU(t))+UNAME[t]+'</b>'+ss.map(s=>lab(s)&&!solo(t)?'<span>'+lab(s)+'</span>':'').join(''))+'</div>';
+  const band=()=>{const f=nbFA(B,R),mode=SXV('forceAdv'),bad=f.side?OTHER(f.side):null,fl=(N,sd)=>'<div class="nbflags" style="--ln:'+N.length+'">'+N.map(n=>'<span>'+nbFlag(n)+nbNm(B,n)+'</span>').join('')+'</div>';const sp='<div style="grid-column:span 2"></div>';
+    const t=B.garrison?'<b>No enemy units here</b><span>Only the garrison force rolls</span>':done?'<b>The fighting is over</b>':mode==='off'?'<b>No Force Advantage in this scenario</b>':!f.side?'<b>Force Advantage: nobody</b><span>'+(f.a&&f.l?'Both sides have '+f.a+' kind'+(f.a===1?'':'s')+' of '+nbKinds(B):'Only one side has '+nbKinds(B))+'</span>'
+      :'<b>Force Advantage: '+f.side+', '+(f.side==='Axis'?f.a+' kinds of '+nbKinds(B)+' to '+f.l:f.l+' kinds of '+nbKinds(B)+' to '+f.a)+'</b><span>'+bad+' '+(mode==='std'?dieHTML('k')+' black and ':'')+dieHTML('w')+' white '+G2.toLowerCase()+' dice miss</span>';
+    return '<div class="nbgrid nbband">'+sp+fl(FA_,'Axis')+'<div class="nbfa">'+t+'</div>'+fl(FL_,'Allies')+sp+'</div>'};
+  let banded=false;
+  for(const [t,ss] of blocks){if(!isAirT(t)&&!banded){h+=band();banded=true}const [cf,cs]=nbHex(t);h+='<div class="nbgrid nbu" style="--c:'+cf+';--cs:'+cs+'">';
+    ss.forEach((s,i)=>{const [a,s0]=BB[B.board][t][s],strat=t==='bmb'&&s==='Strategic';const A=nbSide(B,R,src,'Axis',t,s,NA,enemy==='Axis'?targ:null,setup),L=nbSide(B,R,src,'Allies',t,s,NL,enemy==='Allies'?targ:null,setup);
+      h+=A[0]+(i?'':plate(t,ss))+A[1]+'<div class="nbn air nba2'+(a?'':' nbnil')+'">'+(a||'')+'</div>'+(strat?'<div class="nbn raid" title="Bombing raid: '+nDice(SXV('raidDice'))+' for each bomber, at the land itself">raid '+SXV('raidDice')+'</div>':'<div class="nbn sur nbg2'+(s0?'':' nbnil')+'">'+(s0||'')+'</div>')+L[1]+(i?'':plate(t,ss))+L[0]});
+    h+='</div>'}
+  // the rows add down to the dice each side rolls, with what was added or cut
+  const has=k=>(R.steps||B.steps||[]).includes(k),S={};for(const sd of ['Axis','Allies'])S[sd]={air:nbSum(B,R,on==='air'?src:null,sd,'air'),surface:nbSum(B,R,on==='surface'?src:null,sd,'surface')};
+  const cell=(sd,k,c)=>'<div class="nbt2 '+c+'">'+(on===k?(st.left[sd]!==st.dice[sd]?st.left[sd]+' <small>of '+st.dice[sd]+'</small>':st.dice[sd]):has(k)?S[sd][k].tot:0)+'</div>';
+  const why=sd=>{const mk=long=>['air','surface'].map(k=>{const t=S[sd][k];if(!has(k)||(on&&on!==k)||!(t.port||t.cap))return '';return (k==='air'?'Air':G2)+' '+t.n+(long?' from units':'')+(t.port?' + '+t.port+(long?' for Port Advantage':' port'):'')+(t.cap?', '+t.cap:'')}).filter(Boolean).join(' · ');const x=mk(true);return x.length>62?mk(false):x};
+  h+='<div class="nbgrid nbtot'+(done?' nbgone':'')+'"><div class="nbwhy">'+why('Axis')+'</div>'+cell('Axis','air','nba2')+cell('Axis','surface','nbg2')+'<div class="nbmm">'+(on?'dice left':'dice<br>to roll')+'</div>'+cell('Allies','air','nba2')+cell('Allies','surface','nbg2')+'<div class="nbwhy al">'+why('Allies')+'</div></div>';
+  if(setup)h+='<div class="nbls"></div>';else{const L=(sd,N)=>{const P={};for(const r of B.rows)if(r.side===sd)r.u.forEach((d,i)=>{if(!r.esc[i]&&d>=BB[B.board][r.type][r.stance][2])P[r.nat]=(P[r.nat]||0)+(CAS_PTS[r.type]||0)});const t='<b>'+sd+' losses: '+Object.values(P).reduce((a,b)=>a+b,0)+' casualty points</b>',l=N.length>1?N.filter(n=>P[n]).map(n=>'<span>'+nbFlag(n)+nbNm(B,n)+' '+P[n]+'</span>').join(''):'';return '<div>'+(sd==='Axis'?t+l:l+t)+'</div>'};h+='<div class="nbls">'+L('Axis',NA)+L('Allies',NL)+'</div>'}
+  return h+'</div>'}
+let NB_SAID='';
+// the game's own words and buttons for this step, so whoever may roll and what the button says always follow the game (a neutral led by a player too)
+function nbOwn(B){let h='';NB_RAW=true;try{h=bbMiddle(B)}finally{NB_RAW=false}const t=document.createElement('template');t.innerHTML=h;return t.content}
+// steps that aren't rolling: the game's own words on the left, its buttons top right like every other step
+function nbRest(B){const t=nbOwn(B),bt=[...t.querySelectorAll('.btns')].map(b=>{const x=b.innerHTML;b.remove();return x}).join(''),m=t.querySelector('.mid')||t,s=m.querySelector('.stg');if(s){const b=document.createElement('b');b.className='nbst';b.innerHTML=s.innerHTML;s.replaceWith(b)}
+  return '<div class="nbm nbrest"><div class="nbsay">'+(m.innerHTML||'')+'</div><div class="btns">'+bt+'</div></div>'}
+function nbMiddle(B){const st=B.stage;
+  if(B.step==='setup'){const hs=['Axis','Allies'].filter(sd=>sideHuman(B,sd));
+    return '<div class="nbm"><div class="nbsay">'+(hs.length?(NB_SAID&&NB_SAID.id===B.id?NB_SAID.t:'<b>Set stances for '+(hs.length===2?'both sides':'the '+hs[0])+'.</b> Tap a unit: one moves the way its arrow points. The big numbers are the dice one unit rolls in that stance, at planes and at '+nbKinds(B)+'.'+(hs.length===1?(neutralSide(B,OTHER(hs[0]))?' '+esc(neutralName(B))+' sets its own stances.':' The computer sets the '+OTHER(hs[0])+' stances.'):'')):'The computer sets the stances.')+'</div><div class="btns">'
+      +(B.board==='sea'?['Axis','Allies'].filter(sd=>B.stance[sd].cru&&BB.sea.cru.Escort).map(sd=>'<label class="chk'+(sideHuman(B,sd)?'':' cpu')+'"><input type="checkbox" data-besc="'+sd+'"'+(B.escort[sd]?' checked':'')+(sideHuman(B,sd)?'':' disabled title="The computer chose this"')+'><span>'+sd+' escorts take hits<br>for battleships, carriers</span></label>').join(''):'')+'<button id="bAutoSt">Auto stances</button><button id="bGo" class="pri">Start battle →</button></div></div>'}
+  if(!st||st.over)return nbRest(B);
+  const own=nbOwn(B),G2=nbAt(B),nm=st.name==='air'?'Air stage':G2+' stage',R=st.roll,tgt=st.name==='air'?'planes':nbKinds(B);
+  if(!R){let sd=st.turn;if(!st.left[sd])sd=OTHER(sd);const k=Math.min(batchN(),st.left[sd]),rb=own.querySelector('#bRoll'),ab=own.querySelector('#bAutoStage'),me=!!rb,bk=SXV('black'),wt=SXV('white'),same=Object.keys(UCOL).every(t=>String(UCOL[t]).length===1);
+    return '<div class="nbm"><div class="nbsay"><b>'+nm+'.</b> Only '+tgt+' can be hit. '+(same?'A die hits rows of its own color. ':'')+(bk==='miss'?'':dieHTML('k').replace('class="die','style="width:14px;height:14px;vertical-align:-2px" class="die')+' Black hits any'+(bk==='extra'?', twice':'')+'. ')+(wt==='miss'?'':wt==='any'?'White hits any.':'White finishes a damaged unit.')+(me?'':' <b>'+(neutralSide(B,sd)?esc(neutralName(B))+' rolls '+k+'.':'The computer rolls '+k+' for the '+sd+'.')+'</b>')+'</div><div class="btns">'+(me?(ab?'<button id="bAutoStage">'+ab.innerHTML+'</button>':'')+'<button id="bRoll" class="pri">'+rb.innerHTML+'</button>':'')+'</div></div>'}
+  R.used=R.used||[];const me=!!own.querySelector('#bDone'),hb=own.querySelector('.handp b'),who=hb&&/^(.+?): (place|nothing)/.exec(hb.textContent),en=OTHER(R.side),left=usableCount(B,R),cur=curDie(B,R),bad=st.name==='surface'&&st.fa===en;
+  const say=f=>{if(faMiss(bad,f))return ['miss: '+en+' have Force Advantage',0];const live=[...new Set(B.rows.filter(r=>r.side===en&&stageTargets(st.name,r.type)&&aliveCount(B,r)>0).map(r=>r.type))];
+    if(f==='k')return SXV('black')==='miss'?['miss',0]:['hit any unit'+(SXV('black')==='extra'?', twice':''),1];if(f==='w')return SXV('white')==='miss'?['miss',0]:SXV('white')==='any'?['hit any unit',1]:hitOptions(B,en,st.name,'w').length?['finish a damaged unit',1]:['no damaged unit to finish yet',0];
+    const t=live.filter(u=>UCOL[u].includes(f));return t.length?['hit '+t.map(u=>UNAME[u]).join(', '),1]:['nothing of that color to hit',0]};
+  return '<div class="nbm nbroll"><div class="nbl1"><div class="nbsay"><b>'+nm+': '+(who?esc(who[1]):me?natS(B.cmdr[R.side]||'')+' ('+R.side+')':R.side)+' rolled '+R.faces.length+'.</b> '+(me?(cur?'<b>Place '+left+' hit'+(left===1?'':'s')+'.</b> Now '+NB_COL[cur.f]+': tap a glowing unit.':'<b>Every die missed.</b>'):(neutralSide(B,R.side)?'These hits are placed for '+esc(neutralName(B))+'.':'The computer places these hits.'))+'</div>'+(me?'<div class="btns"><button id="bDone">Done (rest miss)</button></div>':'')+'</div><div class="dice">'
+    +hOrd().map(f=>{const I=R.faces.map((x,i)=>x===f?i:-1).filter(i=>i>=0);if(!I.length)return '';const [t,ok]=say(f);return '<div class="nbg'+(ok?'':' no')+(cur&&cur.f===f?' cur':'')+'"><span>'+I.map(i=>'<span class="dz'+(R.used[i]&&ok?' dead':'')+(cur&&cur.i===i?' cur':'')+'">'+dieHTML(f,false,i)+'</span>').join('')+'</span><span class="nbt"><b>'+I.length+' '+NB_COL[f]+'</b><span>'+t+'</span></span></div>'}).join('')+'</div></div>'}
+// after a tap in Set stances: what that unit rolls now, and what it rolled before
+function nbTapped(B,sd,k,from,to){const x=BB[B.board][k][from],y=BB[B.board][k][to],p=(l,a,b)=>'<b>'+b+'</b> '+l+(a===b?'':' (was '+a+')'),z=k==='bmb'&&to==='Strategic';
+  NB_SAID={id:B.id,t:'<b>1 '+UNAME[k]+' is now '+(STANCE_LABEL[to]||to)+'.</b> It rolls '+p('at planes',x[0],y[0])+(z?', and '+nDice(SXV('raidDice'))+' in the bombing raid':', '+p('at '+nbKinds(B),from==='Strategic'?0:x[1],y[1]))+'. It is lost after '+p('hit'+(y[2]===1?'':'s'),x[2],y[2])+'.'+(k==='cru'&&to==='Escort'?' It can take hits for battleships and carriers.':'')}}
+// one size for the whole battle: every step has the same height (NB_PANEL for the panel on top), so only a new battle or a new window size changes it.
+// NB_BAR is the room kept free at the bottom for the message bar (aiBar), shown or not
+const NB_PANEL=91,NB_BAR=42;let NB_FIT={k:'',z:1};
+function nbFit(el,w){const g=G(),B=g&&g.combat&&g.combat.battle,k=[g&&g.gid,g&&g.round,B&&B.id,innerWidth,innerHeight].join('|');w.classList.add('nbw');w.style.maxWidth='';el.style.paddingBottom=NB_BAR+'px';
+  const p=w.querySelector('.nbm'),tot=w.querySelector('.nbtot.nbgone');
+  if(NB_FIT.k!==k){w.style.zoom='';const b=w.querySelector('.bbg2'),need=b.offsetTop-w.offsetTop+b.offsetHeight-(p?p.offsetHeight-NB_PANEL:0)+12;NB_FIT={k,z:Math.max(.7,Math.min(1.35,(innerHeight-16-NB_BAR)/need,(innerWidth-20)/1186))}}
+  w.style.zoom=NB_FIT.z;if(tot&&p&&p.offsetHeight>NB_PANEL+1)tot.style.display='none';   // a long debrief takes the empty totals row's place
+  el.classList.add('fit')}
+
+function bbBoard(B,targ,enemy){if(nbUse())return nbBoard(B,targ,enemy);ubSprite();const setup=B.step==='setup',st=B.stage;
   const rows=brows(B.board),FA_ROW=rows.findIndex(([u])=>!isAirT(u));   // every stance row, units or not (Jon, Dec 24: "the habits are strong")
   const present=sd=>[...new Set(SC.cmds.filter(c=>c.At===B.id&&cmdSide(c)===sd&&unitTotal(c)>0).map(c=>c.Nation))].sort((a,b)=>turnRank(a)-turnRank(b));
   const NA=setup?['*']:bbNats(B,'Axis'),NL=setup?['*']:bbNats(B,'Allies');const wA=Math.max(1.4,NA.length*.75),wL=Math.max(1.4,NL.length*.75);
@@ -8320,7 +8508,7 @@ function bbBoard(B,targ,enemy){ubSprite();const setup=B.step==='setup',st=B.stag
   if(!setup){const tot=sd=>{let p=0;for(const r of B.rows){if(r.side!==sd)continue;const hh=BB[B.board][r.type][r.stance][2];for(let i=0;i<r.u.length;i++)if(!r.esc[i]&&r.u[i]>=hh)p+=CAS_PTS[r.type]||0}return p};
     h+='<div class="rw ft">'+bbLosses(B,'Axis',NA)+'<div class="mid2 lmid"><span class="un">'+ic('i-boom','bm')+' Casualty pts</span><span class="vals"><span>Axis <b>'+tot('Axis')+'</b></span><span>Allies <b>'+tot('Allies')+'</b></span></span></div>'+bbLosses(B,'Allies',NL)+'</div>'}
   return BB_PIECES?(h+'</div>').replace(/href="#u-/g,'href="#ub-'):h+'</div>'}   // battle board only: the unit symbols without the worn-ink filter (see ubSprite)
-function bbMiddle(B){const g=G(),st=B.stage;let h='';
+function bbMiddle(B){if(nbUse()&&!B.raid&&!B.convoy)return nbMiddle(B);const g=G(),st=B.stage;let h='';
   if(B.step==='setup'){const hs=['Axis','Allies'].filter(sd=>sideHuman(B,sd));return '<div class="mid"><p>'+(hs.length===2?'Set stances for both sides: tap a unit to switch its stance.':hs.length===1?'Set stances for the '+hs[0]+': tap a unit to switch its stance. '+(neutralSide(B,OTHER(hs[0]))?esc(neutralName(B))+' sets its own stances.':'The computer sets the '+OTHER(hs[0])+' stances.'):'The computer sets the stances.')+'</p><div class="btns"><button id="bAutoSt">Auto stances</button>'+(B.board==='sea'?['Axis','Allies'].filter(sd=>B.stance[sd].cru&&BB.sea.cru.Escort).map(sd=>'<label class="chk'+(sideHuman(B,sd)?'':' cpu')+'"><input type="checkbox" data-besc="'+sd+'"'+(B.escort[sd]?' checked':'')+(sideHuman(B,sd)?'':' disabled title="The computer chose this"')+'> '+sd+' escorts shield capital ships'+(sideHuman(B,sd)?'':' <span class="muted">(computer\'s choice)</span>')+'</label>').join(''):'')+'<button id="bGo" class="pri">Start battle →</button></div></div>'}
   if(st&&!st.over){h+='<div class="mid"><div class="stg">'+(st.name==='air'?'AIR STAGE':B.board==='land'?'GROUND STAGE':'SURFACE STAGE')+(st.fa?' <span class="badge">'+st.fa+' Force Advantage</span>':'')+(st.name==='surface'&&portAdv(B,'Axis')?' <span class="badge">Axis Port Advantage</span>':'')+(st.name==='surface'&&portAdv(B,'Allies')?' <span class="badge">Allies Port Advantage</span>':'')+'</div>';
     h+='<div class="dl"><span>Axis <b>'+st.left.Axis+'</b> dice left</span><span>Allies <b>'+st.left.Allies+'</b> dice left</span></div>';
@@ -8510,7 +8698,7 @@ function renderBoard(){let el=document.getElementById('bbo');if(el&&typeof TUMBL
     tapConfirm(ab,'Tap again to auto-resolve',()=>{bbSel=null;const B2=G().combat.battle,R2=B2&&B2.stage&&B2.stage.roll;if(R2&&sideHuman(B2,R2.side))return toast('Place this roll\'s hits first: tap a glowing unit for each die.');handBattle()})});
   on('bAutoSt',()=>{const S=sidesAt(B.id);for(const sd of ['Axis','Allies'])for(const k in B.stance[sd]){const tot=Object.values(B.stance[sd][k]).reduce((a,b)=>a+b,0);B.stance[sd][k]=autoStance(B,sd,k,tot,S)}commit();renderAll()});
   el.querySelectorAll('[data-tap]').forEach(b=>b.addEventListener('click',()=>{const [sd,k,idx]=b.dataset.tap.split('|');if(!sideHuman(B,sd))return toast(neutralSide(B,sd)?neutralName(B)+' sets its own stances.':'The computer sets the '+sd+' stances.');const opts=Object.keys(BB[B.board][k]);if(opts.length<2)return;const cnt=B.stance[sd][k];let at=+idx,j=0;while(j<opts.length-1&&at>=(cnt[opts[j]]||0)){at-=cnt[opts[j]]||0;j++}   // the unit tapped goes to its next stance
-    if(!((cnt[opts[j]]||0)>0))return;const nx=opts[(j+1)%opts.length];cnt[opts[j]]--;cnt[nx]=(cnt[nx]||0)+1;commit();renderAll()}));
+    if(!((cnt[opts[j]]||0)>0))return;const nx=opts[(j+1)%opts.length];nbTapped(B,sd,k,opts[j],nx);cnt[opts[j]]--;cnt[nx]=(cnt[nx]||0)+1;commit();renderAll()}));
   el.querySelectorAll('[data-besc]').forEach(i=>i.addEventListener('change',()=>{if(!sideHuman(B,i.dataset.besc)){i.checked=!!B.escort[i.dataset.besc];return}B.escort[i.dataset.besc]=i.checked;commit()}));
   on('bGo',()=>{B.step='run';confirmSetup()});
   // Jon Dec 26 ("the dice kept rolling after hitting all stacks"): a roll with nothing left to hit used to move the battle on at once while the dice were still tumbling; now it waits for them to land
@@ -8529,7 +8717,7 @@ function renderBoard(){let el=document.getElementById('bbo');if(el&&typeof TUMBL
   el.querySelectorAll('[data-med]').forEach(s=>s.addEventListener('change',()=>{B.debrief.medals[+s.dataset.med]=s.value;commit()}));
   el.querySelectorAll('[data-brep]').forEach(i=>i.addEventListener('change',()=>{if(cpuNat(i.dataset.brep)){i.checked=!i.checked;return toast('The computer decides '+natS(i.dataset.brep)+'\'s repairs.')}B.debrief.repairs[i.dataset.brep].pay=i.checked;commit()}));fitBoard(el)}
 // the whole battle board fits the screen with no scrolling: a computer enlarges it to fill the window (up to 135%), and shrinks it (down to 55%) when it is taller than the window
-function fitBoard(el){const w=el&&el.querySelector('.bbw');if(!w)return;w.style.zoom='';w.style.maxWidth='';const ab=document.getElementById('aiBar');const abH=ab&&!ab.hidden&&ab.querySelector('.abRow')?ab.querySelector('.abRow').offsetHeight+14:0;el.style.paddingBottom=abH?(abH+6)+'px':'';
+function fitBoard(el){const w=el&&el.querySelector('.bbw');if(!w)return;w.classList.remove('nbw');if(nbUse()&&w.querySelector('.nb'))return nbFit(el,w);w.style.zoom='';w.style.maxWidth='';const ab=document.getElementById('aiBar');const abH=ab&&!ab.hidden&&ab.querySelector('.abRow')?ab.querySelector('.abRow').offsetHeight+14:0;el.style.paddingBottom=abH?(abH+6)+'px':'';
   const availH=window.innerHeight-20-abH,availW=window.innerWidth-20,h=w.scrollHeight;if(h<=availH){el.classList.remove('fit');
     // computer with room to spare: enlarge the board to fill the window, still with no scrolling (Jon, Dec 24: zoom in on the battle board)
     if(window.innerWidth>820){let k=Math.min(1.35,availH/h,availW/1100);if(k>1.03){w.style.maxWidth='1100px';w.style.zoom=k;for(let i=0;i<3;i++){const h2=w.getBoundingClientRect().height;if(h2<=availH+1)break;k=Math.max(1,k*availH/h2);w.style.zoom=k}}}
@@ -11204,7 +11392,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-27 93cd21b'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 93cd21b';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-27 c73d5d2'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 c73d5d2';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
