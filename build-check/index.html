@@ -8693,7 +8693,7 @@ const LAST_TAP={el:null,t:0};document.addEventListener('pointerdown',e=>{LAST_TA
 let VA_R=null,VA_RT=0;
 function vaRoundProg(side){try{if(SXV('toDeath'))return '';const L=winConds(side);if(!L.length)return '';const h=L.find(c=>c.type==='hold'&&c.who==='side');if(h&&L.length===1){const list=(h.list||[]).filter(id=>T(id)),need=Math.max(1,Math.min(+h.need||1,list.length));const held=list.filter(id=>winOwnSide(id)===side).length;return 'the '+side+' hold '+held+' of the '+need+' they need'}
   const met=L.filter(c=>condHit(c,side)).length;return 'the '+side+' meet '+met+' of '+L.length+' win conditions'}catch(e){return ''}}
-function vaRound(){try{const g=G();if(!g)return;const k=(g.gid||'')+'|'+g.round;if(VA_R===null){VA_R=k;return}if(k===VA_R)return;VA_R=k;if(g.round<2||g.phase!==1||!vaOK()||navigator.webdriver||!CARDSON)return;
+function vaRound(){try{const g=G();if(!g)return;const k=(g.gid||'')+'|'+g.round;if(VA_R===null){VA_R=k;return}if(k===VA_R)return;if(typeof PW!=='undefined'&&PW.report)return;/* check thread Pass 20: the Round card waits until the round report is closed */VA_R=k;if(g.round<2||g.phase!==1||!vaOK()||navigator.webdriver||!CARDSON)return;
   let el=document.getElementById('roundCard');if(!el){el=document.createElement('div');el.id='roundCard';el.setAttribute('role','status');document.body.appendChild(el)}
   const a=vaRoundProg('Axis'),b=vaRoundProg('Allies');el.innerHTML='<b>Round '+g.round+'</b>'+(a||b?'<span>'+esc([a,b].filter(Boolean).join(' · '))+'</span>':'');
   el.hidden=false;el.className='';void el.offsetWidth;el.className='go'+((typeof REDUCE_G==='function'?REDUCE_G():REDUCE)?' still':'');clearTimeout(VA_RT);VA_RT=setTimeout(()=>{el.hidden=true},CARDSHORT?1300:2400)}catch(e){}}
@@ -11274,7 +11274,7 @@ function lockBar(kind,n,label){const on=natLocked(kind,n),w0=waitingFor(kind).fi
 let ADVQ=false;function maybeAdvance(){if(ADVQ)return;const g=G();if(!g||mode!=='game')return;let fn=null;
   const human=kind=>lockNats(kind).some(isHumanNat);
   if(g.phase===2&&!g.locked&&human('orders')&&!waitingFor('orders').length)fn=lockOrders;
-  else if(g.phase===7&&g.prod&&!g.placing&&Object.keys(g.prod).length&&human('prod')&&!waitingFor('prod').length&&Object.keys(g.prod).every(prodOK))fn=finishProduction;
+  else if(g.phase===7&&g.prod&&!g.placing&&g.prodPaid!==g.round/* check thread RB1: after a win with nothing to place, this round's production was paid again every 250 ms and the report rebuilt from the top */&&Object.keys(g.prod).length&&human('prod')&&!waitingFor('prod').length&&Object.keys(g.prod).every(prodOK))fn=finishProduction;
   else if(g.phase===7&&g.placing&&poolNats().length&&(human('place')||PLAY_NATIONS.some(isHumanNat))&&!waitingFor('place').length)fn=finishPlacing;   // S1 (Jon Dec 26): when no person has anything to place, the round ends once the computer has placed
   if(!fn)return;ADVQ=true;const k0=fn;setTimeout(()=>{ADVQ=false;
     // check again: a quick second click in the 250 ms wait may have unlocked a nation
@@ -11427,7 +11427,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-27 6963354'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 6963354';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-27 1b9e1a3'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 1b9e1a3';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
