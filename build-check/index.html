@@ -2025,6 +2025,65 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d) #bbo .nbm .btns button{font-family
 /* scenario finding 69: in the New game list of scenarios, each button grows with its name (long names wrap instead of being cut or running into the next), and the list uses the box's empty lower part */
 .ng-tile.ng-scl .ng-sclist{flex:1 1 auto;max-height:300px}
 .ng-tile.ng-scl .ng-sclist button{white-space:normal;overflow-wrap:anywhere;height:auto;line-height:1.25;padding:6px 8px;flex:0 0 auto}
+/* capital falls front page (Jon Dec 25) */
+#fpage{position:fixed;inset:0;z-index:9350;display:flex;align-items:center;justify-content:center;background:rgba(20,18,14,.55);opacity:0}
+#fpage[hidden]{display:none}
+#fpage.go{animation:fpIn .45s ease-out forwards}
+#fpage.go .fp-paper{animation:fpSpin .7s cubic-bezier(.2,.8,.25,1) forwards}
+#fpage.still,#fpage.still .fp-paper{animation:none;opacity:1;transform:none}
+@keyframes fpIn{to{opacity:1}}
+@keyframes fpSpin{from{transform:rotate(-540deg) scale(.08)}to{transform:rotate(-1.5deg) scale(1)}}
+#fpage .fp-paper{width:min(760px,88vw);max-height:86vh;overflow:hidden;background:#f2ecdc;color:#1d1a14;border:1px solid #cfc4a8;box-shadow:0 24px 60px rgba(0,0,0,.5);padding:22px 34px 18px;transform:rotate(-1.5deg)}
+#fpage .fp-mast{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:4px double #1d1a14;padding-bottom:8px;font-family:'Special Elite','Courier New',monospace;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+#fpage .fp-mast b{font-family:'Big Shoulders Stencil Display',Impact,sans-serif;font-size:30px;letter-spacing:.06em;font-weight:800;text-align:center;flex:1}
+#fpage h2{margin:16px 0 6px;font-family:Georgia,'Times New Roman',serif;font-weight:900;font-size:clamp(44px,8vw,92px);line-height:.95;letter-spacing:-.01em;text-align:center}
+#fpage h2.long{font-size:clamp(36px,6vw,68px)}
+#fpage .fp-sub{margin:6px 0 4px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:22px}
+#fpage .fp-facts{margin:4px 0 12px;text-align:center;font-family:'Special Elite','Courier New',monospace;font-size:15px;color:#1d1a14;text-transform:uppercase;letter-spacing:.04em}
+#fpage .fp-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;border-top:1px solid #1d1a14;padding-top:12px}
+#fpage .fp-cols i{display:block;height:7px;margin:0 0 9px;background:#cbbf9f;border-radius:2px}
+#fpage .fp-cols i:nth-child(3n){width:72%}#fpage .fp-cols i:nth-child(4n+1){width:88%}
+#fpage .fp-tap{margin:8px 0 0;text-align:center;font-size:13px;color:#6d6552}
+/* longest place names (e.g. JAPANESE SAKHALIN ISLAND FALLS) and short windows (1214 x 590): smaller headline, fewer filler lines, so the page never runs off the screen */
+#fpage h2.xlong{font-size:clamp(30px,4.8vw,58px)}
+@media (max-height:640px){#fpage .fp-paper{padding:14px 26px 12px}#fpage h2{margin:10px 0 4px}#fpage .fp-cols i:nth-child(n+7){display:none}}
+/* mission briefing (build sheet step 2): plain ink on paper, like the front page */
+#brief{position:fixed;inset:0;z-index:9340;display:flex;align-items:center;justify-content:center;background:rgba(20,18,14,.55)}
+#brief[hidden]{display:none}
+#brief .br-paper{width:min(680px,90vw);max-height:88vh;overflow:auto;background:#f2ecdc;color:#1d1a14;border:1px solid #cfc4a8;box-shadow:0 24px 60px rgba(0,0,0,.5);padding:20px 30px 16px}
+#brief .br-mast{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:4px double #1d1a14;padding-bottom:8px;margin-bottom:10px;font-family:'Special Elite','Courier New',monospace;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+#brief .br-mast b{font-family:'Big Shoulders Stencil Display',Impact,sans-serif;font-size:28px;letter-spacing:.06em;font-weight:800;text-align:center;flex:1}
+#brief .br-mast span:last-child{text-align:right;max-width:30%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#brief .br-side{margin:10px 0;padding:8px 12px;border-left:5px solid #1d1a14}
+#brief .br-side.br-ax{border-left-style:solid}#brief .br-side.br-al{border-left-style:double;border-left-width:7px}
+#brief .br-side b{display:block;font-family:'Special Elite','Courier New',monospace;text-transform:uppercase;letter-spacing:.05em;font-size:14px}
+#brief .br-side p{margin:4px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.35}
+#brief .br-when{margin:10px 0 6px;font-family:Georgia,'Times New Roman',serif;font-style:italic;font-size:15px}
+#brief .btns{display:flex;justify-content:center;margin-top:8px}
+#brief .br-tap{margin:6px 0 0;text-align:center;font-size:12px;color:#6d6552}
+@media (max-height:640px){#brief .br-paper{padding:12px 22px 10px}#brief .br-side p{font-size:16px}}
+#brief .btns button{height:auto;line-height:1.3;max-height:none;background:#1d1a14;color:#f2ecdc;border:1px solid #1d1a14;border-radius:3px;padding:8px 34px;font-family:'Special Elite','Courier New',monospace;font-size:15px;letter-spacing:.08em;text-transform:uppercase;width:auto;min-width:0}
+/* goals (build sheet step 3): the score at the top is the Goals button */
+.goal-btn{display:inline-flex;align-items:center;gap:10px;margin-left:10px;padding:4px 10px;border:1px solid #cfc4a8;border-radius:4px;background:#f2ecdc;color:#1d1a14;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;height:auto;line-height:1.3}
+.goal-btn[hidden]{display:none}
+.goal-btn.on{background:#1d1a14;color:#f2ecdc;border-color:#1d1a14}
+.gs{display:inline-flex;align-items:center;gap:4px}
+.gstar{width:14px;height:14px;flex:0 0 auto;vertical-align:-2px}
+#goalPanel{position:fixed;top:60px;left:10px;transform:none;z-index:9100;width:min(360px,44vw);max-height:calc(100vh - 80px);overflow:auto;background:#f2ecdc;color:#1d1a14;border:1px solid #cfc4a8;box-shadow:0 14px 40px rgba(0,0,0,.45);padding:10px 14px 8px;font-size:14px}
+#goalPanel[hidden]{display:none}
+#goalPanel .gp-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1d1a14;padding-bottom:4px;margin-bottom:6px}
+#goalPanel .gp-head b{font-family:'Special Elite','Courier New',monospace;text-transform:uppercase;letter-spacing:.06em}
+#goalPanel .gp-head button{background:none;border:0;color:#1d1a14;font-size:16px;cursor:pointer;width:auto;height:auto;padding:2px 6px}
+#goalPanel .vic{color:#1d1a14}
+#goalPanel .gp-list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid #cfc4a8}
+#goalPanel .gp-list li{display:flex;align-items:baseline;gap:6px;padding:4px 0;border-bottom:1px solid #e2d9c2}
+#goalPanel .gp-list small{color:#5c5545;margin-left:auto}
+#goalPanel .gp-key{margin:6px 0 0;font-size:12px;color:#5c5545;display:block;line-height:1.5}
+.goal-btn{flex:0 0 auto}.goal-btn .gl{font-weight:700}
+#goalPanel .gp-side{margin:6px 0 10px}
+#goalPanel .gp-side>b{display:flex;align-items:center;gap:6px;font-family:'Special Elite','Courier New',monospace;text-transform:uppercase;letter-spacing:.05em;font-size:13px}
+#goalPanel .gp-side>p{margin:3px 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.3}
+#goalPanel .gp-ok{display:inline-block;width:14px;font-weight:700}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -2046,7 +2105,7 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d) #bbo .nbm .btns button{font-family
 <symbol id="i-boom" viewBox="0 0 24 24"><path d="M12 1l2.2 6.4L20.5 4l-2.6 6.3L23 12l-5.1 1.8 2.6 6.3-6.3-3.4L12 23l-2.2-6.3-6.3 3.4 2.6-6.3L1 12l5.1-1.7L3.5 4l6.3 3.4z"/></symbol>
 <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 2h2v20H4z"/><path d="M6 3h13l-3 4.5 3 4.5H6z"/></symbol>
 </defs></svg>
-<header><h1><img class="hdr-logo" id="hdrLogo" alt="">WAR ROOM</h1><span class="sc" id="scTitle"></span><span class="sp"></span>
+<header><h1><img class="hdr-logo" id="hdrLogo" alt="">WAR ROOM</h1><span class="sc" id="scTitle"></span><button id="goalBtn" class="goal-btn" hidden aria-expanded="false" title="Goals: light up every win place on the map"></button><span class="sp"></span>
 <div class="modes"><button data-mode="play" class="on">Board</button><button data-mode="game">Play</button><button data-mode="strategy">Strategy</button><button data-mode="edit">Scenario editor</button><button data-mode="settings">Settings</button><button data-mode="data">Data tables</button></div>
 <input id="placeQ" list="placeList" type="search" placeholder="Find a place" aria-label="Find a place on the map" autocomplete="off"><datalist id="placeList"></datalist><button id="zOut" class="zbtn" title="Zoom out" aria-label="Zoom out">−</button><button id="zIn" class="zbtn" title="Zoom in" aria-label="Zoom in">+</button><button id="fit" title="Show the whole map">Fit map</button><button id="menuBtn">Menu ▾</button></header>
 <main><div id="sheetH"><i></i><span>Tracker</span></div><aside id="side"></aside><div id="stage"><canvas id="map" aria-label="War Room world map"></canvas><div id="mapBtns"><button id="grpBtn" title="One token per nation and type in each territory, marked with how many stacks it holds. Tap it to pick one.">Group stacks</button><button id="totBtn" title="Show a summary badge (land / air / sea, number of stacks) above stacked command tokens">Σ Summary</button></div><div id="card" hidden></div><div id="toast" hidden></div></div></main>
@@ -6659,6 +6718,7 @@ function drawNow0(){LAMPD=false;LABHIT=[];ARROWTIPS=[];ctx=bctx;octx.setTransfor
       ctx.font='800 '+fs*1.05+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle=r.kind==='sea'?(themeMap().raw?LK('#34546a','#f2f6f8'):'#c9d2c8'):textOn(regionFill(r));const _nw=ctx.measureText(r.id).width;{/* click sweep Dec 27: the drawn letters' own box (no padding), where the name really is */const LH=LABHIT[LABHIT.length-1];if(LH&&LH.reg===RIDX[r.id]){if(MK.num){const a=w2s(MK.num[0],MK.num[1]),pp=proj(a[0]+shift*s,a[1]),kk=depthK(a[0]+shift*s,a[1]);LH.tx=pp[0];LH.ty=pp[1];LH.tw=_nw/2*0.9*s*kk;LH.th=fs*1.05*0.36*s*kk}else{LH.tx=LH.x;LH.ty=LH.y;LH.tw=_nw/2*0.9*s*_k;LH.th=fs*1.05*0.36*s*_k}}}AT(MK.num,o=>{const y=o?0:ly;labText(r.id,0,y);const gb=G()&&G().build&&G().build[r.id];if(gb&&sumU(gb.units))drawBuildChip(gb,_nw/2+fs*0.35,y,fs)});
       if(ia>0&&r.kind!=='sea'&&(T(r.id)||{}).Capital){const own=(D.territories.find(t=>t.ID===r.id)||{}).Owner;ctx.globalAlpha=ia;AT(MK.cap,o=>drawCapFlag(own,o?0:-(_nw/2+fs*0.62),o?0:ly,fs*0.44));ctx.globalAlpha=1}
+      if(r.kind!=='sea'&&GOALS[r.id]){const a0=ctx.globalAlpha;if(GOAL_LIT)ctx.globalAlpha=1;AT(MK.num,o=>drawGoalMarks(r.id,0,o?0:ly,fs,_nw,!o&&/^below/.test((LABPICK[r.id]||{}).why||'')));ctx.globalAlpha=a0}   // Pass 27 GL1: with the place's code at every zoom, not the factory icons' fade   // build sheet step 3: goal stars
       if(ia>0&&r.kind!=='sea'){const ind=(T(r.id)||{}).Industry||0;if(ind>0){ctx.globalAlpha=ia;AT(MK.fac,o=>drawFactory(0,o?fs*0.45:ly-fs*0.6,fs,ind));ctx.globalAlpha=1;const d=MK.fac?fs*0.45:ly-fs*0.6,F0=MK.fac||AN;FACPOS[r.id]=[F0[0]+RS*d,F0[1]+RC*d,fs,ind]}}
       if((showI&&!(LABPICK[r.id]&&/best/.test(LABPICK[r.id].why||'')))||(MK.bar&&items.length)){ctx.globalAlpha=cardA;AT(MK.bar,o=>drawResBar(items,0,o?-u*0.625:ly+fs*0.55,u*1.25));ctx.globalAlpha=1}
       {const tr=(D.neutralTrade||{})[r.id];if(ia>0&&tr&&/^Neutral/.test((T(r.id)||{}).Owner||'')){const rad=fs*1.6;ctx.globalAlpha=ia;AT(MK.trade,o=>drawTradeDisc({OSR:'s',Iron:'i',Oil:'o'}[tr],0,o?0:ly+fs*0.55+(items.length?u*1.25:0)+rad+fs*0.25,rad));ctx.globalAlpha=1}}
@@ -7416,7 +7476,7 @@ function passCapture(c,id){const g=cg();const t=T(id);const faces=garrisonOn()&&
   const sd=SIDE(c.Nation),orig=(TBASE[id]||{}).Owner,rv=revertOf(id);const nu=(rv&&SIDE(rv)===sd&&canReceive(rv))?rv:(scnHandsBack(id,orig)&&PLAY_NATIONS.includes(orig)&&SIDE(orig)===sd&&canReceive(orig))?orig:c.Nation;const former=t.Owner;
   SC.terr[id]=SC.terr[id]||{};SC.terr[id].Owner=nu;if(PLAY_NATIONS.includes(former)&&!isCollapsed(former)&&lossStressFor(t,former)){g.stress[former]+=lossStressFor(t,former);glog(former+' gains '+lossStressFor(t,former)+' stress for losing '+t.Name)}
   {const m=capMedals(id,former,false);if(!m){}else if(SXV('pactNoMedals')&&(g.pactBreaks||[]).some(q=>q.n===nu&&q.round===g.round&&q.o===former))glog(nu+' gets no medals (broke the Pact this round)');else{medalAdd(nu,m);glog(nu+' earns '+m+' medal'+(m>1?'s':''))}}
-  glog(t.Name+' ('+id+') captured by '+nu+' on the way through');if(g.build&&g.build[id]){if(SXV('buildCapture'))g.build[id].nat=nu;else{delete g.build[id];glog('Units under construction in '+t.Name+' are destroyed')}}return true}
+  glog(t.Name+' ('+id+') captured by '+nu+' on the way through');fpQueue(id,nu,former,'move');if(g.build&&g.build[id]){if(SXV('buildCapture'))g.build[id].nat=nu;else{delete g.build[id];glog('Units under construction in '+t.Name+' are destroyed')}}return true}
 function railTowards(c,o){if(c.Type!=='Land'||!o.path||o.path[0]!==c.At)return null;const r=railReach(c);let best=null;for(let i=1;i<o.path.length;i++){if(r[o.path[i]])best=r[o.path[i]];else break}return best}
 // Jon, Dec 24: each neutral's army can be set in a scenario (rules.neutralArmy), and the closest nation on the side not invading can take command of it
 function neutralArmyOf(id){const r=SC&&SC.settings&&SC.settings.rules,o=r&&r.neutralArmy&&r.neutralArmy[id];const a=o&&typeof o==='object'?o:(D.neutralDef[id]||{});const u={};for(const k of UNIT_KEYS){const n=Math.max(0,Math.min(120,parseInt(a[k])||0));if(n)u[k]=n}return u}
@@ -8077,7 +8137,7 @@ function finishDebrief(){const g=cg(),B=g.combat.battle,D0=B.debrief;const lines
       if(def===sd&&t.Owner===nu)continue;const former=t.Owner;SC.terr[id]=SC.terr[id]||{};SC.terr[id].Owner=nu;
       if(PLAY_NATIONS.includes(former)&&!isCollapsed(former)&&lossStressFor(t,former)){g.stress[former]+=lossStressFor(t,former);lines.push(former+' gains '+lossStressFor(t,former)+' stress for losing '+t.Name)}
       {const m=capMedals(id,former,wasNeutral);const list=(D0.cap&&D0.cap.sd===sd&&D0.medals.length===m)?D0.medals:Array(m).fill(nu);const tally={};for(const n of list)tally[n]=(tally[n]||0)+1;for(const n in tally){if(SXV('pactNoMedals')&&(g.pactBreaks||(g.pactBreak?[g.pactBreak]:[])).some(b=>b.n===n&&b.round===g.round&&(b.o||PACT_OTHER[n])===former)){lines.push(n+' gets no medals (broke the Pact this round)');continue}medalAdd(n,tally[n]);lines.push(n+' earns '+tally[n]+' medal'+(tally[n]>1?'s':''))}}
-      lines.push(t.Name+' ('+id+') captured by '+nu);if(g.build&&g.build[id]){const b=g.build[id];if(!SXV('buildCapture')){delete g.build[id];lines.push('Units under construction in '+id+' are destroyed')}else{if(nu==='China'){for(const k of AIRT.concat(NAVT))delete b.units[k]}b.nat=nu;lines.push('Units under construction in '+id+' captured by '+nu)}}
+      lines.push(t.Name+' ('+id+') captured by '+nu);fpQueue(id,nu,former,'combat');if(g.build&&g.build[id]){const b=g.build[id];if(!SXV('buildCapture')){delete g.build[id];lines.push('Units under construction in '+id+' are destroyed')}else{if(nu==='China'){for(const k of AIRT.concat(NAVT))delete b.units[k]}b.nat=nu;lines.push('Units under construction in '+id+' captured by '+nu)}}
       const air=SC.cmds.filter(c=>c.At===id&&cmdSide(c)===OTHER(sd)&&c.Type==='Air');if(air.length)lines.push('Enemy air commands in '+id+' must land elsewhere in Refit & Deploy or be lost')}
     if(wasNeutral&&!g.invaded[id]){const inv=B.nations[OTHER(B.side0||'Axis')]||[];const first=inv.filter(n=>PLAY_NATIONS.includes(n)).sort((a,b)=>turnRank(a)-turnRank(b))[0];if(first){const nS=SXV('neutralStress');g.stress[first]+=nS;g.invaded[id]=true;if(nS)lines.push(first+' gains '+nS+' stress for invading a neutral')}}
     embat=land('Axis')&&land('Allies')}
@@ -8623,7 +8683,7 @@ function cardShow(art,kick,title,line){if(!cardOK())return;const u=CARD_ART[art]
 let CARD_UNTIL=0;function cardUp(){const el=document.getElementById('tcard');return !!(el&&!el.hidden)&&performance.now()<CARD_UNTIL}
 // check thread RC1: a phase card that comes while the round report is open waits until the report is closed (Start round), so it never covers the report
 let CARD_PEND=null;
-function cardPhase(p){try{if(typeof PW!=='undefined'&&PW.report){CARD_PEND=p;return}}catch(e){}CARD_PEND=null;const c=CARD_PHASE[p];if(c)cardShow(c[0],'Phase '+p+' of 7',c[1],c[2])}
+function cardPhase(p){try{if((typeof PW!=='undefined'&&PW.report)||(typeof fpUp==='function'&&fpUp())||(typeof briefUp==='function'&&briefUp())){CARD_PEND=p;return}}catch(e){}CARD_PEND=null;const c=CARD_PHASE[p];if(c)cardShow(c[0],'Phase '+p+' of 7',c[1],c[2])}
 function cardPendShow(){const p=CARD_PEND;CARD_PEND=null;try{const g=G();if(p&&g&&g.phase===p&&!(typeof PW!=='undefined'&&PW.report))cardPhase(p)}catch(e){}}
 // Jon Dec 26: air, ground and surface stage cards show the attacking nation's picture. Attacker = the side invading land, else the side that
 // rolls first in the stage; with several nations, the one with the most units in this battle. No picture for that nation and stage = the Combat card.
@@ -8716,7 +8776,7 @@ function vaSuggest(n){const g=G();if(!vaSugOK(n))return;const p=g.prod[n],keep=J
   commit();renderAll();toast('Suggested build filled in for '+natS(n)+'. Change anything before locking.')}
 // items 1 and 5: when the turn comes to a nation a person plays, a short "Your move" in its color; the top bar takes its color; in Planning and Production the map goes to its home
 let VA_ACT=null,VA_T=0,VA_W=0;
-function vaTurn(){try{const g=G();if(!g)return;const a=activeNat();const key=g.round+'|'+g.phase+'|'+a;if(key===VA_ACT)return;if(typeof PW!=='undefined'&&PW.report)return;if(cvUp()||outUp())return;/* check thread Pass 21 + CV1 + Pass 24 (out-of-the-war notice): nothing opens over the round report (but the win card) or a convoy result; this waits until they are closed */const prev=VA_ACT;VA_ACT=key;
+function vaTurn(){try{const g=G();if(!g)return;const a=activeNat();const key=g.round+'|'+g.phase+'|'+a;if(key===VA_ACT)return;if(typeof PW!=='undefined'&&PW.report)return;if(cvUp()||outUp()||(typeof fpUp==='function'&&fpUp())||(typeof briefUp==='function'&&briefUp()))return;/* check thread Pass 21 + CV1 + Pass 24 (out-of-the-war notice): nothing opens over the round report (but the win card) or a convoy result; this waits until they are closed */const prev=VA_ACT;VA_ACT=key;
   const gd=document.getElementById('guide');if(gd)gd.style.setProperty('--act',a&&NAT[a]&&isHumanNat(a)?NAT[a].color:'transparent');
   if(!a||!NAT[a]||!isHumanNat(a)||!vaOK())return;if(prev===null){/* check thread RM1: the round map opened Planning on the whole board, where stacks pile up; it now opens close up on the first nation too */if(!WRAP&&((g.phase===2&&!g.locked)||g.phase===7)&&!navigator.webdriver){const cap=typeof aiCapital==='function'?aiCapital(a):null;if(cap)setTimeout(()=>{try{if(!drag&&!(typeof flyRaf!=='undefined'&&flyRaf))flyTo([cap],{ctx:true,keepRot:true})}catch(e){}},0)}return}if(navigator.webdriver)return;if(g.phase===1)return;/* Pass 21: Economy is no one nation's turn (one Collect income and Go to Planning for all), so no 'your move' there */
   let el=document.getElementById('yourMove');if(!el){el=document.createElement('div');el.id='yourMove';el.setAttribute('role','status');document.body.appendChild(el)}
@@ -8726,6 +8786,106 @@ function vaTurn(){try{const g=G();if(!g)return;const a=activeNat();const key=g.r
   clearTimeout(VA_W);if(typeof cardUp==='function'&&cardUp()){const wait=Math.max(0,CARD_UNTIL-performance.now());VA_W=setTimeout(show,wait+40);const early=()=>{document.removeEventListener('pointerdown',early,true);clearTimeout(VA_W);VA_W=setTimeout(show,60)};document.addEventListener('pointerdown',early,true);setTimeout(()=>document.removeEventListener('pointerdown',early,true),wait+80)}else show();
   if((g.phase===2&&!g.locked)||g.phase===7){const cap=typeof aiCapital==='function'?aiCapital(a):null;if(cap&&!drag&&!(typeof flyRaf!=='undefined'&&flyRaf)){if(WRAP)flyTo([cap],{keepRot:true,maxS:Math.max(s,minS())});else flyTo([cap],{ctx:true,keepRot:true})}}}catch(e){}}
 document.addEventListener('pointerdown',()=>{const el=document.getElementById('yourMove');if(el&&!el.hidden)el.hidden=true},true);
+// ---------- capital falls: a newspaper front page (Jon Dec 25 call: "Capital One, that's a good one") ----------
+// Looks only. Shown when a capital, or a place the scenario's win counts, changes side; once per capture, after the battle result is up.
+// Facts from the game only (name, who took it, from whom, the round). Same off switch as the phase and battle cards; any tap or key clears it.
+const FP_Q=[],FP_SEEN=new Set();let FP_T=0,FP_HIDE=0;
+function fpCounts(id){const t=T(id);if(!t||!isLand(id))return null;const out=[];if(t.Capital)out.push('cap');try{for(const sd of ['Axis','Allies'])if(winTargetIds(sd).includes(id))out.push(sd)}catch(e){}return out.length?out:null}
+function fpQueue(id,nu,former,how){try{const g=G();if(!g||!nu||!former||!PLAY_NATIONS.includes(nu))return;if(PLAY_NATIONS.includes(former)&&SIDE(former)===SIDE(nu))return;const why=fpCounts(id);if(!why)return;
+  const key=(g.gid||'')+'|'+g.round+'|'+id+'|'+nu;if(FP_SEEN.has(key))return;FP_SEEN.add(key);if(FP_SEEN.size>400)FP_SEEN.clear();
+  FP_Q.push({id,nu,former,why,round:g.round,how});fpKeep();clearTimeout(FP_T);FP_T=setTimeout(fpNext,how==='combat'?1100:500)}catch(e){}}
+// ---------- goals on the map (build sheet step 3, Jon Dec 25 "a way to highlight it on the map. Through any part of the game."; triggered Dec 27) ----------
+// Win places come from the game's own win check (winConds), so scenarios, And/Or and alternate wins read right; conditions with no place stay
+// words in the Goals list. A small star sits by each place's code all game: red for an Axis goal, blue in a white ring for an Allied goal.
+// The score at the top is the Goals button: a tap lights every goal place with a ring and its holder's flag, and lists them with who holds each.
+const GOALS_ON=true;   // build sheet step 3 in one line: false keeps the Goals button and the stars out (the demo build can take steps 1 and 2 without it)
+let GOALS={},GOAL_LIT=false,GOAL_KEY='';
+function goalPlace(id){const t=T(id)||{};return (typeof fpCity==='function'&&fpCity(id))||t.Name||id}
+function goalList(a){return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function goalWhen(){const ww=SXV('winWhen');return ww==='any'?'':ww==='combat'?' at the end of combat or of a round':' at the end of a round'}
+// coordinator Dec 27: plain sentences, city names for standard capitals ("Hold any 2 of London, Moscow and Washington at the end of a round.")
+function goalCondPhrase(c,sd){if(c.type!=='hold'){const ns=n=>(NAT[n]||{}).short||n;
+    if(c.type==='medals'){const g=G();const have=g?(c.who==='side'?PLAY_NATIONS.filter(n=>SIDE(n)===sd).reduce((a,n)=>a+medalsEarned(n),0):medalsEarned(c.who)):0;return (c.who==='side'?'earn ':ns(c.who)+' earns ')+(+c.need||0)+' medals ('+have+' so far)'}
+    if(c.type==='stress')return 'push '+ns(c.target)+' into the '+((ZONES[+c.zone]||[])[0]||'?')+' Zone';
+    if(c.type==='cut')return 'leave '+ns(c.target)+' holding no '+(c.res==='OSR'?'OSR':String(c.res).toLowerCase())+' at all';
+    if(c.type==='last')return 'still be fighting at the end of round '+(+c.need||1);return winCondText(c,sd)}const L=(c.list||[]).filter(id=>T(id)).map(goalPlace);if(!L.length)return '';const nd=Math.min(+c.need||1,L.length);
+  const what=L.length===1?L[0]:nd>=L.length?(L.length===2?'both '+L[0]+' and '+L[1]:'all of '+goalList(L)):'any '+nd+' of '+goalList(L);return (c.who==='side'?'hold ':natS(c.who)+' holds ')+what}
+function goalSideSentences(sd){let L=[];try{L=winConds(sd)}catch(e){}const groups=[[]];L.forEach((c,i)=>{if(i&&c.join==='or')groups.push([]);groups[groups.length-1].push(c)});
+  return groups.filter(x=>x.length).map((x,gi)=>{let t=x.map(c=>goalCondPhrase(c,sd)).filter(Boolean).sort((p1,p2)=>(/^(hold|earn|push|leave|still) /.test(p1)?0:1)-(/^(hold|earn|push|leave|still) /.test(p2)?0:1)).reduce((a,p,i)=>{if(!i)return p;if(/^(hold|earn|push|leave|still) /.test(p))return a+' and '+p;/* Pass 27 BR2: a nation's own part reads as theirs ('Hold London, with Japan holding both ...') */return a+', with '+p.replace(/ holds /,' holding ').replace(/ earns /,' earning ')},'');if(!t)return '';if(!x.some(c=>c.type==='last')){const w=goalWhen();t+=(w&&t.includes(', with ')?',':'')+w}t=t.charAt(0).toUpperCase()+t.slice(1)+'.';return gi?'Or: '+t:t}).filter(Boolean)}
+function goalHoldConds(sd){try{return winConds(sd).filter(c=>c.type==='hold')}catch(e){return []}}
+function goalsCompute(){const out={};if(typeof SXV==='function'&&SXV('toDeath'))return out;for(const sd of ['Axis','Allies'])for(const c of goalHoldConds(sd))for(const id of (c.list||[]))if(T(id)){(out[id]=out[id]||{})[sd]=true}return out}
+function goalScore(sd){/* scenario finding 73: the way to win that is closest, not only the first */let L=[];try{L=winConds(sd)}catch(e){}const G0=[[]];L.forEach((c,i)=>{if(i&&c.join==='or')G0.push([]);G0[G0.length-1].push(c)});let best=null;
+  for(const grp of G0){const H=grp.filter(c=>c.type==='hold');if(!H.length)continue;let held=0,need=0;for(const c of H){const ids=(c.list||[]).filter(id=>T(id));const nd=Math.max(1,Math.min(+c.need||1,ids.length));const h=ids.filter(id=>c.who==='side'?winOwnSide(id)===sd:T(id).Owner===c.who).length;held+=Math.min(h,nd);need+=nd}
+    if(!need)continue;const r=held/need;if(!best||r>best.r||(r===best.r&&held>best.held))best={r,held,need}}
+  return best?best.held+' of '+best.need:null}
+function goalStar(x,y,r,sd){ctx.save();if(sd==='Allies'){ctx.beginPath();ctx.arc(x,y,r*1.05,0,Math.PI*2);ctx.fillStyle='#f4f1e6';ctx.fill();ctx.lineWidth=r*0.16;ctx.strokeStyle='#1d3f86';ctx.stroke();ctx.beginPath();ctx.arc(x,y,r*1.05+r*0.16,0,Math.PI*2);ctx.lineWidth=r*0.12;ctx.strokeStyle='#f4f1e6';ctx.stroke()}
+  ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=(i%2?0.42:1)*(sd==='Allies'?r*0.78:r);ctx.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a))}ctx.closePath();ctx.lineJoin='round';
+  if(sd!=='Allies'){ctx.lineWidth=r*0.42;ctx.strokeStyle='#f4f1e6';ctx.stroke()}   /* Pass 28 GL1: a thin light edge, so the red star shows on red land */
+  ctx.fillStyle=sd==='Allies'?'#2a63c4':'#c8312a';ctx.fill();ctx.lineWidth=r*0.14;ctx.strokeStyle=sd==='Allies'?'#1d3f86':'#2a1410';ctx.stroke();ctx.restore()}
+function drawGoalMarks(id,x,ly,fs,nw,below){const g=GOALS[id];if(!g)return;const sides=['Axis','Allies'].filter(sd=>g[sd]);const r=fs*0.3;let sy=ly-fs*1.0;if(below){x=nw/2+fs*0.5+r;sy=ly}   /* Pass 30 GL5: under the stacks the star goes beside the code, not further down */   // ly is the code; the stars sit on the side of it away from the stacks
+  if(GOAL_LIT){const rr=Math.max(nw/2+fs*0.6,fs*1.35);ctx.save();sides.forEach((sd,i)=>{const R=rr+i*fs*0.5;ctx.beginPath();ctx.arc(0,ly,R,0,Math.PI*2);ctx.lineWidth=fs*0.5;ctx.strokeStyle='#14120e';ctx.stroke();ctx.lineWidth=fs*0.32;ctx.strokeStyle=sd==='Allies'?'#3d7bea':'#e23a30';ctx.stroke();ctx.lineWidth=fs*0.06;ctx.strokeStyle='#f4f1e6';ctx.beginPath();ctx.arc(0,ly,R-fs*0.19,0,Math.PI*2);ctx.stroke()});ctx.restore();   /* Pass 27 GL3: thick ring with a dark edge, seen on red Soviet land too */
+    const own=(T(id)||{}).Owner;if(own&&own!=='Unowned')drawCapFlag(own,-rr*0.72,ly-rr*0.72,fs*0.36);sy=ly-rr-(sides.length-1)*fs*0.5-r*1.4;x=0;if(below){x=rr+(sides.length-1)*fs*0.5+r*1.6;sy=ly}}   /* check thread: under its stacks, the lit star sits beside the ring (London was on France's coast) */
+  sides.forEach((sd,i)=>goalStar(x+(i-(sides.length-1)/2)*r*2.4,sy,r,sd))}
+function goalsRefresh(){const b=document.getElementById('goalBtn');const g=G();const on=!!(GOALS_ON&&g&&mode==='game');
+  if(on){const key=JSON.stringify(winCondsRaw()||'')+'|'+(typeof altWins==='function'?JSON.stringify(altWins()):'')+'|'+((SC.settings||{}).scenarioName||'');if(key!==GOAL_KEY){GOALS=goalsCompute();GOAL_KEY=key}}else{GOALS={};GOAL_KEY='';if(GOAL_LIT){GOAL_LIT=false;draw()}}
+  if(!b)return;b.hidden=!on;if(!on){goalPanelClose(true);return}
+  let t='';if(SXV('toDeath'))t='Goals';else t='<span class="gl">Goals</span>'+['Axis','Allies'].map(sd=>{const v=goalScore(sd);return '<span class="gs" aria-label="'+sd+' '+(v||'')+'">'+goalStarSVG(sd)+(v?v.replace(' of ','/'):'')+'</span>'}).join('');b.title='Goals: '+['Axis','Allies'].map(sd=>sd+' '+(goalScore(sd)||'see the list')).join(', ')+'. Tap to light up every win place on the map.';
+  if(b.dataset.t!==t){b.innerHTML=t;b.dataset.t=t}b.setAttribute('aria-expanded',GOAL_LIT?'true':'false');b.classList.toggle('on',GOAL_LIT);
+  const pn=document.getElementById('goalPanel');if(pn&&!pn.hidden)pn.querySelector('.gp-body').innerHTML=goalPanelBody()}
+function goalStarSVG(sd){return sd==='Allies'?'<svg class="gstar" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f4f1e6" stroke="#1d3f86" stroke-width="1.6"/><polygon points="10,3.2 11.7,8 16.6,8 12.6,11 14.1,15.8 10,12.9 5.9,15.8 7.4,11 3.4,8 8.3,8" fill="#2a63c4" stroke="#1d3f86" stroke-width=".9"/></svg>':'<svg class="gstar" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,1 12.4,7.6 19.4,7.6 13.8,11.8 15.9,18.6 10,14.5 4.1,18.6 6.2,11.8 .6,7.6 7.6,7.6" fill="#c8312a" stroke="#2a1410" stroke-width="1.1"/></svg>'}
+function goalPanelBody(){if(SXV('toDeath'))return '<p>Fight to the death: a side wins when every nation on the other side is out.</p>';let h='';
+  for(const sd of ['Axis','Allies']){const S=goalSideSentences(sd);h+='<div class="gp-side"><b>'+goalStarSVG(sd)+' '+sd+' win</b>'+(S.length?S.map(x=>'<p>'+esc(x)+'</p>').join(''):'<p>No win condition set.</p>');
+    const seen=new Set(),rows=[];for(const c of goalHoldConds(sd))for(const id of (c.list||[]).filter(i=>T(i))){if(seen.has(id))continue;seen.add(id);const o=T(id).Owner;const ok=c.who==='side'?winOwnSide(id)===sd:o===c.who;
+      rows.push('<li>'+(ok?'<span class="gp-ok">✓</span>':'<span class="gp-ok"></span>')+esc(goalPlace(id))+' <small>'+esc(o&&o!=='Unowned'?natS(o)+' holds it':'Nobody holds it')+'</small></li>')}
+    if(rows.length)h+='<ul class="gp-list">'+rows.join('')+'</ul>';h+='</div>'}
+  return h}
+function goalPanelOpen(){let pn=document.getElementById('goalPanel');if(!pn){pn=document.createElement('div');pn.id='goalPanel';pn.setAttribute('role','dialog');pn.setAttribute('aria-label','Goals');pn.innerHTML='<div class="gp-head"><b>Goals</b><button data-gpx aria-label="Close">✕</button></div><div class="gp-body"></div><p class="gp-key">'+goalStarSVG('Axis')+' Axis goal '+goalStarSVG('Allies')+' Allied goal. Close this list to see the whole map; tap Goals again to put the map back.</p>';document.body.appendChild(pn);pn.querySelector('[data-gpx]').onclick=()=>goalPanelClose()}
+  pn.querySelector('.gp-body').innerHTML=goalPanelBody();pn.hidden=false}
+function goalPanelClose(quiet){const pn=document.getElementById('goalPanel');if(pn)pn.hidden=true}
+function goalToggle(v){GOAL_LIT=v===undefined?!GOAL_LIT:!!v;if(GOAL_LIT)goalPanelOpen();else goalPanelClose();goalsRefresh();draw()}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&GOAL_LIT){goalToggle(false)}});
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#goalBtn');if(b){e.preventDefault();goalToggle()}});
+// ---------- mission briefing (build sheet step 2, Jon Dec 25 "A mission briefing's good"; triggered Dec 27) ----------
+// Both sides' win conditions at the start of a game, from the game's own win check (so scenarios, And/Or, medal, stress and resource wins and
+// fight to the death read right). Names the sides, never "you". Reopened from the pause menu. Shown once per game; nothing opens over it.
+function briefUp(){const e=document.getElementById('brief');return !!(e&&!e.hidden)}
+function briefHTML(){const g=G();let h='';const nm=(SC.settings&&SC.settings.scenarioName)||'Global War';
+  h+='<div class="br-mast"><span>Round '+(g?g.round:1)+'</span><b>MISSION BRIEFING</b><span>'+esc(nm)+'</span></div>';
+  if(SXV('toDeath'))h+='<div class="br-side"><b>Both sides</b><p>'+esc('Fight to the death: a side wins when every nation on the other side is out.')+'</p></div>';
+  else for(const sd of ['Axis','Allies']){const S=goalSideSentences(sd);h+='<div class="br-side br-'+(sd==='Axis'?'ax':'al')+'"><b>'+sd+' win</b>'+(S.length?S.map(x=>'<p>'+esc(x)+'</p>').join(''):'<p>No win condition set.</p>')+'</div>'}
+  return h}
+function briefShow(){let el=document.getElementById('brief');if(!el){el=document.createElement('div');el.id='brief';el.setAttribute('role','dialog');el.setAttribute('aria-label','Mission briefing');document.body.appendChild(el)}
+  el.innerHTML='<div class="br-paper">'+briefHTML()+'<div class="btns"><button class="pri" data-brok>Begin</button></div><p class="br-tap">You can read this again from the menu.</p></div>';el.hidden=false;
+  el.querySelector('[data-brok]').onclick=briefClose}
+function briefClose(){const el=document.getElementById('brief');if(!el||el.hidden)return;el.hidden=true;const g=G();if(g&&!g.briefed){g.briefed=true;try{commit()}catch(e){}}try{if(typeof cardPendShow==='function')cardPendShow();renderAll()}catch(e){}}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof briefUp==='function'&&briefUp()){e.preventDefault();e.stopImmediatePropagation();briefClose()}},true);   // Pass 27 BR1
+document.addEventListener('pointerdown',e=>{const el=document.getElementById('brief');if(el&&!el.hidden&&e.target===el){e.stopPropagation();e.preventDefault();briefClose()}},true);
+function briefCheck(){try{const g=G();if(!g||mode!=='game'||g.briefed||briefUp())return;if(typeof REPLAY!=='undefined'&&REPLAY.on)return;if(typeof PW!=='undefined'&&PW.report)return;
+  if(g.round!==(g.round0||1)||g.phase!==1||g.winner)return;if(typeof aiOn==='function'&&PLAY_NATIONS.every(n=>aiOn(n)))return;if(navigator.webdriver)return;if(typeof cardUp==='function'&&cardUp())return;briefShow()}catch(e){}}
+function fpUp(){const e=document.getElementById('fpage');return !!(e&&!e.hidden)}
+// today's card rule (Dec 27): nothing opens over the round report (but the win card), a convoy result, a phase card or an open battle board; the front page waits its turn
+function fpBlocked(){try{if(typeof PW!=='undefined'&&PW.report)return true;if(briefUp())return true;{const ym=document.getElementById('yourMove');if(ym&&!ym.hidden)return true}/* Pass 27 FP1 */{const fb=document.getElementById('focusBar');if(fb&&!fb.hidden&&fb.innerHTML.trim()&&fb.style.display!=='none')return true}{const gg=G();if(gg&&gg.combat&&gg.combat.battle)return true}/* check thread FP5b: waits while the next battle is being fought *//* Pass 30 FP5: waits while a tapped battle's Confirm bar is up */for(const k of ['pause','opts','loadwin','gate','title']){const e=document.getElementById(k);if(e&&!e.hidden)return true}if(document.querySelector('.pw.modal:not([hidden])'))return true;/* Pass 28 FP4: waits for the menu, Settings and Load */if(typeof cvUp==='function'&&cvUp())return true;if(typeof cardUp==='function'&&cardUp())return true;const b=document.getElementById('bbo');if(b&&!b.hidden)return true;const w=document.getElementById('winCard');if(w&&!w.hidden)return true}catch(e){}return false}
+function fpNext(){if(fpUp())return;if(!FP_Q.length)return;const g=G();if(!g||g.winner||mode!=='game'||!cardOK()){FP_Q.length=0;return}if(fpBlocked()){clearTimeout(FP_T);FP_T=setTimeout(fpNext,400);return}fpShow(FP_Q.shift())}
+// coordinator Dec 27 (Jon's own example "ROME FALLS"): a nation's standard capital is named by its city; any other win place, or a capital a scenario moved, by its territory
+const FP_CITY={UK:'London',USA:'Washington',USSR:'Moscow',China:'Chungking',Germany:'Berlin',Italy:'Rome',Japan:'Tokyo'};
+const FP_THE={UK:1,USA:1,USSR:1};function fpNat(n){const nm=(NAT[n]||{}).name||(NAT[n]||{}).short||n;return (FP_THE[n]?'the ':'')+nm}
+function fpCity(id){const b=TBASE[id]||{},t=T(id)||{};return t.Capital&&b.Capital&&FP_CITY[b.Owner]?FP_CITY[b.Owner]:''}
+function fpHead(q){const t=T(q.id),city=fpCity(q.id),nm=city||String(t.Name||q.id),home=(typeof origOf==='function'?origOf(q.id):'')||((TBASE[q.id]||{}).Owner);const back=home&&PLAY_NATIONS.includes(home)&&SIDE(home)===SIDE(q.nu);return {h:(nm+(back?' liberated':' falls')).toUpperCase(),back,home}}
+function fpKeep(){try{const g=G();if(!g)return;g.fpPend=(FP_CUR?[FP_CUR]:[]).concat(FP_Q.map(x=>Object.assign({},x)));commit()}catch(e){}}
+let FP_CUR=null,FP_LOADED='';
+// Pass 27 FP3: a page waiting or up when the game was saved comes back after a refresh (once per game load)
+function fpRestore(){try{const g=G();if(!g||mode!=='game'||g.winner)return;const k=(g.gid||'')+'|'+g.round;if(FP_LOADED===k)return;FP_LOADED=k;if(FP_Q.length||fpUp()||!Array.isArray(g.fpPend)||!g.fpPend.length)return;for(const q of g.fpPend)if(q&&q.id&&q.round===g.round)FP_Q.push(q);if(FP_Q.length){clearTimeout(FP_T);FP_T=setTimeout(fpNext,900)}}catch(e){}}
+function fpShow(q){FP_CUR=q;fpKeep();const t=T(q.id),ns=fpNat,H=fpHead(q);let el=document.getElementById('fpage');if(!el){el=document.createElement('div');el.id='fpage';el.setAttribute('role','status');document.body.appendChild(el)}
+  const cap=w=>w.charAt(0).toUpperCase()+w.slice(1);const pl=fpCity(q.id)||t.Name||q.id;/* Pass 30 FP6: 'Germany takes Rome from Italy', not 'takes Italy from Italy' */const sub=cap(H.back?ns(q.nu)+' takes '+pl+' back from '+ns(q.former):ns(q.nu)+' takes '+pl+(PLAY_NATIONS.includes(q.former)?' from '+ns(q.former):''));
+  const facts=[];{/* scenario finding 75: the capital's own nation, not the home nation a scenario gave the land */const b=TBASE[q.id]||{};const capN=b.Capital&&PLAY_NATIONS.includes(b.Owner)?b.Owner:H.home;if(q.why.includes('cap')&&capN&&PLAY_NATIONS.includes(capN))facts.push('Capital of '+ns(capN))}if(!SXV('toDeath'))for(const sd of ['Axis','Allies'])if(q.why.includes(sd))facts.push('Counts toward the '+sd+' win');
+  const fill='<i></i>'.repeat(9);
+  el.innerHTML='<div class="fp-paper"><div class="fp-mast"><span>Round '+q.round+'</span><b>THE WAR ROOM DISPATCH</b><span>'+(q.how==='move'?'Movement':'Combat')+'</span></div>'
+    +'<h2'+(H.h.length>24?' class="long xlong"':H.h.length>16?' class="long"':'')+'>'+esc(H.h)+'</h2><p class="fp-sub">'+esc(sub)+'</p>'+(facts.length?'<p class="fp-facts">'+facts.map(esc).join(' · ')+'</p>':'')
+    +'<div class="fp-cols"><div>'+fill+'</div><div>'+fill+'</div><div>'+fill+'</div></div><p class="fp-tap">Tap anywhere to go on</p></div>';
+  el.hidden=false;el.className='';void el.offsetWidth;el.className='go'+((typeof REDUCE_G==='function'?REDUCE_G():REDUCE)?' still':'');clearTimeout(FP_HIDE);FP_HIDE=setTimeout(fpHide,6500)}
+function fpHide(){const el=document.getElementById('fpage');if(!el||el.hidden)return;el.hidden=true;FP_CUR=null;fpKeep();el.className='';clearTimeout(FP_HIDE);if(FP_Q.length)FP_T=setTimeout(fpNext,350);else{/* what waited behind it (a phase card, 'your move') comes up now */try{if(typeof cardPendShow==='function')cardPendShow();renderAll()}catch(e){}}}
+document.addEventListener('pointerdown',e=>{const el=document.getElementById('fpage');if(el&&!el.hidden){e.stopPropagation();e.preventDefault();fpHide()}},true);
+document.addEventListener('keydown',e=>{const el=document.getElementById('fpage');if(el&&!el.hidden){e.stopPropagation();e.preventDefault();fpHide()}},true);
 function renderBoard(){let el=document.getElementById('bbo');if(el&&typeof TUMBLE!=='undefined'&&!TUMBLE)el.classList.remove('rolling');/* safety: no tumble running means the buttons are on */const g=G();const B=g&&g.phase===4&&g.combat&&g.combat.battle;
   if(!B||bbHidden){if(el)el.hidden=true;return}
   if(!el){el=document.createElement('div');el.id='bbo';document.body.appendChild(el)}el.hidden=false;try{cardBattle(B)}catch(e){}
@@ -8816,7 +8976,7 @@ function tapHit(key,nat){const g=G(),B=g.combat.battle,st=B.stage,R=st&&st.roll;
   const en=OTHER(R.side);const res=applyHit(B,en,key,st.name,B.escort[en],false,nat);R.used[d.i]=true;if(res)fxQueue({k:en+'|'+res.row.type+'|'+res.row.stance,face:d.f,elim:res.elim});
   if(res)(R.done=R.done||[]).push(DIE_NAME[d.f]+' → '+natS(res.nat)+' '+UNAME[res.type]+(res.elim?' eliminated':' damaged'));
   if(!anyUsable(B,R))finishManual();else{commit();renderAll()}}
-function finishManual(){const g=G(),B=g.combat&&g.combat.battle,st=B&&B.stage,R=st&&st.roll;if(!R)return;const en=OTHER(R.side);const msgs=(R.done||[]).slice();
+function finishManual(){const g=G(),B=g.combat&&g.combat.battle,st=B&&B.stage,R=st&&st.roll;if(!R)return;/* check thread Pass 28: a second Done press after the roll is over does nothing */const en=OTHER(R.side);const msgs=(R.done||[]).slice();
   if(st.name==='surface'){for(const r of B.rows)if(r.side===en&&r.type==='sub')if(SXV('subDive'))for(let i=0;i<r.u.length;i++)if(alive(B,r,i)&&HP(B,r)>1&&r.u[i]===HP(B,r)-1){r.esc[i]=true;msgs.push(natS(r.nat)+' Submarine dives and escapes')}}
   const unused=R.faces.filter((f,i)=>!R.used[i]).length;B.log.push(R.side+' hits: '+(msgs.join('; ')||'none')+(unused?' ('+unused+' miss'+(unused>1?'es':'')+')':''));
   st.roll=null;st.turn=OTHER(R.side);pruneStage(B);   // check pass Dec 26 (Q4): after hits placed by hand, a side with nothing left to hit rolls no more dice, as after an auto-placed roll
@@ -9148,7 +9308,7 @@ function winReason(g,w){if(!g||!w||w==='Draw')return '';const by=g.winBy;if(by==
   if(SXV('toDeath'))return 'Every nation on the '+OTHER(w)+' side is out of the war.';
   // finding 52 (Jon Dec 26): a "still fighting at the end of round N" win is checked as at the end of that round, so the card names the round
   const er=END_RND;END_RND=true;try{const L=winConds(w);const groups=[[]];L.forEach((c,i)=>{if(i&&c.join==='or')groups.push([]);groups[groups.length-1].push(c)});const gr=groups.find(x=>x.length&&x.every(c=>condHit(c,w)));
-    if(gr){const t=gr.map(c=>winCondText(c,w)).filter(Boolean).join(', and ');if(t)return 'Won by '+t+'.'+collapseWhy(gr,w)}}catch(e){}finally{END_RND=er}return 'The '+w+' reached their goal.'}
+    if(gr){const t=gr.map(c=>winCondText(c,w,typeof fpCity==='function'?fpCity:null)).filter(Boolean).join(', and ');/* Pass 30 NM1: city names for capitals, as the briefing */if(t)return 'Won by '+t+'.'+collapseWhy(gr,w)}}catch(e){}finally{END_RND=er}return 'The '+w+' reached their goal.'}
 // Jon Dec 26 (voice call): which picture the win card shows.
 // 1) a win condition that belongs to one nation (The Shershot: Japan holding 2 of its 4) shows that nation's card, whoever plays it;
 // 2) a whole-side win shows the card of the nation the person plays on that side; 3) several played there: the first in that round's turn order;
@@ -9629,7 +9789,7 @@ function aiWinParse(base){const cw=!base&&winCondsRaw();if(cw){const out={};for(
     if(a>0)out.Axis.need=Math.min(a,out.Axis.caps.length);if(b>0)out.Allies.need=Math.min(b,out.Allies.caps.length)}
   return out}
 function winNeedLabel(side){const x=aiWinParse()[side];return (side==='Axis'?'Axis needs ':'Allies need ')+(x.need>=x.caps.length?(x.caps.length===2?'both':'all of'):x.need+' of')}
-function winCondText(c,side){const nm=id=>(T(id)&&T(id).Name)||id,ns=n=>(NAT[n]||{}).short||n,who=c.who==='side'?'the '+side:ns(c.who);
+function winCondText(c,side,nmf){const nm=id=>(nmf&&nmf(id))||(T(id)&&T(id).Name)||id,ns=n=>(NAT[n]||{}).short||n,who=c.who==='side'?'the '+side:ns(c.who);
   if(c.type==='hold'){const L=c.list||[];const nd=Math.min(+c.need||1,L.length);return who+' holding '+(L.length>1?(nd>=L.length?(L.length===2?'both of ':'all of '):'any '+nd+' of '):'')+(L.map(nm).join(', ')||'(no territories)')}
   if(c.type==='medals'){const g=G();const have=g?(c.who==='side'?PLAY_NATIONS.filter(n=>SIDE(n)===side).reduce((a,n)=>a+medalsEarned(n),0):medalsEarned(c.who)):0;return who+' earning '+(+c.need||0)+' medals'+(g?' ('+have+' so far)':'')}if(c.type==='stress')return ns(c.target)+' pushed into the '+((ZONES[+c.zone]||[])[0]||'?')+' Zone';if(c.type==='cut')return ns(c.target)+' holding no '+(c.res==='OSR'?'OSR':String(c.res).toLowerCase())+' at all';if(c.type==='last')return 'the '+side+' still fighting at the end of round '+(+c.need||1);return ''}
 function winSideText(side){return winConds(side).map((c,i)=>(i?(c.join==='or'?'; or ':' and '):'')+winCondText(c,side)).join('')}
@@ -10413,7 +10573,7 @@ function aiWarm(){if(wrDet())return;   /* reproducible games: caches fill at dec
   const step=()=>{const t=performance.now();while(jobs.length&&performance.now()-t<12){try{jobs.shift()()}catch(e){}}if(jobs.length)setTimeout(step,0);else{RS.warm='done';RS.warming=false;RS.warmMs=Math.round(performance.now()-t0)}};setTimeout(step,0)}
 // Jon, Dec 24 (bug): computer players kept playing behind the home screen and the New game window. They wait while a menu window is open.
 // Dec 26: the computer also waits while dice are still tumbling on the battle board, so it never places hits or rolls again under a roll still landing
-function uiHold(){const vis=id=>{const e=document.getElementById(id);return !!e&&!e.hidden};return (typeof TUMBLE!=='undefined'&&!!TUMBLE)||vis('cvNote')||vis('title')||vis('opts')||vis('pause')||vis('loadwin')||vis('gate')||!!document.querySelector('.pw.modal.ng:not([hidden])')}
+function uiHold(){const vis=id=>{const e=document.getElementById(id);return !!e&&!e.hidden};return (typeof TUMBLE!=='undefined'&&!!TUMBLE)||vis('cvNote')||vis('fpage')||vis('brief')||/* Pass 27 FP2: computer play waits under the front page and the briefing */vis('title')||vis('opts')||vis('pause')||vis('loadwin')||vis('gate')||!!document.querySelector('.pw.modal.ng:not([hidden])')}
 let AI_HOLD_T=null;
 function aiSchedule(){if(AI_T||AI_ACTING)return;if(typeof AI_PAUSE!=='undefined'&&AI_PAUSE)return;const g=G();if(!g||mode!=='game')return;if(!PLAY_NATIONS.some(n=>aiOn(n))&&!neutralBattleOpen())return;if(uiHold()){if(!AI_HOLD_T)AI_HOLD_T=setTimeout(()=>{AI_HOLD_T=null;aiSchedule()},500);return}aiWarm();
   const act=aiNext();if(!act)return;const sig=g.round+'|'+g.phase+'|'+act.why+'|'+JSON.stringify([g.moveIdx,g.pickIdx,(g.combat&&g.combat.left||[]).length,g.combat&&g.combat.battle&&[g.combat.battle.si,g.combat.battle.stage&&g.combat.battle.stage.left,(g.combat.battle.log||[]).length],(g.log||[]).length,(g.aiLog||[]).length,Object.values(g.orders||{}).flat().filter(o=>o.done).length]);
@@ -11156,7 +11316,7 @@ function boxVis(e){if(!e||e.hidden)return false;const cs=getComputedStyle(e);if(
 function msgZone(){try{let y=10;const vis=boxVis;
   for(const id of ['aiBar','focusBar','stackPick']){const e=document.getElementById(id);if(!vis(e))continue;if(id==='aiBar'&&!e.textContent.trim())continue;const want=y+'px';if(e.style.bottom!==want)e.style.bottom=want;{/* check thread Pass 15: measure the bar by its highest visible part, so the stack chooser never sits behind a taller computer bar */let top=e.getBoundingClientRect().top;for(const k of e.querySelectorAll('*')){const r=k.getBoundingClientRect();if(r.height>0&&r.width>0&&r.top<top)top=r.top}const st=document.getElementById('stage');const sb=st?st.getBoundingClientRect().bottom:window.innerHeight;y=Math.max(y+Math.round(e.getBoundingClientRect().height)+8,Math.round(sb-top)+8)}}
   document.body.style.setProperty('--msgz',y+'px')}catch(e){}}
-{const mz=f=>function(){const r=f.apply(this,arguments);msgZone();return r};renderAll=(f=>function(){const r=f.apply(this,arguments);winCardCheck();vaRound();vaTurn();vaStress();vaZone();return r})(renderAll);renderAll=mz(renderAll);aiBarRender=mz(aiBarRender);showFocusBar=mz(showFocusBar);clearFocus=mz(clearFocus);openStackPick=mz(openStackPick);closeStackPick=mz(closeStackPick)}
+{const mz=f=>function(){const r=f.apply(this,arguments);msgZone();return r};renderAll=(f=>function(){const r=f.apply(this,arguments);winCardCheck();if(typeof goalsRefresh==='function')goalsRefresh();if(typeof fpRestore==='function')fpRestore();if(typeof briefCheck==='function')briefCheck();vaRound();vaTurn();vaStress();vaZone();return r})(renderAll);renderAll=mz(renderAll);aiBarRender=mz(aiBarRender);showFocusBar=mz(showFocusBar);clearFocus=mz(clearFocus);openStackPick=mz(openStackPick);closeStackPick=mz(closeStackPick)}
 function recapAdd(it){const g=G();if(!g)return;if(AI_RECAP.round!==g.round)AI_RECAP={round:g.round,items:[]};AI_RECAP.items.push(it);camFollow(it)}
 // every executed order: arrow on the map, caption, recap line
 {const _ex=executeOrder;executeOrder=function(n,o){const c=SC.cmds.find(x=>x.id===o.cmd);const from=c?c.At:null;const r=_ex.apply(this,arguments);
@@ -11166,7 +11326,7 @@ function recapAdd(it){const g=G();if(!g)return;if(AI_RECAP.round!==g.round)AI_RE
 {const _bb=beginBattle;beginBattle=function(id){const r=_bb.apply(this,arguments);try{if(!(typeof STRAT!=='undefined'&&STRAT.on)){mvFxAdd({kind:'battle',from:id,to:id,dur:Math.max(2600,BB_PAN_MS+1500)});const B=G()&&G().combat&&G().combat.battle;
       aiCap(null,'<b>Battle: '+esc((T(id)||{}).Name||id)+' ('+id+')</b>'+(B&&B.cmdr?' · '+['Axis','Allies'].map(sd=>sd+(B.cmdr[sd]&&NAT[B.cmdr[sd]]?' ('+natS(B.cmdr[sd])+')':'')).join(' vs '):''))}}catch(e){}return r}}
 {const _rb=rollBatch;rollBatch=function(){const r=_rb.apply(this,arguments);try{const B=G().combat.battle,R=B&&B.stage&&B.stage.roll;if(R)aiCap(null,'<b>'+esc(B.id)+' · '+R.side+' rolls '+R.faces.length+'</b>',R.faces.slice())}catch(e){}return r}}
-{const _fm=finishManual;finishManual=function(){const B=G().combat&&G().combat.battle;if(!B||!B.stage||!B.stage.roll)return;/* check thread Pass 28: a second Done press after the roll is over does nothing */const n0=B.log.length;const R0=B.stage&&B.stage.roll,nF=R0?R0.faces.length:0,nHit=R0?(R0.done||[]).filter(x=>!/→ miss/.test(x)).length:0;const r=_fm.apply(this,arguments);try{const l=B.log.slice(n0).find(x=>/ hits: /.test(x));if(l){const m=l.match(/^(\S+) hits: (.*?)(?: \((\d+) miss(?:es)?\))?$/);const parts=m?m[2].split('; ').filter(x=>x&&x!=='none'):[];const hit=parts.filter(x=>!/→ miss/.test(x)).map(x=>x.replace(/^\S+ → /,''));const miss=R0?Math.max(0,nF-nHit):parts.filter(x=>/→ miss/.test(x)).length+(m&&m[3]?+m[3]:0);   // Q3 (check pass Dec 26): misses = dice rolled minus dice that hit, each die counted once
+{const _fm=finishManual;finishManual=function(){const B=G().combat&&G().combat.battle;if(!B||!B.stage||!B.stage.roll)return;/* Pass 28: a second Done press after the roll is over does nothing */const n0=B.log.length;const R0=B.stage&&B.stage.roll,nF=R0?R0.faces.length:0,nHit=R0?(R0.done||[]).filter(x=>!/→ miss/.test(x)).length:0;const r=_fm.apply(this,arguments);try{const l=B.log.slice(n0).find(x=>/ hits: /.test(x));if(l){const m=l.match(/^(\S+) hits: (.*?)(?: \((\d+) miss(?:es)?\))?$/);const parts=m?m[2].split('; ').filter(x=>x&&x!=='none'):[];const hit=parts.filter(x=>!/→ miss/.test(x)).map(x=>x.replace(/^\S+ → /,''));const miss=R0?Math.max(0,nF-nHit):parts.filter(x=>/→ miss/.test(x)).length+(m&&m[3]?+m[3]:0);   // Q3 (check pass Dec 26): misses = dice rolled minus dice that hit, each die counted once
       const cnt={};for(const h of hit)cnt[h]=(cnt[h]||0)+1;const txt=Object.keys(cnt).map(k=>(cnt[k]>1?cnt[k]+'× ':'')+k).join(', ');aiCap(null,'<b>'+esc(B.id)+' · '+esc(m?m[1]:'')+' hits:</b> '+(txt?esc(txt):'nothing')+(miss?' <span class="muted">· '+miss+' miss'+(miss>1?'es':'')+'</span>':''))}}catch(e){}return r}}
 {const _tp=tlPush;tlPush=function(text,kind){const r=_tp.apply(this,arguments);try{const ty=tlType(String(text),kind);if(ty==='battle_end'){const m=String(text).match(/^Battle in (\S+) resolved: (.*)$/);if(m){let tx=m[2];/* check thread CV2: a raid's losses are in the battle's own log, not the end line, so 'no change' could follow a sunk ship */if(tx==='no change'){try{const B=G().combat&&G().combat.battle;if(B&&B.id===m[1]){const rr=(B.log||[]).filter(x=>/ raids .*→ /.test(x)).map(x=>x.split('→ ').pop()).filter(x=>x&&x!=='no ships sunk');if(rr.length)tx=rr.join('; ')}}catch(e){}}recapAdd({kind:'battle',from:m[1],to:m[1],html:'<b>'+esc((T(m[1])||{}).Name||m[1])+' ('+m[1]+')</b>: '+esc(tx)});aiCap(null,'<b>'+esc((T(m[1])||{}).Name||m[1])+' ('+m[1]+')</b>: '+esc(tx))}}
     else if(ty==='movement_complete'||(ty==='phase_start'&&/^Phase 5/.test(String(text)))){if(PLAY_NATIONS.some(n=>aiOn(n))&&AI_RECAP.items.length&&!(typeof navigator!=='undefined'&&navigator.webdriver&&!window.__wrPan)){RECAP_NEW=true;aiBarRender()}}}catch(e){}return r}}
@@ -11441,7 +11601,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-27 48234dc'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 48234dc';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-27 9f17262'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-27 9f17262';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
@@ -12027,7 +12187,7 @@ const WR_LOGO={L:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAKACAYAAAAM
 // Home screen shows only the map behind it: the game's bars and panels are hidden while it is open (Jon, Dec 24).
 // Jon Dec 26: behind the home screen the map fills the whole window (no strip above it or beside the menu), so the stage is re-measured when it opens and closes
 let TTL_WAS=null;function titleChrome(){const t=document.getElementById('title');const on=!!(t&&!t.hidden);document.body.classList.toggle('ttl-open',on);if(TTL_WAS!==null&&TTL_WAS!==on)setTimeout(()=>{try{window.dispatchEvent(new Event('resize'));if(on&&s<fitS()){fit();layout();draw()}}catch(e){}},0);TTL_WAS=on}
-function titleShow(){if(typeof navigator!=='undefined'&&navigator.webdriver)return;if(typeof SANDBOX!=='undefined'&&SANDBOX.on)sbClose();let el=document.getElementById('title');if(!el){el=document.createElement('div');el.id='title';document.body.appendChild(el);try{new MutationObserver(titleChrome).observe(el,{attributes:true,attributeFilter:['hidden']})}catch(e){}}
+function titleShow(){try{if(typeof GOAL_LIT!=='undefined'&&(GOAL_LIT||document.getElementById('goalPanel')&&!document.getElementById('goalPanel').hidden))goalToggle(false)}catch(e){}/* scenario finding 72 */if(typeof navigator!=='undefined'&&navigator.webdriver)return;if(typeof SANDBOX!=='undefined'&&SANDBOX.on)sbClose();let el=document.getElementById('title');if(!el){el=document.createElement('div');el.id='title';document.body.appendChild(el);try{new MutationObserver(titleChrome).observe(el,{attributes:true,attributeFilter:['hidden']})}catch(e){}}
   const g=G(),live=!!g;el.hidden=false;
   el.innerHTML='<div class="ttl-card"><div class="ttl-head"><img class="ttl-logo" alt="War Room" src="'+(LOOK_SOFT?WR_LOGO.L:WR_LOGO.D)+'"><div class="ttl-name">WAR<br>ROOM</div></div><div class="ttl-sub">World War II strategy, from the board game by Larry Harris</div><div class="ttl-btns">'
    +(live?'<button class="pri" data-ttl="continue">Continue · Round '+g.round+'</button>':'')
@@ -12056,9 +12216,9 @@ else{setTimeout(titleShow,0);setTimeout(()=>{const el=document.getElementById('t
 // ---------- pause menu (Dec 21): Resume, Options, How to play, Save and quit to title ----------
 // Player build: the developer tabs leave the header; a Menu button opens this instead. Esc opens it when nothing is selected.
 let PAUSE_OPEN=false;
-function pauseOpen(){PAUSE_OPEN=true;let el=document.getElementById('pause');if(!el){el=document.createElement('div');el.id='pause';document.body.appendChild(el)}el.hidden=false;const g=G();
-  el.innerHTML='<div class="pz-card"><div class="pz-name">Paused</div>'+(g?'<p class="muted">Round '+g.round+' · '+esc(PHASES[g.phase]||'')+'</p>':'')+'<div class="ttl-btns"><button class="pri" data-pz="resume">Resume</button><button data-pz="load">Load game</button><button data-pz="opts">Settings</button><button data-pz="howto">How to play</button><button data-bugrep>Report a bug</button><button data-pz="title">Quit to home screen (already saved)</button></div><div class="pz-pane" hidden></div><p class="muted tiny">Your game saves itself in this browser after every change. Load game lists your last '+SV_MAX+' games; when a new one needs room, the oldest finished game goes first. Report a bug sends the full game log with your report.</p></div>';
-  el.querySelectorAll('[data-pz]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.pz;if(k==='resume')pauseClose();else if(k==='opts'){pauseClose();optsOpen(null,'game')}else if(k==='howto'){const p=el.querySelector('.pz-pane');p.hidden=!p.hidden||p.dataset.k!=='howto'?false:true;p.dataset.k='howto';p.innerHTML=howToHTML()}else if(k==='load'){svWrite(realSC());loadWinOpen()}else if(k==='save'){svWrite(realSC());toast('Game saved')}else if(k==='title'){svWrite(realSC());commit();pauseClose();titleShow()}}));
+function pauseOpen(){PAUSE_OPEN=true;try{if(typeof GOAL_LIT!=='undefined'&&(GOAL_LIT||document.getElementById('goalPanel')&&!document.getElementById('goalPanel').hidden))goalToggle(false)}catch(e){}/* scenario finding 72 */let el=document.getElementById('pause');if(!el){el=document.createElement('div');el.id='pause';document.body.appendChild(el)}el.hidden=false;const g=G();
+  el.innerHTML='<div class="pz-card"><div class="pz-name">Paused</div>'+(g?'<p class="muted">Round '+g.round+' · '+esc(PHASES[g.phase]||'')+'</p>':'')+'<div class="ttl-btns"><button class="pri" data-pz="resume">Resume</button><button data-pz="load">Load game</button><button data-pz="opts">Settings</button><button data-pz="brief">Mission briefing</button><button data-pz="howto">How to play</button><button data-bugrep>Report a bug</button><button data-pz="title">Quit to home screen (already saved)</button></div><div class="pz-pane" hidden></div><p class="muted tiny">Your game saves itself in this browser after every change. Load game lists your last '+SV_MAX+' games; when a new one needs room, the oldest finished game goes first. Report a bug sends the full game log with your report.</p></div>';
+  el.querySelectorAll('[data-pz]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.pz;if(k==='resume')pauseClose();else if(k==='opts'){pauseClose();optsOpen(null,'game')}else if(k==='brief'){pauseClose();briefShow()}else if(k==='howto'){const p=el.querySelector('.pz-pane');p.hidden=!p.hidden||p.dataset.k!=='howto'?false:true;p.dataset.k='howto';p.innerHTML=howToHTML()}else if(k==='load'){svWrite(realSC());loadWinOpen()}else if(k==='save'){svWrite(realSC());toast('Game saved')}else if(k==='title'){svWrite(realSC());commit();pauseClose();titleShow()}}));
   el.onclick=e=>{if(e.target===el)pauseClose()};if(typeof menuFocus==='function')menuFocus(el)}
 function pauseClose(){PAUSE_OPEN=false;const el=document.getElementById('pause');if(el)el.hidden=true}
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const t=document.getElementById('title');if(OPTS_OPEN||LOADWIN_OPEN)return;if(PAUSE_OPEN){pauseClose();return}
