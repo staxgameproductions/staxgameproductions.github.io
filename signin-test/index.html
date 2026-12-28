@@ -5961,7 +5961,9 @@ const WR_PLAYER=!!window.WR_PLAYER;   // player build: no Strategy / Scenario ed
 // unless tester mode is on: open the page with #tester=CODE, or type the code under Settings → Account. Only a hash of the code is in the page.
 // It's a review unlock, not a payment: it stores one flag in this browser and nothing else.
 // Tester codes: only a hash of each code is in the page. One line per code, so one code can be switched off by deleting its line. Jon keeps the codes in a private doc.
-const TESTER_HASHES=['6b96464'];
+const TESTER_HASHES=['6b96464',   // tester code 1 (Dec 21)
+  'e85c3adb',   // tester code 2 (Dec 24)
+  '6c56ba14'];  // tester code 3 (Dec 24)
 const TESTER_HASH=TESTER_HASHES[0];
 function testerOn(){try{return TESTER_HASHES.includes(localStorage.getItem('wr-tester'))}catch(e){return false}}
 function testerTry(code){const h=wrHash('wr-tester|'+String(code||'').trim().toUpperCase());if(!TESTER_HASHES.includes(h))return false;try{localStorage.setItem('wr-tester',h)}catch(e){}PRO_ON=true;return true}
