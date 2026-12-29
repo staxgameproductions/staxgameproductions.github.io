@@ -2084,6 +2084,23 @@ html body:not(#_a):not(#_b):not(#_c):not(#_d) #bbo .nbm .btns button{font-family
 #goalPanel .gp-side>b{display:flex;align-items:center;gap:6px;font-family:'Special Elite','Courier New',monospace;text-transform:uppercase;letter-spacing:.05em;font-size:13px}
 #goalPanel .gp-side>p{margin:3px 0 4px;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.3}
 #goalPanel .gp-ok{display:inline-block;width:14px;font-weight:700}
+/* Jon Dec 29: the Custom scenario pop-up on New game (every scenario, the ready-made one first) */
+.ng-pop{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+.ng-popbox{width:min(520px,94vw);max-height:min(560px,86vh);display:flex;flex-direction:column;background:#1d1f20;color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5);overflow:hidden}
+.ng-pophd{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+.ng-popx{min-width:36px;min-height:36px}
+.ng-poplist{overflow-y:auto;padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.ng-poprow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:12px 14px;border-radius:8px;background:linear-gradient(#2c2f30,#24272a);border:1px solid rgba(255,255,255,.1);min-width:0}
+.ng-poprow b{overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+.ng-poprow.on{outline:2px solid currentColor}
+html.tk-soft .ng-popbox{background:#f6f3ec;border-color:rgba(0,0,0,.12)}
+html.tk-soft .ng-pophd{border-bottom-color:rgba(0,0,0,.08)}
+html.tk-soft .ng-poprow{background:linear-gradient(#ece7db,#f3f0e9);border-color:rgba(0,0,0,.08)}
+/* RD1 (Jon Dec 29): while the dice roll, nothing shows how many of each colour are coming: the colour boxes, counts, names, hit message and glowing units wait until every die has landed; one plain row of neutral dice tumbles instead */
+#bbo.rolling .dice > :not(.rollrow){display:none!important}
+#bbo .rollrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0}
+#bbo.rolling .tgt,#bbo.rolling .nbp.hot,#bbo.rolling [data-tg]{box-shadow:none!important;animation:none!important;outline:none!important;filter:none!important}
+#bbo.rolling .drow.last .dsum,#bbo.rolling .drow.last small{visibility:hidden}
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="inkw" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3.2 2.35" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="w"/><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="9" result="d"/><feDisplacementMap in="w" in2="d" scale="0.7" xChannelSelector="R" yChannelSelector="G"/></filter><symbol id="u-inf" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M8.2 5.2c0-2 1.6-3.4 3.6-3.4s3.4 1.4 3.6 3.2l.8.2v.9H7.4v-.9z"/><path d="M10.2 6h3l-.2 1.8h-2.6z"/><path d="M9 8h5.2l1 6.2H8.2z"/><path d="M6.8 8.6h2.4v4.6H7z"/><path d="M8.8 14h2.4l-1.3 4.2 1 3.8H8.6l-.8-4zM12.2 14h2.4l1.6 4-1.2 4h-2.2l1-3.6z"/><path d="M15.6 2.6l1 .3-3.6 11.2-1-.3z"/></g></symbol>
 <symbol id="u-art" viewBox="0 0 24 24"><g filter="url(#inkw)"><path d="M3.5 11.2L20.8 4.6l.6 1.6L4.2 12.9z"/><path d="M4.8 9.2h5.8v5H4.8z"/><path d="M9 14.4l11.2 5.2-.6 1.4L8.4 16z"/><circle cx="7" cy="16.6" r="3.8"/><circle cx="7" cy="16.6" r="1.4" fill="#000" opacity=".35"/><path d="M19 19.6h3.2v1.4H19z"/></g></symbol>
@@ -6334,7 +6351,37 @@ function fitAt(list,slots,blockOf,sp){const gap=0.06*sp;const need=list.length;
   const colMajor=arr=>arr.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
   for(const M of [need*3+3,need*6+6,slots.length]){const r=tryOrder(colMajor(slots.slice(0,Math.min(slots.length,M))));if(r)return r}
   return tryOrder(slots)}
-function layout(){layout0();try{if(WRAP&&STACK_BOX)sboxNudge()}catch(e){}}
+function layout(){layout0();try{if(WRAP&&STACK_BOX)sboxNudge()}catch(e){}try{if(!WRAP)homeSpots()}catch(e){}}
+// Jon Dec 29 (round map, check pass 50 item 1: fleet 9 outside A19, fleet 3 over the Balkans, 63 on N14): on the round map every stack is a
+// piece with ONE spot on the board. The spot is worked out once, unturned and at one zoom (HOME_Z times the whole-board view), from the same
+// territory spots as before, and a stack that would stand partly outside its own place is moved inside there. Zooming and turning then only
+// change how big the token is drawn, never where it stands on its place. Sizes, piles and the flat map are unchanged.
+const HOME_ZS=[3,4],HOMEN=new Map();let HOME={key:null,at:{}};
+function homeSpots(){if(WRAP||!tokenBoxes.length||autoTotals())return;const f0=fitS();if(!(f0>0))return;
+  const key=f0.toFixed(6)+'|'+((typeof GL3D!=='undefined'&&GL3D)?1:0)+'|'+(TOTALS?1:0)+'|'+SC.cmds.map(c=>c.id+':'+c.At+':'+c.Nation+':'+c.Type+':'+JSON.stringify(c.units)).join(',');
+  if(HOME.key!==key){/* each place takes its spots from the first of these zooms where its stacks all stand apart (3x keeps room for the unit strips under the tokens, 4x has fewer piles) */const at={};const refs=HOME_ZS.map(z=>homeRef(f0*z));for(const id in refs[0].out){const c=SC.cmds.find(x=>x.id===id);const R=refs.find(q=>c&&!q.piled.has(c.At))||refs[refs.length-1];at[id]=R.out[id]||refs[0].out[id]}HOME={key,at}}const H=HOME.at;
+  const gk=b=>b.badge?(b.badge.hdr&&REG[b.reg]?'p|'+REG[b.reg].id+'|'+b.badge.nat:null):b.pile&&b.pile.size>1?'p|'+b.pile.id+'|'+b.pile.nat:b.c?'c|'+b.c.id:null;
+  const G=new Map();for(const b of tokenBoxes){const k=gk(b);if(!k)continue;if(!G.has(k))G.set(k,[]);G.get(k).push(b)}
+  for(const bs of G.values()){let cx=0,cy=0,hx=0,hy=0,n=0;for(const b of bs){if(!b.c||!H[b.c.id])continue;const c=off2w(b.mx,b.my,b.dx+b.w/2,b.dy+b.h/2);cx+=c[0];cy+=c[1];hx+=H[b.c.id][0];hy+=H[b.c.id][1];n++}
+    if(!n)continue;hx/=n;hy/=n;{/* a pile of stacks that stand apart when zoomed in: its middle, or if that falls outside the place (Japan's crescent) the nearest own spot */const r=bs[0].c&&REG[RIDX[bs[0].c.At]];if(n>1&&r&&r.rings&&!ringsHas(r,hx,hy)){let bd=Infinity,q=null;for(const b of bs){const h=b.c&&H[b.c.id];if(!h)continue;const d=Math.hypot(h[0]-hx,h[1]-hy);if(d<bd){bd=d;q=h}}if(q){hx=q[0];hy=q[1]}}}const dx=hx-cx/n,dy=hy-cy/n;for(const b of bs){b.mx+=dx;b.my+=dy}}}
+// the spots, unturned at scale sR: each stack's token middle in board units; a stack (or a pile, as one) that stands partly outside its own
+// place moves to the nearest spot where all of it, turned any way, is inside and it doesn't stand on another stack of that place
+function homeRef(sR){const keep={s,RC,RS,tb:tokenBoxes,LY:LABELY,LB:LABBOT,SD:new Set(SMALLDOT)};const out={},piled=new Set();
+  try{s=sR;RC=1;RS=0;layout0();
+    const U=new Map();for(const b of tokenBoxes){if(!b.c)continue;if(b.pile&&b.pile.size>1)piled.add(b.c.At);const k=b.pile&&b.pile.size>1?'p|'+b.pile.id+'|'+b.pile.nat:'c|'+b.c.id;if(!U.has(k))U.set(k,{at:b.c.At,m:[]});U.get(k).m.push({id:b.c.id,x:b.mx+(b.dx+b.w/2)/sR,y:b.my+(b.dy+b.h/2)/sR,r:Math.hypot(b.w,b.h)/2/sR})}
+    const units=[...U.values()];for(const u of units){u.x=u.m.reduce((a,m)=>a+m.x,0)/u.m.length;u.y=u.m.reduce((a,m)=>a+m.y,0)/u.m.length;u.R=Math.max(...u.m.map(m=>Math.hypot(m.x-u.x,m.y-u.y)+m.r))}
+    const byAt={};for(const u of units)(byAt[u.at]=byAt[u.at]||[]).push(u);
+    for(const at in byAt){const r=REG[RIDX[at]];if(!r||!r.rings)continue;const nk=at+'|'+byAt[at].map(u=>u.m.map(m=>m.id+':'+m.x.toFixed(1)+':'+m.y.toFixed(1)+':'+m.r.toFixed(1)).join(';')).join('/'),nc=HOMEN.get(nk);   /* speed: a place whose stacks didn't change keeps its nudged spots */
+      if(nc){byAt[at].forEach((u,i)=>{u.m.forEach((m,j)=>{m.x=nc[i][j][0];m.y=nc[i][j][1]})});continue}const inR=(x,y)=>x>=r.bb[0]&&x<=r.bb[2]&&y>=r.bb[1]&&y<=r.bb[3]&&ringsHas(r,x,y);
+      const score=(u,x,y)=>{if(!inR(x,y))return -1;let n=1,t=1;for(const f of [0.5,1])for(let a=0;a<12;a++){const t2=a*Math.PI/6;t++;if(inR(x+Math.cos(t2)*u.R*f,y+Math.sin(t2)*u.R*f))n++}return n/t};
+      const list=byAt[at],clash=(u,x,y)=>list.some(o=>o!==u&&Math.hypot(o.x-x,o.y-y)<(o.R+u.R)*0.75);
+      for(const u of list){const s0=score(u,u.x,u.y);if(s0>=1)continue;let best=null;
+        for(let k=1;k<=16&&!(best&&best.sc>=1);k++)for(let a=0;a<16;a++){const t2=a*Math.PI/8,d=k*u.R*0.25,x=u.x+Math.cos(t2)*d,y=u.y+Math.sin(t2)*d;const sc=score(u,x,y);if(sc<0||clash(u,x,y))continue;if(!best||sc>best.sc+1e-9)best={sc,x,y};if(sc>=1)break}
+        if(best&&best.sc>s0+0.05){const dx=best.x-u.x,dy=best.y-u.y;u.x=best.x;u.y=best.y;for(const m of u.m){m.x+=dx;m.y+=dy}}}
+      if(HOMEN.size>4000)HOMEN.clear();HOMEN.set(nk,list.map(u=>u.m.map(m=>[m.x,m.y])))}
+    for(const u of units)for(const m of u.m)out[m.id]=[m.x,m.y]}
+  finally{s=keep.s;RC=keep.RC;RS=keep.RS;tokenBoxes=keep.tb;LABELY=keep.LY;LABBOT=keep.LB;SMALLDOT.clear();for(const x of keep.SD)SMALLDOT.add(x)}
+  return {out,piled}}
 function layout0(){tokenBoxes=[];LABELY={};LABBOT={};const Sd=tokSize(),ud=Sd/s;const by={};for(const c of SC.cmds)(by[c.At]=by[c.At]||[]).push(c);if((autoTotals()||sumView())&&layoutTotals(by))return;
   for(const id in by){const r=REG[RIDX[id]];if(!r||!r.lp)continue;const list=stacksAt(id);const L=(D.slots||{})[id]||{};const levels=Object.keys(L).map(Number).sort((a,b)=>a-b);
     if(planTier()&&list.some(c=>list.filter(x=>x.Nation===c.Nation).length>1)){layoutPiles(id,r,list,Sd);continue}
@@ -6355,6 +6402,32 @@ function ringsHas(r,x,y){let ins=false;for(const g of r.rings){for(let i=0,j=g.l
 function labelScore(r,AN,dy,hw,top,bot){const P=(h,v)=>[AN[0]+RC*h+RS*(dy+v),AN[1]-RS*h+RC*(dy+v)];let n=0;for(const [h,v] of [[-hw,top],[0,top],[hw,top],[-hw,0],[0,0],[hw,0],[-hw,bot],[0,bot],[hw,bot]]){const q=P(h,v);if(ringsHas(r,q[0],q[1]))n++}return n}
 function labelFits(r,AN,dy,hw,top,bot){const P=(h,v)=>[AN[0]+RC*h+RS*(dy+v),AN[1]-RS*h+RC*(dy+v)];for(const [h,v] of [[-hw,top],[0,top],[hw,top],[-hw,0],[hw,0],[-hw,bot],[0,bot],[hw,bot]]){const q=P(h,v);if(!ringsHas(r,q[0],q[1]))return false}return true}
 const LABPICK={},LABPOS={};
+// Jon Dec 29 (round map, check pass 50 item 2: 81 of 187 codes stood outside their place at some zoom or turn, A19's and M2's too): on the round
+// map a place's code is put beside its stacks, inside its own outline, turned any way: left of them, then right, above, below, then the nearest
+// free spot inside the place. It never lies on a stack. When the place is too small for the code at that zoom, the spot where most of it is inside.
+let RLTB=null;function roundTokRects(){if(RLTB&&RLTB.tb===tokenBoxes&&RLTB.s===s&&RLTB.rc===RC&&RLTB.rs===RS)return RLTB.list;const list=[];
+  for(const b of tokenBoxes){const u=RC*b.mx-RS*b.my,v=RS*b.mx+RC*b.my;const x0=u+b.dx/s,y0=v+b.dy/s,x1=u+(b.dx+b.w)/s,ty1=v+(b.dy+b.h)/s;let y1=ty1,sx0=x0,sx1=x1;
+    if(b.c&&!b.badge){const sh=stripH(b.c,b.S)/s,sw=stripW(b.c,b.S)/s;y1+=sh;const cx=(x0+x1)/2;sx0=Math.min(x0,cx-sw/2);sx1=Math.max(x1,cx+sw/2)}
+    list.push({at:b.badge?(REG[b.reg]||{}).id:b.c.At,x0:sx0,y0,x1:sx1,y1,ty0:y0,ty1,cx:b.mx,cy:b.my})}
+  RLTB={tb:tokenBoxes,s,rc:RC,rs:RS,list};return list}
+function roundLabel(r,hw,tp,bt,fs,showI){const TB=roundTokRects(),own=TB.filter(o=>o.at===r.id);const sa=(x,y)=>[RC*x-RS*y,RS*x+RC*y],inv=(u,v)=>[RC*u+RS*v,-RS*u+RC*v];
+  const key=Math.round(Math.log(s)*200)+'|'+Math.round(Math.atan2(RS,RC)*180/Math.PI)+'|'+Math.round(fs*s*10)+'|'+(showI?1:0)+'|'+Math.round(hw*s)+'|'+Math.round(bt*s)+'|'+own.map(o=>Math.round(o.cx)+','+Math.round(o.cy)+','+Math.round((o.x1-o.x0)*s)+','+Math.round((o.y1-o.y0)*s)).join(';');   /* speed: worked out again every half percent of zoom and every degree of turn */
+  const pk=LABPICK[r.id];if(pk&&pk.key===key)return pk;
+  const pad=fs*0.2,ext=Math.max(hw,bt-tp)*2,B0=[Math.min(...[[r.bb[0],r.bb[1]],[r.bb[2],r.bb[1]],[r.bb[0],r.bb[3]],[r.bb[2],r.bb[3]]].map(q=>sa(q[0],q[1])[0]))-ext,Math.min(...[[r.bb[0],r.bb[1]],[r.bb[2],r.bb[1]],[r.bb[0],r.bb[3]],[r.bb[2],r.bb[3]]].map(q=>sa(q[0],q[1])[1]))-ext],B1=[Math.max(...[[r.bb[0],r.bb[1]],[r.bb[2],r.bb[1]],[r.bb[0],r.bb[3]],[r.bb[2],r.bb[3]]].map(q=>sa(q[0],q[1])[0]))+ext,Math.max(...[[r.bb[0],r.bb[1]],[r.bb[2],r.bb[1]],[r.bb[0],r.bb[3]],[r.bb[2],r.bb[3]]].map(q=>sa(q[0],q[1])[1]))+ext],near=TB.filter(o=>o.x1>=B0[0]&&o.x0<=B1[0]&&o.y1>=B0[1]&&o.y0<=B1[1]),hits=(a)=>{const L=[a[0]-hw,a[1]+tp,a[0]+hw,a[1]+bt];return near.some(o=>Math.min(L[2],o.x1)-Math.max(L[0],o.x0)>0.5/s&&Math.min(L[3],o.y1)-Math.max(L[1],o.y0)>0.5/s)};
+  const inR=(x,y)=>x>=r.bb[0]&&x<=r.bb[2]&&y>=r.bb[1]&&y<=r.bb[3]&&ringsHas(r,x,y);
+  const C=[];let G=null;if(own.length){G=[Math.min(...own.map(o=>o.x0)),Math.min(...own.map(o=>o.y0)),Math.max(...own.map(o=>o.x1)),Math.max(...own.map(o=>o.y1))];
+    const L0=own.reduce((a,o)=>o.x0<a.x0?o:a),R0=own.reduce((a,o)=>o.x1>a.x1?o:a),cx=(G[0]+G[2])/2;
+    C.push(['left',[L0.x0-pad-hw,(L0.ty0+L0.ty1)/2]],['right',[R0.x1+pad+hw,(R0.ty0+R0.ty1)/2]],['above',[cx,G[1]-pad-bt]],['below',[cx,G[3]+pad-tp]]);
+    for(const o of own){const m=(o.ty0+o.ty1)/2;C.push(['left',[o.x0-pad-hw,m]],['right',[o.x1+pad+hw,m]],['above',[(o.x0+o.x1)/2,o.y0-pad-bt]],['below',[(o.x0+o.x1)/2,o.y1+pad-tp]])}}
+  else C.push(['point',sa(r.lp[0],r.lp[1])]);
+  const test=([why,a])=>{const A=inv(a[0],a[1]);if(!inR(A[0],A[1]))return null;const hit=hits(a);return {why,A,fit:!hit&&labelFits(r,A,0,hw,tp,bt),hit,a}};
+  let got=null;const tried=[];for(const c of C){const t=test(c);if(!t)continue;tried.push(t);if(t.fit&&!t.hit){got=t;break}}
+  if(!got){const o=G?[(G[0]+G[2])/2,(G[1]+G[3])/2]:sa(r.lp[0],r.lp[1]);if(!r._lg){/* the place's inside points, worked out once */const n=12,gx=(r.bb[2]-r.bb[0])/n,gy=(r.bb[3]-r.bb[1])/n;r._lg=[];for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const x=r.bb[0]+i*gx,y=r.bb[1]+j*gy;if(inR(x,y))r._lg.push([x,y])}}
+    const P=r._lg.map(q=>{const a=sa(q[0],q[1]);return [Math.hypot(a[0]-o[0],a[1]-o[1]),a,q]});P.sort((p,q)=>p[0]-q[0]);let k=0;
+    const big=2*hw>Math.max(r.bb[2]-r.bb[0],r.bb[3]-r.bb[1])||bt-tp>Math.max(r.bb[2]-r.bb[0],r.bb[3]-r.bb[1]);   /* speed: a code wider than the whole place can't fit; only the spots off the stacks count then */
+    for(const [,a,q] of P){const t={why:'spot',A:q,a,hit:hits(a)};if(t.hit){if(tried.length<24)tried.push(t);continue}if(++k>(big?8:40))break;t.fit=!big&&labelFits(r,q,0,hw,tp,bt);tried.push(t);if(t.fit){got=t;break}}}
+  if(!got){let bs=-1;const free=tried.filter(t=>!t.hit);for(const t of (free.length?free:tried).slice(0,16)){const sc=labelScore(r,t.A,0,hw,tp,bt);if(sc>bs){bs=sc;got=t}}if(got)got=Object.assign({},got,{why:got.why+', best'})}
+  const AN=got?got.A:r.lp;return LABPICK[r.id]={key,AN:[AN[0],AN[1]],why:got?got.why:'point, best'}}
 // Jon Dec 26 ("we should change the font of I or the 1 so that I1 is easier to understand"): on map labels the stencil font draws I and 1 as two
 // plain bars. Here I gets a top and a bottom bar, and 1 a flag and a foot, at the font's own height and weight; every other letter is the font's.
 function labText(t,x,y){t=String(t);if(!/[I1]/.test(t)){ctx.fillText(t,x,y);return}const m=/([\d.]+)px/.exec(ctx.font);const em=m?+m[1]:12;
@@ -6696,21 +6769,25 @@ function drawNow0(){LAMPD=false;LABHIT=[];ARROWTIPS=[];ctx=bctx;octx.setTransfor
   for(const pass of [1,2,3])for(const shift of SH3){if(pass===2&&!LAMPD){LAMPD=true;if(mrail&&!mhit){for(const sh of SH3){const ofx=ox+sh*s;if(WRAP&&(ofx>VW+400||ofx+W*s<-400))continue;wT(ctx,ofx);ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}}if(mk&&!mhit&&!(typeof flyRaf!=='undefined'&&flyRaf))mapCacheSave(mk);/* speed (Jon Dec 25): no cache copy for frames of a camera flight, which never repeat */if(typeof drawLamp==='function')drawLamp()}if(pass===1&&mhit)continue;const offx=ox+shift*s;CURSHIFT=shift;if(WRAP&&(offx>VW+400||offx+W*s<-400))continue;wT(ctx,offx);ctx.lineJoin='round';
     if(pass===1)basePass1(shift);
     if(pass===2){if(SC.settings.showRail!==false&&!mrail){ctx.lineCap='round';for(const [a,b] of SC.rail||[]){const pts=railPts(a,b);if(!pts)continue;drawTrack(pts)}}
+    // Jon Dec 29 (round map, check pass 50 item 5: B28's outline over the turn order wheel, A1, R15-R17 too): hover, focus and selection outlines go under the wheel
+    const _hc=!WRAP&&typeof hubGeo==='function'&&hubGeo();if(_hc){ctx.save();ctx.beginPath();ctx.rect(-1e7,-1e7,2e7,2e7);ctx.arc(_hc[0],_hc[1],_hc[2]*1.012,0,Math.PI*2);ctx.clip('evenodd')}
     const hr=hover&&hover.reg!=null?REG[hover.reg]:null;if(hr){ctx.strokeStyle='#ffffff';ctx.lineWidth=3/s;ctx.stroke(hr.p)}drawFocus();
     if(sel&&sel.reg!=null){const r=REG[sel.reg];ctx.fillStyle='rgba(255,255,255,.18)';ctx.fill(r.p,'evenodd');ctx.strokeStyle='#ffffff';ctx.lineWidth=4/s;ctx.stroke(r.p);
       if(mode==='play')for(const n of ADJ[r.id]||[]){const q=REG[RIDX[n]];if(q){ctx.strokeStyle='rgba(255,255,255,.75)';ctx.setLineDash([8/s,6/s]);ctx.lineWidth=2/s;ctx.stroke(q.p);ctx.setLineDash([])}}}
+    if(_hc)ctx.restore();
     drawGameOverlay();
     // labels
     const fs=Math.max(11,Math.min(22,40*s))/s;ctx.font='700 '+fs+'px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     const ia=SC.settings.mapInfo===false?0:Math.max(0,Math.min(1,(s-0.26)/0.12));
     if(ia>0){ctx.globalAlpha=ia;const pr=Math.max(9,Math.min(15,26*s))/s;for(const key in (D.portPts||{})){const id=key.split('|')[0];const x=T(id);if(!x||!x.Port)continue;const q=D.portPts[key];upright(q[0],q[1],()=>drawPort(0,0,pr))}const cu=Math.max(10,Math.min(16,28*s))/s;for(const c of (D.convoys||[])){const amt=(c.o||0)+(c.i||0)+(c.s||0);if(!amt)continue;if(c.ocean){const r=REG[RIDX[c.z]];if(r&&r.lp)upright(r.lp[0],r.lp[1],()=>drawConvoyRing(0,cu*3.2,cu,c,true));continue}const q=(D.ringPts||{})[c.port+'|'+c.z];if(q)upright(q[0],q[1],()=>drawConvoyRing(0,0,cu,c,false))}ctx.globalAlpha=1}
-    for(const r of REG){if(!r.lp)continue;if(r.kind==='ice'&&typeof hubGeo==='function'&&hubGeo())continue;if((r.bb[2]-r.bb[0])*s<22)continue;const MK=(D.marks||{})[r.id]||{},AN=MK.g||r.lp;const has=!MK.g&&LABELY[r.id]!==undefined;
+    for(const r of REG){if(!r.lp)continue;if(r.kind==='ice'&&typeof hubGeo==='function'&&hubGeo())continue;if((r.bb[2]-r.bb[0])*s<22)continue;const MK=(D.marks||{})[r.id]||{};let AN=MK.g||r.lp;const has=!MK.g&&LABELY[r.id]!==undefined;
       const cardA=valueCardA(ia),items=cardA>0?infoItems(r):[];const u=WRAP&&VCARD_STACK?Math.min(fs*0.78*1.25,valueCardU()):fs*0.78,rows=[[]];for(const it of items){if(it.k==='gap'){rows.push([]);continue}rows[rows.length-1].push(it)}
       const rw=[items.length*u*1.25*0.9],iw=rw[0],rh=u*1.25,rg=0;
       const showI=items.length&&iw*s<=Math.max(60,(r.bb[2]-r.bb[0])*s*1.15);const sh=showI?rows.length*rh+(rows.length-1)*rg:0;
       let ly=(has?LABELY[r.id]-fs*0.62-(showI?sh+2/s:0):AN[1])-AN[1];   // offset up the screen from the label point
       {ctx.font='800 '+fs*1.05+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';const hw=ctx.measureText(r.id).width/2+fs*0.25,tp=-fs*0.75,bt=(showI?fs*0.55+sh:fs*0.5)+fs*0.2;
-        if(has&&r.rings){const key=Math.round(ly*s)+'|'+Math.round((LABBOT[r.id]||0)*s)+'|'+Math.round(fs*s)+'|'+(showI?1:0);let pk=LABPICK[r.id];
+        if(!WRAP&&r.rings&&!MK.g&&!MK.num){const pk=roundLabel(r,hw,tp,bt,fs,showI);AN=pk.AN;ly=0}   // round map: inside its own place, beside its stacks
+        else if(has&&r.rings){const key=Math.round(ly*s)+'|'+Math.round((LABBOT[r.id]||0)*s)+'|'+Math.round(fs*s)+'|'+(showI?1:0);let pk=LABPICK[r.id];
           if(!pk||pk.key!==key){const below=LABBOT[r.id]!==undefined?LABBOT[r.id]+fs*0.62-AN[1]:null;let pick=ly,why='above';
             if(!labelFits(r,AN,ly,hw,tp,bt)){if(below!==null&&labelFits(r,AN,below,hw,tp,bt)){pick=below;why='below'}else{const a=labelScore(r,AN,ly,hw,tp,bt),b=below!==null?labelScore(r,AN,below,hw,tp,bt):-1;if(b>a){pick=below;why='below, best'}else why='above, best'}}   // the label never goes under the stacks
             pk=LABPICK[r.id]={key,ly:pick,why}}ly=pk.ly}
@@ -6720,7 +6797,7 @@ function drawNow0(){LAMPD=false;LABHIT=[];ARROWTIPS=[];ctx=bctx;octx.setTransfor
       ctx.font='800 '+fs*1.05+'px "Big Shoulders Stencil Display","Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle=r.kind==='sea'?(themeMap().raw?LK('#34546a','#f2f6f8'):'#c9d2c8'):textOn(regionFill(r));const _nw=ctx.measureText(r.id).width;{/* click sweep Dec 27: the drawn letters' own box (no padding), where the name really is */const LH=LABHIT[LABHIT.length-1];if(LH&&LH.reg===RIDX[r.id]){if(MK.num){const a=w2s(MK.num[0],MK.num[1]),pp=proj(a[0]+shift*s,a[1]),kk=depthK(a[0]+shift*s,a[1]);LH.tx=pp[0];LH.ty=pp[1];LH.tw=_nw/2*0.9*s*kk;LH.th=fs*1.05*0.36*s*kk}else{LH.tx=LH.x;LH.ty=LH.y;LH.tw=_nw/2*0.9*s*_k;LH.th=fs*1.05*0.36*s*_k}}}AT(MK.num,o=>{const y=o?0:ly;labText(r.id,0,y);const gb=G()&&G().build&&G().build[r.id];if(gb&&sumU(gb.units))drawBuildChip(gb,_nw/2+fs*0.35,y,fs)});
       if(ia>0&&r.kind!=='sea'&&(T(r.id)||{}).Capital){const own=(D.territories.find(t=>t.ID===r.id)||{}).Owner;ctx.globalAlpha=ia;AT(MK.cap,o=>drawCapFlag(own,o?0:-(_nw/2+fs*0.62),o?0:ly,fs*0.44));ctx.globalAlpha=1}
-      if(r.kind!=='sea'&&GOALS[r.id]){const a0=ctx.globalAlpha;if(GOAL_LIT)ctx.globalAlpha=1;AT(MK.num,o=>drawGoalMarks(r.id,0,o?0:ly,fs,_nw,!o&&/^below/.test((LABPICK[r.id]||{}).why||'')));ctx.globalAlpha=a0}   // Pass 27 GL1: with the place's code at every zoom, not the factory icons' fade   // build sheet step 3: goal stars
+      if(r.kind!=='sea'&&GOALS[r.id]){const a0=ctx.globalAlpha;if(GOAL_LIT)ctx.globalAlpha=1;AT(MK.num,o=>drawGoalMarks(r.id,0,o?0:ly,fs,_nw,!o&&/^below/.test((LABPICK[r.id]||{}).why||''),o?MK.num:AN));ctx.globalAlpha=a0}   // Pass 27 GL1: with the place's code at every zoom, not the factory icons' fade   // build sheet step 3: goal stars
       if(ia>0&&r.kind!=='sea'){const ind=(T(r.id)||{}).Industry||0;if(ind>0){ctx.globalAlpha=ia;AT(MK.fac,o=>drawFactory(0,o?fs*0.45:ly-fs*0.6,fs,ind));ctx.globalAlpha=1;const d=MK.fac?fs*0.45:ly-fs*0.6,F0=MK.fac||AN;FACPOS[r.id]=[F0[0]+RS*d,F0[1]+RC*d,fs,ind]}}
       if((showI&&!(LABPICK[r.id]&&/best/.test(LABPICK[r.id].why||'')))||(MK.bar&&items.length)){ctx.globalAlpha=cardA;AT(MK.bar,o=>drawResBar(items,0,o?-u*0.625:ly+fs*0.55,u*1.25));ctx.globalAlpha=1}
       {const tr=(D.neutralTrade||{})[r.id];if(ia>0&&tr&&/^Neutral/.test((T(r.id)||{}).Owner||'')){const rad=fs*1.6;ctx.globalAlpha=ia;AT(MK.trade,o=>drawTradeDisc({OSR:'s',Iron:'i',Oil:'o'}[tr],0,o?0:ly+fs*0.55+(items.length?u*1.25:0)+rad+fs*0.25,rad));ctx.globalAlpha=1}}
@@ -6826,7 +6903,7 @@ function cmdCard(c){const n=NAT[c.Nation]||NAT.Neutral,t=T(c.At),tot=unitTotal(c
   if(tot>SC.settings.stackLimit)h+='<div class="warn">Over the stack limit</div>';return h}
 let MX=0,MY=0,CX=null,CY=null;
 function screenBox(r){let best=null;for(const k of (WRAP?[-1,0,1,2]:[0])){const C=[[r.bb[0],r.bb[1]],[r.bb[2],r.bb[1]],[r.bb[0],r.bb[3]],[r.bb[2],r.bb[3]]].map(q=>{const a=w2s(q[0]+k*W,q[1]);return proj(a[0],a[1])});const x0=Math.min(...C.map(q=>q[0])),x1=Math.max(...C.map(q=>q[0]));const b=[x0,Math.min(...C.map(q=>q[1])),x1,Math.max(...C.map(q=>q[1]))];if(MX>=x0-4&&MX<=x1+4)return b;if(!best&&x1>0&&x0<VW)best=b}return best}
-function placeCard(){const box=$('card');if(box.hidden)return;const h=hover||sel;if(!h)return;const st=$('stage').getBoundingClientRect(),bw=box.offsetWidth,bh=box.offsetHeight,Wd=st.width,Hd=st.height,m=8;
+function placeCard(){const box=$('card');if(box.hidden)return;const h=cardTarget();if(!h)return;const st=$('stage').getBoundingClientRect(),bw=box.offsetWidth,bh=box.offsetHeight,Wd=st.width,Hd=st.height,m=8;
   let x,y;
   if(h.cmd){const b=tokenBoxes.find(b=>!b.badge&&b.c===h.cmd&&b.sx!==undefined);if(b){const X=b.sx,Y=b.sy,bw2=b.w*(b.k||1),bh2=b.h*(b.k||1);x=X+bw2+6;y=Y-bh-6;if(x+bw>Wd-m)x=X-bw-6;if(y<m)y=Y+bh2+6}}
   if(x===undefined){const r=REG[h.reg],B=r&&screenBox(r);if(B){const [x0,y0,x1,y1]=B;
@@ -6839,8 +6916,10 @@ const HOVERCARD=false;
 // Jon, Dec 24: in a game, territory details no longer pop up when you tap or hover a territory (it got in the way). A right-click on a territory opens them; any other click closes them.
 // Stack and tower cards are unchanged.
 let TERR_OPEN=false;
-function renderCard(){const box=$('card');const hv=hover&&((hover.pile&&hover.pile.size>1)||(hover.badge&&hover.badge.hdr))?hover:null;   // a tower always shows its summary on hover
-  const h=(HOVERCARD?hover:null)||hv||sel;if(!h){box.hidden=true;return}
+// Finding 4 (Dec 29): in a game the card shows the stack under the pointer while the pointer is over one (its red X too), and the selected stack when the pointer is over no stack. A tower always shows its summary on hover.
+function cardTarget(){const hv=hover&&((hover.pile&&hover.pile.size>1)||(hover.badge&&hover.badge.hdr))?hover:null;const hc=mode==='game'&&hover&&hover.cmd&&SC.cmds.includes(hover.cmd)?hover:null;return (HOVERCARD?hover:null)||hc||hv||sel}
+function renderCard(){const box=$('card');
+  const h=cardTarget();if(!h){box.hidden=true;return}
   if(mode==='game'&&!TERR_OPEN&&!h.cmd&&!(h.pile&&h.pile.size>1)&&!(h.badge&&h.badge.hdr)){box.hidden=true;return}box.hidden=false;box.innerHTML=(hover&&hover.cancel?'<div class="ln" style="color:#ff8f7a">Click ✕ to cancel this order</div>':'')+(h.cmd?cmdCard(h.cmd):(h.pile&&h.pile.size>1)?towerCard(REG[h.reg].id,h.pile.nat):(h.badge&&h.badge.hdr)?towerCard(REG[h.reg].id,h.badge.nat):terrCard(REG[h.reg].id));placeCard()}
 function towerCard(id,nat){const n=NAT[nat]||NAT.Neutral,t=T(id),TORD={Land:0,Air:1,Naval:2},cs=SC.cmds.filter(c=>c.At===id&&c.Nation===nat).sort((a,b)=>(TORD[a.Type]-TORD[b.Type])||(a.Cmd-b.Cmd)),c3=totCounts(cs),sealed=typeof aiSealed==='function'&&aiSealed(nat);
   let h='<div class="hd" style="--bar:'+n.color+'"><b class="ttl">'+esc(n.short||n.name)+' · '+cs.length+' stacks</b></div><div class="sub2">in '+esc(t.Name||id)+' ('+esc(id)+')</div>';
@@ -6931,10 +7010,11 @@ async function initCaps(){try{if(window.claude&&claude.use){const got=await Prom
 // Game-wide limits (Jon, Dec 23: "Set those limits game wide"; "0 sometimes is good number tho"): units per stack at least 1, bomb repair cost at most 99.
 //   Only those two; a saved value outside them is pulled to the nearest allowed one.
 function settingLimits(o){if(!o)return;for(const st of DEFAULT_SETTINGS){if(st.type!=='number'||!(st.key in o))continue;const v=parseInt(o[st.key]);if(!Number.isFinite(v))continue;if(st.key==='stackLimit'&&v<1)o[st.key]=1;if(st.tier==='pro'&&v>(st.max!=null?st.max:120))o[st.key]=st.max!=null?st.max:120}}
-/* Jon Dec 29 (call): the ready-made scenario is called The Shershot again. Games and saves made while it was called Balanced Objectives show The Shershot; a player's own copy keeps the name they gave it. */
-function scnShown(n){return n==='Balanced Objectives'?'The Shershot':n}
-function scnRenameOld(sc){try{if(!sc)return;const st=sc.settings;if(!st)return;const g=sc.game;if(st.scenarioName==='Balanced Objectives'){st.scenarioName='The Shershot';if(sc.name==='Balanced Objectives'||(typeof sc.name==='string'&&sc.name.indexOf('Balanced Objectives — ')===0))sc.name='The Shershot'+sc.name.slice(19);if(g&&Array.isArray(g.log))g.log=g.log.map(l=>typeof l==='string'?l.replace('Game started from “Balanced Objectives”','Game started from “The Shershot”'):l)}else if(typeof st.scenarioName==='string'&&st.scenarioName.indexOf('The Shershot')===0&&typeof sc.name==='string'&&sc.name.indexOf('Balanced Objectives')===0)sc.name='The Shershot'+sc.name.slice(19)/* a save of a player's own copy, renamed for a few hours by the Dec 28 version, gets its own name back */}catch(e){}}
-function fixup(){scnRenameOld(SC);settingLimits(SC.settings);{const r=SC.settings&&SC.settings.rules;if(r&&r.v){const v=sxClean(r.v);if(Object.keys(v).length)r.v=v;else delete r.v}}settingLimits(SC.customSettings);if(!Array.isArray(SC.rail))SC.rail=D.rail.map(p=>p.slice());const gw=globalWar().terr;for(const id in gw){const x=SC.terr&&SC.terr[id];if(x){for(const k of ['Port','Rail','Industry'])if(x[k]===undefined)x[k]=gw[id][k]}}if(SC.portsV!==2){for(const id in gw)if(SC.terr&&SC.terr[id])SC.terr[id].Port=gw[id].Port;SC.portsV=2}SC.settings=Object.assign(Object.fromEntries(DEFAULT_SETTINGS.map(s0=>[s0.key,s0.value])),SC.settings||{});applyRulesMode();settingLimits(SC.settings);SC.hotspots=SC.hotspots||[];SC.terr=SC.terr||{};SC.cmds=SC.cmds||[];for(const c of SC.cmds){c.id=c.id||uid();c.units=Object.assign(Object.fromEntries(UNIT_KEYS.map(k=>[k,0])),c.units||{})}if(typeof sxTB==='function')sxTB()}
+/* Jon Dec 29 (call): the ready-made scenario is called Balance Victory ("Change the sure shot to balance victory"). Same id, rules and settings. Games and saves made while it was called The Shershot or Balanced Objectives show Balance Victory; a player's own copy keeps the name they gave it. */
+const SCN_OLD_NAMES=['The Shershot','Balanced Objectives'],SCN_BUILTIN_NAME='Balance Victory';
+function scnShown(n){return SCN_OLD_NAMES.includes(n)?SCN_BUILTIN_NAME:n}
+function scnRenameOld(sc){try{if(!sc)return;const st=sc.settings;if(!st)return;const g=sc.game;const old=SCN_OLD_NAMES.find(o=>st.scenarioName===o);if(old){st.scenarioName=SCN_BUILTIN_NAME;if(sc.name===old||(typeof sc.name==='string'&&sc.name.indexOf(old+' — ')===0))sc.name=SCN_BUILTIN_NAME+sc.name.slice(old.length);if(g&&Array.isArray(g.log))g.log=g.log.map(l=>typeof l==='string'?l.replace('Game started from “'+old+'”','Game started from “'+SCN_BUILTIN_NAME+'”'):l)}else if(typeof st.scenarioName==='string'&&st.scenarioName.indexOf('The Shershot')===0&&typeof sc.name==='string'&&sc.name.indexOf('Balanced Objectives')===0)sc.name='The Shershot'+sc.name.slice(19)/* a save of a player's own copy, renamed for a few hours by the Dec 28 version, gets its own name back */}catch(e){}}
+function fixup(){scnRenameOld(SC);settingLimits(SC.settings);{const r=SC.settings&&SC.settings.rules;if(r&&r.v){const v=sxClean(r.v);if(Object.keys(v).length)r.v=v;else delete r.v}}settingLimits(SC.customSettings);if(!Array.isArray(SC.rail))SC.rail=D.rail.map(p=>p.slice());const gw=globalWar().terr;for(const id in gw){const x=SC.terr&&SC.terr[id];if(x){for(const k of ['Port','Rail','Industry'])if(x[k]===undefined)x[k]=gw[id][k]}}if(SC.portsV!==2){for(const id in gw)if(SC.terr&&SC.terr[id])SC.terr[id].Port=gw[id].Port;SC.portsV=2}SC.settings=Object.assign(Object.fromEntries(DEFAULT_SETTINGS.map(s0=>[s0.key,s0.value])),SC.settings||{});applyRulesMode();settingLimits(SC.settings);SC.hotspots=SC.hotspots||[];SC.terr=SC.terr||{};SC.cmds=SC.cmds||[];if(SC.game&&SC.game.endedRound===undefined){const g0=SC.game;g0.endedRound=g0.phase===7&&!g0.placing&&g0.prodPaid===g0.round?g0.round:0}/* J1: an older save starts with no round ended (0), unless it was saved after this round's Production was paid and placed, which only happens once the round has ended */for(const c of SC.cmds){c.id=c.id||uid();c.units=Object.assign(Object.fromEntries(UNIT_KEYS.map(k=>[k,0])),c.units||{})}if(typeof sxTB==='function')sxTB()}
 // Autosave (stress test Dec 23): wait for a 0.6 s pause, but never more than 2 s after the first unsaved change, and save at once when the page is hidden or closed.
 // A game is stored once ('wr-save-<id>'); each tab remembers its own game (sessionStorage 'wr-tab-gid'); 'wr-sim-current' now only holds a setup with no game.
 let saveT=null,SAVE_FIRST=0;
@@ -6991,7 +7071,7 @@ function hotState(id){const g=G();return g&&g.hot?g.hot[id]:(SC.hotspots.include
 function cleanSetup(){if(SC.origin)return JSON.parse(SC.origin);if(SC.game||/ — game/.test(SC.name||''))return globalWar();const b=JSON.parse(JSON.stringify(SC));delete b.game;return b}
 function endGame(){const o=cleanSetup();SC=o;fixup();sel=null;commit();renderAll()}
 function startGame(){if(typeof PW!=='undefined'&&PW.ng&&PW.ng.scen&&typeof scnGet==='function'&&!scnGet(PW.ng.scen)){toast('The scenario you picked was deleted. Pick another one.');if(typeof pwRender==='function')try{pwRender()}catch(e){}return}if(WR_PLAYER&&!G()&&mode==='game'&&typeof ngReady==='function'&&!ngReady()){toast('Finish the setup first');return}if(typeof svRoomForNew==='function'&&!svRoomForNew())return;if(typeof PW!=='undefined'&&PW.ngFrom){PW.ngFrom=null;toast('Your last game is kept in Load game')}const ngHard=!!(typeof PW!=='undefined'&&PW.ng&&PW.ng.hard),ngLayout=typeof PW!=='undefined'&&PW.ng&&PW.ng.layout,ngScen=typeof PW!=='undefined'&&PW.ng?PW.ng.scen||'':'';if(ngScen&&typeof scnGet==='function'&&!scnGet(ngScen)){PW.ng.scen='';toast('That scenario was deleted, maybe in another tab. Pick a scenario again, then start.');if(typeof renderAll==='function')renderAll();return}if(ngScen&&typeof sideEmpty==='function'){const sc0=scnGet(ngScen),vv=(sc0&&sc0.rules&&sc0.rules.v)||{};const emp=sideEmpty(k=>vv[k]);if(emp.length){toast('This scenario has no nation on the '+emp.join(' or ')+' side. Fix it under Scenarios, then start.');return}}const ngSidePick=typeof PW!=='undefined'&&PW.ng?PW.ng.sidePick||'':'';const ngMode0=typeof PW!=='undefined'&&PW.ng?PW.ng.mode||'':'';if(typeof PW!=='undefined')PW.ng=null;const base=cleanSetup();delete base.origin;delete base.game;if(typeof scnApply==='function')scnApply(base,ngScen);const baseName=base.name;const origin=JSON.stringify(base);SC=base;fixup();SC.origin=origin;SC.name=((SC.settings&&SC.settings.scenarioName)||baseName||'Game')+' — game';SC.builtIn=false;
-  SC.game={round:SXV('startRound'),round0:SXV('startRound'),phase:1,res:Object.fromEntries(PLAY_NATIONS.map(n=>[n,{o:SXV('oil0_'+n),i:SXV('iron0_'+n),s:SXV('osr0_'+n)}])),orders:Object.fromEntries(PLAY_NATIONS.map(n=>[n,[]])),bids:{},turn:[],pickIdx:0,moveIdx:0,
+  SC.game={round:SXV('startRound'),round0:SXV('startRound'),endedRound:0,phase:1,res:Object.fromEntries(PLAY_NATIONS.map(n=>[n,{o:SXV('oil0_'+n),i:SXV('iron0_'+n),s:SXV('osr0_'+n)}])),orders:Object.fromEntries(PLAY_NATIONS.map(n=>[n,[]])),bids:{},turn:[],pickIdx:0,moveIdx:0,
     hot:Object.fromEntries((SC.hotspots||[]).map(h=>[h,'embattled'])),pact:peaceStartsBook(),arrows:[],log:[],collected:false,active:'UK',hard:ngHard,gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
   if(typeof aiBarFresh==='function')try{aiBarFresh()}catch(e){}   // P3 (check pass Dec 26): a new game never shows the last game's battle or recap
   for(const id of startBattles())if(!SC.game.hot[id])SC.game.hot[id]='embattled';
@@ -7560,7 +7640,7 @@ function gameClick(h){const g=G();if(!g||mode!=='game')return false;if(typeof st
     // Jon Dec 26 ("I liked being able to do any nations orders at any point-maybe auto switch to their section orders"): tapping a stack of any nation
     // a person plays switches the orders to that nation and selects the stack in the same tap; the other side's plans then hide from view as before.
     // Only the computer's nations stay closed.
-    if(h&&h.cmd&&h.cmd.Nation!=='Neutral'){sel=h;if(cpuNat(h.cmd.Nation)){draw();renderCard();return true}if((g.olock||{})[h.cmd.Nation]&&g.active!==h.cmd.Nation)toast(natS(h.cmd.Nation)+'\'s orders are locked: tap Unlock in the orders panel to change them.',3600);/* R1 (Jon Dec 26): in hotseat the other side's stack shows its public card only *//* item 18: a computer nation's stack shows its card only; the panel stays on the person's nation */planNat=h.cmd.Nation;g.active=h.cmd.Nation;draw();renderCard();renderSide();return true}}
+    if(h&&h.cmd&&h.cmd.Nation!=='Neutral'){sel=h;if(cpuNat(h.cmd.Nation)){draw();renderCard();return true}if((g.olock||{})[h.cmd.Nation]&&g.active!==h.cmd.Nation){/* Pass 49 item 4: a locked nation's stack is shown for looking only; the orders panel and top bar stay with the nation planning */const w=waitingFor('orders').filter(isHumanNat);toast(natS(h.cmd.Nation)+'\'s orders are locked: to change them, pick its tab and tap Unlock.'+(w.length?' Still planning: '+w.map(natS).join(', ')+'.':''),3600);draw();renderCard();renderSide();return true}/* R1 (Jon Dec 26): in hotseat the other side's stack shows its public card only *//* item 18: a computer nation's stack shows its card only; the panel stays on the person's nation */planNat=h.cmd.Nation;g.active=h.cmd.Nation;draw();renderCard();renderSide();return true}}
   if(g.phase===5&&g.refit&&g.refit.step===1){const need=airToLand();
     /* Jon Dec 27: a tap on a square of several air stacks opens the stack chooser, unless it is a lit landing spot for the picked stack */if(h&&h.pile){const id=REG[h.reg].id;if(!(sel&&sel.cmd&&need.includes(sel.cmd)&&id!==sel.cmd.At&&landingSpots(sel.cmd).some(x=>x.id===id)))return false}
     if(h&&h.cmd&&need.includes(h.cmd)&&!(sel&&sel.cmd===h.cmd)&&!(sel&&sel.cmd&&need.includes(sel.cmd)&&landingSpots(sel.cmd).some(x=>x.id===REG[h.reg].id)&&REG[h.reg].id!==sel.cmd.At)){sel=h;draw();renderCard();renderSide();return true}
@@ -7596,19 +7676,63 @@ function drawGameOverlay(){const g=G();if(!g)return;if(typeof stDraw==='function
   if(g.phase===2||(MOVE_ARROWS&&g.phase===3&&!g.moveDone)){const mover=g.phase===3&&!g.moveDone?g.turn[g.moveIdx]:null;for(const n of PLAY_NATIONS){if(g.phase===2&&((typeof aiSealed==='function'&&aiSealed(n))||planHidden(n)))continue;const nx=(g.orders[n]||[]).findIndex(q=>!q.done);for(const [oi,o] of (g.orders[n]||[]).entries()){if(o.done&&o.done!=='moved')continue;if(g.phase===3&&!o.done&&!(n===mover&&oi===nx))continue;const c0=SC.cmds.find(x=>x.id===o.cmd);if(!c0&&!o.done)continue;
     const past=!!o.done;const c=past?{id:o.cmd,At:(o.path&&o.path[0])||o.dest,Type:c0?c0.Type:'Land',Nation:n}:c0;if(past&&c.At===o.dest)continue;const pts=orderPts(c,o);if(!pts||pts.length<2)continue;ctx.save();if(past)ctx.globalAlpha=0.42;
     if(!past){const tb=tokenBoxes.find(b=>!b.badge&&b.c===c);if(tb){let [x,y]=off2w(tb.mx,tb.my,tb.dx+tb.w/2,tb.dy+tb.h/2);const rl=o.how&&o.how.startsWith('rail');const nx=(rl?pts[0]:pts[1])[0];while(x-nx>WP/2)x-=W;while(nx-x>WP/2)x+=W;if(rl)pts.unshift([x,y]);else pts[0]=[x,y];if(pts.ctrl)pts.ctrl=[2*pts[1][0]-(pts[0][0]+pts[2][0])/2,2*pts[1][1]-(pts[0][1]+pts[2][1])/2]}}
-    const col=(NAT[n]||{}).color||'#fff';ctx.lineJoin='round';const line=()=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);if(pts.ctrl){ctx.quadraticCurveTo(pts.ctrl[0],pts.ctrl[1],pts[2][0],pts[2][1])}else if(pts.air&&pts.length>2){for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;ctx.quadraticCurveTo(pts[i][0],pts[i][1],i===pts.length-2?pts[i+1][0]:mx,i===pts.length-2?pts[i+1][1]:my)}}else for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1])};
+    const col=(NAT[n]||{}).color||'#fff';ctx.lineJoin='round';const line=()=>{ctx.beginPath();traceArrow(ctx,pts)};
     const foc=!past&&FOCUS&&FOCUS.cmd===c.id;line();ctx.lineWidth=(foc?10:7)/s;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.stroke();ctx.lineWidth=(foc?6:4)/s;ctx.strokeStyle=o.legal===false?'#ff6b5b':foc?'#ffd36a':lighten(col);ctx.lineCap='round';ctx.stroke();
     if(!past&&((hover&&hover.cmd===c)||(sel&&sel.cmd===c)||foc)){if(!shimmerRaf)shimmerRaf=requestAnimationFrame(()=>setTimeout(shimmerLoop,33));line();ctx.lineWidth=2.4/s;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.setLineDash([14/s,12/s]);ctx.lineDashOffset=-(performance.now()/22)/s;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;shimmerOn=true}
-    const [x2,y2]=pts[pts.length-1],[x1,y1]=pts.ctrl||pts[pts.length-2];const ang=Math.atan2(y2-y1,x2-x1),hl=18/s;if(!past&&g.phase===2)try{/* Jon Dec 27 (Brandon): remember where each order arrow's tip is, so a tap on it means the place it points to */for(const sh of (typeof SH3!=='undefined'?SH3:[0])){const A=w2s(x2+sh,y2),P=proj(A[0],A[1]);if(P[0]>-20&&P[0]<VW+20&&P[1]>-20&&P[1]<VH+20)ARROWTIPS.push({x:P[0],y:P[1],dest:o.dest})}}catch(e){}ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hl*Math.cos(ang-0.45),y2-hl*Math.sin(ang-0.45));ctx.lineTo(x2-hl*Math.cos(ang+0.45),y2-hl*Math.sin(ang+0.45));ctx.closePath();ctx.fillStyle=o.legal===false?'#ff6b5b':foc?'#ffd36a':lighten(col);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1.5/s;ctx.stroke();ctx.restore()}}}}
+    const [x2,y2]=pts[pts.length-1],[x1,y1]=pts.ctrl||pts.tail||pts[pts.length-2];const ang=Math.atan2(y2-y1,x2-x1),hl=18/s;if(!past&&g.phase===2)try{/* Jon Dec 27 (Brandon): remember where each order arrow's tip is, so a tap on it means the place it points to */for(const sh of (typeof SH3!=='undefined'?SH3:[0])){const A=w2s(x2+sh,y2),P=proj(A[0],A[1]);if(P[0]>-20&&P[0]<VW+20&&P[1]>-20&&P[1]<VH+20)ARROWTIPS.push({x:P[0],y:P[1],dest:o.dest})}}catch(e){}ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hl*Math.cos(ang-0.45),y2-hl*Math.sin(ang-0.45));ctx.lineTo(x2-hl*Math.cos(ang+0.45),y2-hl*Math.sin(ang+0.45));ctx.closePath();ctx.fillStyle=o.legal===false?'#ff6b5b':foc?'#ffd36a':lighten(col);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1.5/s;ctx.stroke();ctx.restore()}}}}
 function arrowHead(x2,y2,ang,col){const hl=18/s;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hl*Math.cos(ang-0.45),y2-hl*Math.sin(ang-0.45));ctx.lineTo(x2-hl*Math.cos(ang+0.45),y2-hl*Math.sin(ang+0.45));ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=1.5/s;ctx.stroke()}
 function lighten(h){const n=parseInt(h.slice(1),16);const f=v=>Math.round(v+(255-v)*0.45);return 'rgb('+f(n>>16)+','+f((n>>8)&255)+','+f(n&255)+')'}
 function fullPath(c,o){let path=o.path&&o.path[0]===c.At?o.path:[c.At,o.dest];const rail=o.how&&o.how.startsWith('rail');
   if(!rail&&path.some((a,i)=>i&&!(ADJ[path[i-1]]&&ADJ[path[i-1]].has(a)))){try{const L=legalDests(c);if(L[o.dest]&&L[o.dest].path)path=L[o.dest].path}catch(e){}}return path}
 function orderPts(c,o){const path=fullPath(c,o);
-  if(c.Type==='Air'){const pts=[];for(const id of path){const r=REG[RIDX[id]];if(!r||!r.lp)return null;let x=r.lp[0];const y=r.lp[1];if(pts.length){const px=pts[pts.length-1][0];while(x-px>WP/2)x-=W;while(px-x>WP/2)x+=W}pts.push([x,y])}pts.air=true;if(pts.length===3){const[a,m,b]=pts;pts.ctrl=[2*m[0]-(a[0]+b[0])/2,2*m[1]-(a[1]+b[1])/2]}return pts}const rail=o.how&&o.how.startsWith('rail');const pts=[];
+  if(c.Type==='Air'){if(path.length>2){const v=viaPts(path);if(v)return v}const pts=[];for(const id of path){const r=REG[RIDX[id]];if(!r||!r.lp)return null;let x=r.lp[0];const y=r.lp[1];if(pts.length){const px=pts[pts.length-1][0];while(x-px>WP/2)x-=W;while(px-x>WP/2)x+=W}pts.push([x,y])}pts.air=true;if(pts.length===3){const[a,m,b]=pts;pts.ctrl=[2*m[0]-(a[0]+b[0])/2,2*m[1]-(a[1]+b[1])/2]}return pts}const rail=o.how&&o.how.startsWith('rail');const pts=[];
   for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1];let seg=rail?railPts(a,b):movePts(a,b);if(!seg)return null;
     for(let k=pts.length?1:0;k<seg.length;k++){let x=seg[k][0];const y=seg[k][1];if(pts.length){const px=pts[pts.length-1][0];while(x-px>WP/2)x-=W;while(px-x>WP/2)x+=W}pts.push([x,y])}}
   return pts}
+// Finding 6 (Dec 29): a flight of two or more moves is drawn through the shared borders of consecutive places on its stored route (R5, the R5/R4 border, the R4/A5 border, A5), as one smooth curve ending where it always ended.
+// Only the drawing: the stored route, legal moves and range are untouched. Border points per pair and the chosen points per route are kept, so each route is worked out once.
+const VIA_B={},VIA_R={};
+function viaNear(x,ref){if(WP<1e9){while(x-ref>WP/2)x-=W;while(ref-x>WP/2)x+=W}return x}
+function viaInRing(g,x,y){let c=false;for(let i=0,j=g.length-2;i<g.length;j=i,i+=2){const xi=g[i],yi=g[i+1],xj=g[j],yj=g[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function viaIn(r,x,y){const xs=WP<1e9?[x,x-W,x+W]:[x];for(const X of xs){if(r.bb&&(X<r.bb[0]||X>r.bb[2]||y<r.bb[1]||y>r.bb[3]))continue;let c=false;for(const g of r.rings)if(viaInRing(g,X,y))c=!c;if(c)return true}return false}
+// points of a's outline that lie on b's outline (b moved by a whole map width on the flat map when it sits across the wrap); with no shared line (a strait), the nearest pair's middle
+function viaBorder(a,b){const k=a+'|'+b;if(VIA_B[k])return VIA_B[k];const A=REG[RIDX[a]],B=REG[RIDX[b]];if(!A||!B||!A.rings||!B.rings)return VIA_B[k]=[];
+  let sh=0;if(WP<1e9&&A.bb&&B.bb){const ca=(A.bb[0]+A.bb[2])/2,cb=(B.bb[0]+B.bb[2])/2;sh=viaNear(cb,ca)-cb}
+  const E=[];for(const g of B.rings)for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)E.push([g[j]+sh,g[j+1],g[i]+sh,g[i+1]]);
+  const d2=(x,y)=>{let m=1e18;for(const e of E){const dx=e[2]-e[0],dy=e[3]-e[1],L=dx*dx+dy*dy;let t=L?((x-e[0])*dx+(y-e[1])*dy)/L:0;t=t<0?0:t>1?1:t;const px=e[0]+t*dx-x,py=e[1]+t*dy-y,d=px*px+py*py;if(d<m)m=d}return m};
+  const out=[];let best=null,bd=1e18;for(const g of A.rings)for(let i=0,j=g.length-2;i<g.length;j=i,i+=2){for(const t of [0,0.5]){const x=g[j]+(g[i]-g[j])*t,y=g[j+1]+(g[i+1]-g[j+1])*t,d=d2(x,y);if(d<=9)out.push([x,y]);else if(d<bd){bd=d;best=[x,y]}}}
+  if(!out.length&&best){let m=1e18,q=null;for(const e of E){const dx=e[2]-e[0],dy=e[3]-e[1],L=dx*dx+dy*dy;let t=L?((best[0]-e[0])*dx+(best[1]-e[1])*dy)/L:0;t=t<0?0:t>1?1:t;const px=e[0]+t*dx,py=e[1]+t*dy,d=(px-best[0])**2+(py-best[1])**2;if(d<m){m=d;q=[px,py]}}if(q)out.push([(best[0]+q[0])/2,(best[1]+q[1])/2])}
+  let pts=out;if(pts.length>28){const st=pts.length/28;pts=[];for(let i=0;i<28;i++)pts.push(out[Math.floor(i*st+st/2)])}return VIA_B[k]=pts}
+// centripetal Catmull-Rom through the points, as cubic pieces [c1x,c1y,c2x,c2y,x,y]
+function viaBez(P){const n=P.length,out=[];const at=i=>i<0?[2*P[0][0]-P[1][0],2*P[0][1]-P[1][1]]:i>=n?[2*P[n-1][0]-P[n-2][0],2*P[n-1][1]-P[n-2][1]]:P[i];
+  for(let i=0;i<n-1;i++){const p0=at(i-1),p1=P[i],p2=P[i+1],p3=at(i+2);const dd=(a,b)=>Math.max(1e-6,Math.sqrt(Math.hypot(b[0]-a[0],b[1]-a[1])));const d1=dd(p0,p1),d2=dd(p1,p2),d3=dd(p2,p3);
+    const b1=[0,1].map(k=>(d1*d1*p2[k]-d2*d2*p0[k]+(2*d1*d1+3*d1*d2+d2*d2)*p1[k])/(3*d1*(d1+d2))),b2=[0,1].map(k=>(d3*d3*p1[k]-d2*d2*p3[k]+(2*d3*d3+3*d3*d2+d2*d2)*p2[k])/(3*d3*(d3+d2)));out.push([b1[0],b1[1],b2[0],b2[1],p2[0],p2[1]])}return out}
+// share of the drawn curve that lies off the route's own places, and its length
+// land is drawn over the sea, so a point in a route's sea zone that is also inside another place's land counts as off the route
+function viaScore(P,R,X){const B=viaBez(P);let x0=P[0][0],y0=P[0][1],tot=0,off=0;for(const b of B){const sx=x0,sy=y0;for(let i=1;i<=14;i++){const t=i/14,u=1-t;const x=u*u*u*sx+3*u*u*t*b[0]+3*u*t*t*b[2]+t*t*t*b[4],y=u*u*u*sy+3*u*u*t*b[1]+3*u*t*t*b[3]+t*t*t*b[5];const L=Math.hypot(x-x0,y-y0),mx=(x+x0)/2,my=(y+y0)/2;tot+=L;if(!R.some(r=>viaIn(r,mx,my))||(X&&X.some(r=>viaIn(r,mx,my))))off+=L;x0=x;y0=y}}return {off:tot?off/tot:0,len:tot}}
+// a few points well inside a place (its label point and the grid points furthest from its edge), for a curve that has to bend round a neighbour
+const VIA_I={};function viaInner(r){if(VIA_I[r.id])return VIA_I[r.id];const out=[];if(r.lp)out.push([r.lp[0],r.lp[1]]);const bb=r.bb;if(bb){const E=[];for(const g of r.rings)for(let i=0,j=g.length-2;i<g.length;j=i,i+=2)E.push([g[j],g[j+1],g[i],g[i+1]]);const cand=[];const N=9;
+    for(let a=1;a<N;a++)for(let b=1;b<N;b++){const x=bb[0]+(bb[2]-bb[0])*a/N,y=bb[1]+(bb[3]-bb[1])*b/N;let c=false;for(const g of r.rings)if(viaInRing(g,x,y))c=!c;if(!c)continue;let m=1e18;for(const e of E){const dx=e[2]-e[0],dy=e[3]-e[1],L=dx*dx+dy*dy;let t=L?((x-e[0])*dx+(y-e[1])*dy)/L:0;t=t<0?0:t>1?1:t;const d=(e[0]+t*dx-x)**2+(e[1]+t*dy-y)**2;if(d<m)m=d}cand.push([x,y,m])}
+    cand.sort((p,q)=>q[2]-p[2]);for(const p of cand.slice(0,14))out.push([p[0],p[1]])}return VIA_I[r.id]=out}
+function viaPts(path){const key=path.join('>');let V=VIA_R[key];
+  if(V===undefined){V=null;try{const R=path.map(id=>REG[RIDX[id]]);if(R.every(r=>r&&r.lp&&r.rings)){const S=[];let ok=true;for(let i=0;i+1<path.length;i++){const b=viaBorder(path[i],path[i+1]);if(!b.length){ok=false;break}S.push(b)}
+      if(ok){// start and end as today (each place's own point); every border point brought next to the place before it on the flat map
+        const st=[R[0].lp[0],R[0].lp[1]];const C=[];let ref=st[0];for(const b of S){const c=b.map(p=>[viaNear(p[0],ref),p[1]]);C.push(c);ref=c[0][0]}
+        const en=[viaNear(R[R.length-1].lp[0],ref),R[R.length-1].lp[1]];
+        // shortest line through one point of each border, then each border point moved in turn to the one that keeps the curve most on its route
+        const k=C.length;let cost=C[0].map(p=>Math.hypot(p[0]-st[0],p[1]-st[1])),from=[];for(let i=1;i<k;i++){const nc=[],fr=[];for(const p of C[i]){let m=1e18,mj=0;C[i-1].forEach((q,j)=>{const v=cost[j]+Math.hypot(p[0]-q[0],p[1]-q[1]);if(v<m){m=v;mj=j}});nc.push(m);fr.push(mj)}cost=nc;from.push(fr)}
+        let bi=0,bm=1e18;C[k-1].forEach((p,j)=>{const v=cost[j]+Math.hypot(en[0]-p[0],en[1]-p[1]);if(v<bm){bm=v;bi=j}});const pick=new Array(k);pick[k-1]=bi;for(let i=k-1;i>0;i--)pick[i-1]=from[i-1][pick[i]];
+        // where a straight run between two border points would cut over another place (a coast that bends round a neighbour), the curve may also pass one point well inside a route place
+        const X=REG.filter(r=>r.kind!=='sea'&&r.kind!=='oop'&&r.bb&&r.rings&&!path.includes(r.id)&&R.some(q=>q.kind==='sea'&&q.bb&&[0,-W,W].some(sh=>(WP<1e9||!sh)&&r.bb[0]+sh<q.bb[2]&&r.bb[2]+sh>q.bb[0]&&r.bb[1]<q.bb[3]&&r.bb[3]>q.bb[1])));
+        const IN=R.map((r,i)=>{const ref=i===0?st[0]:i===k?en[0]:C[i-1][0][0];return viaInner(r).map(p=>[viaNear(p[0],ref),p[1]])}),inn=new Array(k+1).fill(-1);
+        const mk=()=>{const o=[st];for(let i=0;i<=k;i++){if(inn[i]>=0)o.push(IN[i][inn[i]]);if(i<k)o.push(C[i][pick[i]])}o.push(en);return o};const sc=P=>{const v=viaScore(P,R,X);return v.off*10+v.len/Math.max(1,bm)*0.02};let cur=sc(mk());
+        const tryB=()=>{for(let i=0;i<k;i++){let bj=pick[i];for(let j=0;j<C[i].length;j++){if(j===pick[i])continue;const o=pick[i];pick[i]=j;const v=sc(mk());if(v<cur-1e-9){cur=v;bj=j}pick[i]=o}pick[i]=bj}};
+        const tryI=()=>{for(let i=0;i<=k;i++){let bj=inn[i];for(let j=-1;j<IN[i].length;j++){if(j===inn[i])continue;const o=inn[i];inn[i]=j;const v=sc(mk());if(v<cur-1e-9){cur=v;bj=j}inn[i]=o}inn[i]=bj}};
+        tryB();if(cur>=0.03){tryI();tryB();tryI()}else tryB();
+        V=mk().slice(1,-1)}}}catch(e){V=null}VIA_R[key]=V}
+  if(!V)return null;const R0=REG[RIDX[path[0]]],R1=REG[RIDX[path[path.length-1]]];const pts=[[R0.lp[0],R0.lp[1]]];for(const p of V)pts.push([viaNear(p[0],pts[pts.length-1][0]),p[1]]);pts.push([viaNear(R1.lp[0],pts[pts.length-1][0]),R1.lp[1]]);pts.air=true;pts.via=true;return pts}
+// draws an order arrow's line onto ctx (or any path-like object): a via route as its smooth curve, else as before
+function traceArrow(P,pts){P.moveTo(pts[0][0],pts[0][1]);if(pts.ctrl){P.quadraticCurveTo(pts.ctrl[0],pts.ctrl[1],pts[2][0],pts[2][1])}else if(pts.via&&pts.length>2){const B=viaBez(pts);for(const b of B)P.bezierCurveTo(b[0],b[1],b[2],b[3],b[4],b[5]);pts.tail=[B[B.length-1][2],B[B.length-1][3]]}else if(pts.air&&pts.length>2){for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;P.quadraticCurveTo(pts[i][0],pts[i][1],i===pts.length-2?pts[i+1][0]:mx,i===pts.length-2?pts[i+1][1]:my)}}else for(let i=1;i<pts.length;i++)P.lineTo(pts[i][0],pts[i][1])}
 // Jon, Dec 24: the red X (cancel this order) used to show on computer nations' stacks too, which gave away which enemy stacks had orders.
 // sideVisible: a person sees the orders of their own side (their nations and friendly computer nations), never the enemy side's computer nations.
 function sideVisible(n){if(typeof aiOn!=='function'||!aiOn(n))return true;const hum=PLAY_NATIONS.filter(x=>!aiOn(x));if(!hum.length)return true;const f=(NAT[n]||{}).faction;return hum.some(x=>(NAT[x]||{}).faction===f)}
@@ -7971,10 +8095,10 @@ function openStage(stage){const g=G(),B=g.combat.battle;const first=turnRank(B.c
   B.stage.left=Object.assign({},B.stage.dice);
   B.log.push((stage==='air'?'Air':'Surface')+' stage: Axis '+B.stage.dice.Axis+' dice, Allies '+B.stage.dice.Allies+(fa?' · '+fa+' has Force Advantage':'')+(portAdv(B,'Axis')&&stage==='surface'?' · Axis Port Advantage':'')+(portAdv(B,'Allies')&&stage==='surface'?' · Allies Port Advantage':'')+capNote);
   pruneStage(B);if(!B.stage.left.Axis&&!B.stage.left.Allies){B.log.push('Nobody rolls in this stage.');B.stage.over=true}}
-// Jon, Dec 19: a battle stage stops the moment one side is wiped out, however many dice are still unrolled.
-// A side with no targets left to hit loses its remaining dice; so does a side with no units left to roll them.
+// Rulebook V27r p.16 (Jon Dec 29: "It should have always been by the book"): each side's dice are counted when the stage opens and all of them are rolled, also by a side that has just been wiped out (the results are effectively simultaneous).
+// Only a side with nothing left to hit drops its remaining dice. The next stage counts dice from the survivors as before.
 function pruneStage(B){const st=B.stage;if(!st||st.over)return;const tg=sd=>B.rows.some(r=>r.side===sd&&stageTargets(st.name,r.type)&&aliveCount(B,r)>0);
-  for(const sd of ['Axis','Allies']){if(!st.left[sd])continue;const mine=stageDice(B,sd,st.name);if(!tg(OTHER(sd))||mine<=0){st.left[sd]=0;B.log.push(sd+(mine<=0?' has no units left to roll':' has nothing left to hit')+': remaining dice dropped')}}}
+  for(const sd of ['Axis','Allies']){if(!st.left[sd])continue;if(!tg(OTHER(sd))){st.left[sd]=0;B.log.push(sd+' has nothing left to hit: remaining dice dropped')}}}
 function diceKeyHTML(B,stage){const types=Object.keys(UCOL).filter(t=>stageTargets(stage,t)&&(B.rows||[]).some(r=>r.type===t));if(!types.length)return '';
   const line=(f,txt)=>'<div class="dk">'+dieHTML(f)+'<span>'+txt+'</span></div>';let h='';
   for(const f of ['y','b','g','r']){const hit=types.filter(t=>(UCOL[t]||[]).includes(f));h+=line(f,hit.length?hit.map(t=>UNAME[t]||t).join(', '):'nothing here')}
@@ -8173,9 +8297,9 @@ function flyTo(ids,opt){opt=opt||{};if(opt.ctx){const C0=ctxBox(ids);if(!C0)retu
   ts=Math.max(minS(),Math.min(opt.maxS||1.6,ts));if(opt.keepZoom){let lx0=1e9,lx1=-1e9,ly0=1e9,ly1=-1e9,c0=null;for(const id of ids){const L=REG[RIDX[id]].lp;if(!L)continue;let lx=L[0];if(WRAP&&c0!=null){while(lx-c0>W/2)lx-=W;while(c0-lx>W/2)lx+=W}if(c0==null)c0=lx;lx0=Math.min(lx0,lx);lx1=Math.max(lx1,lx);ly0=Math.min(ly0,L[1]);ly1=Math.max(ly1,L[1])}
     ts=s;if(lx1>lx0)ts=Math.min(ts,FW*0.85/(lx1-lx0));if(ly1>ly0)ts=Math.min(ts,FH*0.8/(ly1-ly0));ts=Math.max(minS(),ts)}   // never zooms in; zooms out only if the places can't all be seen at once
   let cx=(x0+x1)/2,cy=(y0+y1)/2;/* check thread RM7/VW1: every automatic flight centres the places in the space between the top bar and the bars at the bottom, on both maps */try{const fc=[(FA[0]+FA[2])/2,(FA[1]+FA[3])/2];if(Math.abs(fc[0]-VW/2)>1||Math.abs(fc[1]-VH/2)>1){const A=s2w(...unproj(fc[0],fc[1])),B0=s2w(...unproj(VW/2,VH/2));const k=s/ts;if(isFinite(A[0])&&isFinite(B0[0])){cx-=(A[0]-B0[0])*k;cy-=(A[1]-B0[1])*k}}}catch(e){}
-  const s0=s,[wx0,wy0]=viewCenter(),r0=ROT,dr=opt.keepRot?0:angWrap(rotFor(cx,cy,ts,ROT)-ROT),t0=performance.now(),dur=opt.instant?0:520*PACE;cancelAnimationFrame(flyRaf);cancelAnimationFrame(rotRaf);rotRaf=0;
+  const s0=s,[wx0,wy0]=viewCenter();/* check thread FW1 (Jon Dec 29): the flat map repeats every W sideways; fly to the copy of the place nearest the view, so a trip over the map's edge goes the short way and not across the whole world */if(WRAP&&isFinite(wx0)&&isFinite(cx)){while(cx-wx0>W/2)cx-=W;while(wx0-cx>W/2)cx+=W}const r0=ROT,dr=opt.keepRot?0:angWrap(rotFor(cx,cy,ts,ROT)-ROT),t0=performance.now(),dur=opt.instant?0:520*PACE;cancelAnimationFrame(flyRaf);cancelAnimationFrame(rotRaf);rotRaf=0;
   const fast=dur>0&&!dr&&flyFastOK()&&flyPrep(ts,cx,cy,s0,wx0,wy0);
-  const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;s=s0+(ts-s0)*e;setRot(r0+dr*e);centerAt(wx0+(cx-wx0)*e,wy0+(cy-wy0)*e);if(k>=1)clampView();
+  const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;s=s0+(ts-s0)*e;setRot(r0+dr*e);centerAt(wx0+(cx-wx0)*e,wy0+(cy-wy0)*e);if(WRAP){const bw=W*s;if(bw>0)ox=((ox%bw)+bw)%bw-bw}/* FW1: keep the drawn copies of the map over the whole window on the way, as clampView does */if(k>=1)clampView();
     if(fast&&FLY.on){if(k>=1){flyEnd();flyRaf=0;return}flyFrame(e);flyRaf=requestAnimationFrame(step);return}
     layout();draw();if(k<1)flyRaf=requestAnimationFrame(step);else flyRaf=0};
   flyRaf=requestAnimationFrame(step)}
@@ -8273,20 +8397,24 @@ function diceTumble(ms,after){try{if(TUMBLE)TUMBLE.end();const now0=()=>{if(afte
   const top=new Map([...el.querySelectorAll('.dice .dz .die[data-oi]')].map(d=>[d.dataset.oi,{d,f:d.style.getPropertyValue('--dc')}]));
   const n=byRoll.length,per=DK*PACE*Math.max(180,Math.min(450,2200/n)),ALL=DK*550*PACE;let tm=0,tick=0,idx=-1,t0=performance.now(),t1=0;
   top.forEach(q=>{q.d.classList.add('tumble');q.d.classList.remove('landed')});
+  /* RD1 (Jon Dec 29: "redefining how many yellow or black or blue or green dice there going to be while it's rolling is a killjoy"): while the dice roll, the top shows one plain row of neutral dice in the order rolled; no colour boxes, counts or names until every die has landed */
+  const zone=el.querySelector('.dice');let rr=null;if(zone){rr=document.createElement('div');rr.className='rollrow';rr.setAttribute('aria-label','Dice rolling');rr.innerHTML=byRoll.map(d=>'<i class="die d12 tumble" data-roi="'+(d.dataset.oi||'')+'" style="--dc:'+DIE_NEUTRAL+'"></i>').join('');zone.appendChild(rr)}
+  const rrDie=oi=>rr?rr.querySelector('[data-roi="'+oi+'"]'):null;
   diceFill(box,byRoll);el.classList.add('rolling');byRoll.forEach(d=>{d.classList.add('tumble');d.classList.remove('landed')});
-  const land=i=>{const d=byRoll[i];d.style.setProperty('--dc',fin[i]);d.classList.remove('tumble');d.classList.add('landed');const q=top.get(d.dataset.oi);if(q){q.d.style.setProperty('--dc',q.f);q.d.classList.remove('tumble');q.d.classList.add('landed')}};
+  const land=i=>{const d=byRoll[i];d.style.setProperty('--dc',fin[i]);d.classList.remove('tumble');d.classList.add('landed');{const r=rrDie(d.dataset.oi);if(r){r.style.setProperty('--dc',fin[i]);r.classList.remove('tumble');r.classList.add('landed')}}const q=top.get(d.dataset.oi);if(q){q.d.style.setProperty('--dc',q.f);q.d.classList.remove('tumble');q.d.classList.add('landed')}};
   const sortNow=anim=>{const r0=anim?new Map(byRoll.map(d=>[d,d.getBoundingClientRect()])):null;diceFill(box,sorted);if(!anim)return;
     for(const d of sorted){const a0=r0.get(d),a1=d.getBoundingClientRect();const dx=a0.left-a1.left,dy=a0.top-a1.top;if(!dx&&!dy)continue;d.style.transition='none';d.style.transform='translate('+dx+'px,'+dy+'px)';void d.offsetWidth;d.style.transition='transform '+(0.45*PACE)+'s ease-in-out';d.style.transform=''}
     setTimeout(()=>sorted.forEach(d=>{d.style.transition='';d.style.transform=''}),500*PACE)};
-  const end=(anim)=>{if(!TUMBLE)return;clearTimeout(tm);TUMBLE=null;el.classList.remove('rolling');el.removeEventListener('pointerdown',skip,true);byRoll.forEach((d,i)=>{if(!d.classList.contains('landed'))land(i)});sortNow(!!anim);if(typeof after==='function')setTimeout(after,anim?450*PACE:0)};
+  const end=(anim)=>{if(!TUMBLE)return;clearTimeout(tm);TUMBLE=null;if(rr&&rr.parentNode)rr.remove();el.classList.remove('rolling');el.removeEventListener('pointerdown',skip,true);byRoll.forEach((d,i)=>{if(!d.classList.contains('landed'))land(i)});sortNow(!!anim);if(typeof after==='function')setTimeout(after,anim?450*PACE:0)};
   const skip=()=>end(false);el.addEventListener('pointerdown',skip,true);
-  const spin=d=>{tick++;const f=F[(tick*7+(+d.dataset.oi||0))%F.length];d.style.setProperty('--dc',DIE_HEX[f]);const q=top.get(d.dataset.oi);if(q)q.d.style.setProperty('--dc',DIE_HEX[f])};
-  const step=()=>{if(!box.isConnected){clearTimeout(tm);TUMBLE=null;el.classList.remove('rolling');el.removeEventListener('pointerdown',skip,true);if(typeof after==='function')after();return}/* side menu thread Dec 26: this exit left the board's buttons switched off for good */const now=performance.now();
+  const spin=d=>{tick++;d.style.setProperty('--dc',DIE_NEUTRAL);const q=top.get(d.dataset.oi);if(q)q.d.style.setProperty('--dc',DIE_NEUTRAL)};
+  const step=()=>{if(!box.isConnected){clearTimeout(tm);TUMBLE=null;if(rr&&rr.parentNode)rr.remove();el.classList.remove('rolling');el.removeEventListener('pointerdown',skip,true);if(typeof after==='function')after();return}/* side menu thread Dec 26: this exit left the board's buttons switched off for good */const now=performance.now();
     if(idx<0){byRoll.forEach(spin);if(now-t0>=ALL){idx=0;t1=now}tm=setTimeout(step,70);return}
     const k=(now-t1)/per;if(k>=1){land(idx);idx++;t1=now;if(idx>=n){tm=setTimeout(()=>end(true),300*PACE*DK);return}}
     for(let i=idx;i<n;i++)if(i>idx||k<0.75)spin(byRoll[i]);tm=setTimeout(step,i0(k))};
   const i0=k=>70+Math.round(110*Math.max(0,k));
   TUMBLE={end:()=>end(false)};step()}catch(e){TUMBLE=null}}
+const DIE_NEUTRAL='#8d8a80';   // RD1: a rolling die shows no colour until it lands
 function dieHTML(f,big,oi){return '<i class="die d12'+(big?' big':'')+(f==='w'?' dw':'')+'" title="'+DIE_NAME[f]+'"'+(oi!=null?' data-oi="'+oi+'"':'')+' style="--dc:'+DIE_HEX[f]+'"></i>'}
 // Jon, Dec 24: dice sort into colour order once they land; convoy dice land in a pyramid (1, 2, 3 ...), the two garrison dice on a slant
 const DIE_ORDER='ybgrkw';
@@ -8789,7 +8917,7 @@ function vaTurn(){try{const g=G();if(!g)return;const a=activeNat();const key=g.r
   const show=()=>{if(VA_ACT!==key)return;el.hidden=false;el.className='';void el.offsetWidth;el.className='go'+((typeof REDUCE_G==='function'?REDUCE_G():REDUCE)?' still':'');clearTimeout(VA_T);VA_T=setTimeout(()=>{el.hidden=true},1600*PACE)};
   /* check thread Pass 22: 'your move' waits for the phase card (it hid it from the first player); a tap on the card brings it at once */
   clearTimeout(VA_W);if(typeof cardUp==='function'&&cardUp()){const wait=Math.max(0,CARD_UNTIL-performance.now());VA_W=setTimeout(show,wait+40);const early=()=>{document.removeEventListener('pointerdown',early,true);clearTimeout(VA_W);VA_W=setTimeout(show,60)};document.addEventListener('pointerdown',early,true);setTimeout(()=>document.removeEventListener('pointerdown',early,true),wait+80)}else show();
-  if((g.phase===2&&!g.locked)||g.phase===7){const cap=typeof aiCapital==='function'?aiCapital(a):null;if(cap&&!drag&&!(typeof flyRaf!=='undefined'&&flyRaf)){if(WRAP)flyTo([cap],{keepRot:true,maxS:Math.max(s,minS())});else flyTo([cap],{ctx:true,keepRot:true})}}}catch(e){}}
+  /* check thread NC1 (Jon Dec 29): switching nation inside Planning or Production (a tap on another nation's stack, its tab, or the next nation after locking orders) keeps 'your move' but leaves the camera where it is, on both maps; a new phase or round no longer looks at the first nation's capital either (Jon Dec 29: "the camera needs to stay static"); the round map's opening close-up above stays */const pk=String(prev).split('|'),newPh=pk[0]!==String(g.round)||pk[1]!==String(g.phase);if(false&&newPh&&((g.phase===2&&!g.locked)||g.phase===7)){const cap=typeof aiCapital==='function'?aiCapital(a):null;if(cap&&!drag&&!(typeof flyRaf!=='undefined'&&flyRaf)){if(WRAP)flyTo([cap],{keepRot:true,maxS:Math.max(s,minS())});else flyTo([cap],{ctx:true,keepRot:true})}}}catch(e){}}
 document.addEventListener('pointerdown',()=>{const el=document.getElementById('yourMove');if(el&&!el.hidden)el.hidden=true},true);
 // ---------- capital falls: a newspaper front page (Jon Dec 25 call: "Capital One, that's a good one") ----------
 // Looks only. Shown when a capital, or a place the scenario's win counts, changes side; once per capture, after the battle result is up.
@@ -8827,10 +8955,31 @@ function goalStar(x,y,r,sd){ctx.save();if(sd==='Allies'){ctx.beginPath();ctx.arc
   ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=(i%2?0.42:1)*(sd==='Allies'?r*0.78:r);ctx.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a))}ctx.closePath();ctx.lineJoin='round';
   if(sd!=='Allies'){ctx.lineWidth=r*0.42;ctx.strokeStyle='#f4f1e6';ctx.stroke()}   /* Pass 28 GL1: a thin light edge, so the red star shows on red land */
   ctx.fillStyle=sd==='Allies'?'#2a63c4':'#c8312a';ctx.fill();ctx.lineWidth=r*0.14;ctx.strokeStyle=sd==='Allies'?'#1d3f86':'#2a1410';ctx.stroke();ctx.restore()}
-function drawGoalMarks(id,x,ly,fs,nw,below){const g=GOALS[id];if(!g)return;const sides=['Axis','Allies'].filter(sd=>g[sd]);const r=fs*0.3;let sy=ly-fs*1.0;if(below){x=nw/2+fs*0.5+r;sy=ly}   /* Pass 30 GL5: under the stacks the star goes beside the code, not further down */   // ly is the code; the stars sit on the side of it away from the stacks
+function drawGoalMarks(id,x,ly,fs,nw,below,A0){const g=GOALS[id];if(!g)return;const sides=['Axis','Allies'].filter(sd=>g[sd]);const r=fs*0.3;let sy=ly-fs*1.0;if(below){x=nw/2+fs*0.5+r;sy=ly}   /* Pass 30 GL5: under the stacks the star goes beside the code, not further down */   // ly is the code; the stars sit on the side of it away from the stacks
   if(GOAL_LIT){const rr=Math.max(nw/2+fs*0.6,fs*1.35);ctx.save();sides.forEach((sd,i)=>{const R=rr+i*fs*0.5;ctx.beginPath();ctx.arc(0,ly,R,0,Math.PI*2);ctx.lineWidth=fs*0.5;ctx.strokeStyle='#14120e';ctx.stroke();ctx.lineWidth=fs*0.32;ctx.strokeStyle=sd==='Allies'?'#3d7bea':'#e23a30';ctx.stroke();ctx.lineWidth=fs*0.06;ctx.strokeStyle='#f4f1e6';ctx.beginPath();ctx.arc(0,ly,R-fs*0.19,0,Math.PI*2);ctx.stroke()});ctx.restore();   /* Pass 27 GL3: thick ring with a dark edge, seen on red Soviet land too */
     const own=(T(id)||{}).Owner;if(own&&own!=='Unowned')drawCapFlag(own,-rr*0.72,ly-rr*0.72,fs*0.36);sy=ly-rr-(sides.length-1)*fs*0.5-r*1.4;x=0;if(below){x=rr+(sides.length-1)*fs*0.5+r*1.6;sy=ly}}   /* check thread: under its stacks, the lit star sits beside the ring (London was on France's coast) */
+  if(A0){const q=goalFit(id,A0,x,sy,r,sides.length,ly,fs,nw,GOAL_LIT?Math.max(nw/2+fs*0.6,fs*1.35)+(sides.length-1)*fs*0.5+fs*0.25:0);x=q[0];sy=q[1]}
   sides.forEach((sd,i)=>goalStar(x+(i-(sides.length-1)/2)*r*2.4,sy,r,sd))}
+// Finding 3 (Dec 29): a goal star stays inside its own place's border at every zoom, next to the place's code. The usual spot is kept where it fits;
+// otherwise the nearest spot round the code where every star fits wholly inside the place, clear of the code, the capital flag and (lit) the ring.
+// Positions are in the label's own units (world units, turned with the board), so the test is the same one the labels use (labelFits).
+const GOALFIT={};
+function goalFit(id,A0,x0,y0,r,n,ly,fs,nw,ring){const reg=REG[RIDX[id]];if(!reg||!reg.rings)return [x0,y0];
+  let M=null;try{M=ctx.getTransform()}catch(e){}const SB=[];if(M&&typeof tokenBoxes!=='undefined'){const sc=Math.hypot(M.a,M.b)/dpr,ax=M.e/dpr,ay=M.f/dpr,far=(Math.abs(ly)+fs*6+nw)*sc+80;
+    for(const b of tokenBoxes){if(b.badge&&!b.w)continue;let X,Y,k=1;if(b.P){k=b.k||1;X=b.P[0]+b.dx*k;Y=b.P[1]+b.dy*k}else{const shs=typeof SH3!=='undefined'?SH3:[0];let best=null;for(const sh of shs){const A=w2s(b.mx,b.my);const x=A[0]+sh*s+b.dx;if(!best||Math.abs(x-ax)<Math.abs(best[0]-ax))best=[x,A[1]+b.dy]}const pp=proj(best[0],best[1]);X=pp[0];Y=pp[1]}
+      const sh2=(b.c&&typeof stripH==='function'&&b.strip!==false)?(stripH(b.c,b.S||b.h)||0):0;const bw0=b.w*k,bh0=(b.h+sh2)*k;if(X+bw0<ax-far||X>ax+far||Y+bh0<ay-far||Y>ay+far)continue;SB.push([X,Y,bw0,bh0])}}
+  const AX=M?M.e/dpr:0,AY=M?M.f/dpr:0,key=[SB.map(b=>[b[0]-AX,b[1]-AY,b[2],b[3]].map(Math.round).join(',')).join(';'),id,Math.round(A0[0]),Math.round(A0[1]),Math.round(x0*10),Math.round(y0*10),Math.round(r*10),n,Math.round(ly*10),Math.round(nw*10),Math.round(ring*10),RC.toFixed(3),RS.toFixed(3)].join('|');if(GOALFIT[key])return GOALFIT[key];
+  const W2=p=>[A0[0]+RC*p[0]+RS*p[1],A0[1]-RS*p[0]+RC*p[1]];const cap=!!(T(id)||{}).Capital,fx=-(nw/2+fs*0.62),fr=fs*0.44,bw=nw/2+fs*0.1,bh=fs*0.45,rr=r*1.25;
+  const clear=(cx,cy,useRing)=>{for(let i=0;i<n;i++){const sx=cx+(i-(n-1)/2)*r*2.4;/* the code's letters */if(Math.abs(sx)<bw+rr&&Math.abs(cy-ly)<bh+rr)return false;if(cap&&Math.hypot(sx-fx,cy-ly)<fr+rr)return false;if(useRing&&ring&&Math.hypot(sx,cy-ly)<ring+rr)return false}return true};
+  const inside=(cx,cy)=>{for(let i=0;i<n;i++){const sx=cx+(i-(n-1)/2)*r*2.4;for(let k=-1;k<8;k++){const p=k<0?[sx,cy]:[sx+Math.cos(k*Math.PI/4)*rr,cy+Math.sin(k*Math.PI/4)*rr];const q=W2(p);if(!ringsHas(reg,q[0],q[1]))return false}}return true};
+  const sp=(x,y)=>[(M.a*x+M.c*y+M.e)/dpr,(M.b*x+M.d*y+M.f)/dpr],rs=M?rr*Math.hypot(M.a,M.b)/dpr:0;
+  const free=(cx,cy)=>{if(!M||!SB.length)return true;for(let i=0;i<n;i++){const p=sp(cx+(i-(n-1)/2)*r*2.4,cy);for(const b of SB){const qx=Math.max(b[0],Math.min(p[0],b[0]+b[2])),qy=Math.max(b[1],Math.min(p[1],b[1]+b[3]));if((qx-p[0])**2+(qy-p[1])**2<rs*rs)return false}}return true};
+  let out=null;if(inside(x0,y0)&&free(x0,y0))out=[x0,y0];
+  else{const C=[];const half=(n-1)*r*1.2;for(const useRing of ring?[true,false]:[false])for(const d of [0.15,0.5,1,1.6,2.4,3.4,4.6])for(let a=0;a<24;a++){const t=a*Math.PI/12;/* round the code's box, then further out */const ex=bw+rr+half+d*fs,ey=bh+rr+d*fs;const cx=Math.cos(t)*ex,cy=ly+Math.sin(t)*ey;C.push([cx,cy,Math.hypot(cx-x0,cy-y0)*0.15+Math.hypot(cx,cy-ly)+(useRing?0:1e6)])}
+    C.sort((p,q)=>p[2]-q[2]);/* clear of the stacks first; then, where the stacks fill the place, inside it all the same */for(const c of C){if(!clear(c[0],c[1],c[2]<1e6)||!free(c[0],c[1]))continue;if(inside(c[0],c[1])){out=[c[0],c[1]];break}}
+    if(!out&&inside(x0,y0))out=[x0,y0];if(!out)for(const c of C){if(!clear(c[0],c[1],c[2]<1e6))continue;if(inside(c[0],c[1])){out=[c[0],c[1]];break}}
+    if(!out){/* a place smaller than the stars at this zoom: the spot nearest the code with the star's middle inside */let best=null,bd=1e18;for(const c of C){const q=W2([c[0],c[1]]);if(!ringsHas(reg,q[0],q[1]))continue;const d=Math.hypot(c[0],c[1]-ly);if(d<bd){bd=d;best=[c[0],c[1]]}}out=best||[x0,y0]}}
+  const ks=Object.keys(GOALFIT);if(ks.length>400)for(const k of ks)delete GOALFIT[k];return GOALFIT[key]=out}
 function goalsRefresh(){const b=document.getElementById('goalBtn');const g=G();const on=!!(GOALS_ON&&g&&mode==='game');
   if(on){const key=JSON.stringify(winCondsRaw()||'')+'|'+(typeof altWins==='function'?JSON.stringify(altWins()):'')+'|'+((SC.settings||{}).scenarioName||'');if(key!==GOAL_KEY){GOALS=goalsCompute();GOAL_KEY=key}}else{GOALS={};GOAL_KEY='';if(GOAL_LIT){GOAL_LIT=false;draw()}}
   if(!b)return;b.hidden=!on;if(!on){goalPanelClose(true);return}
@@ -9397,11 +9546,11 @@ function winCardCheck(){try{const g=G();if(!g||!g.winner||mode!=='game')return;i
   if(!(typeof anyHuman==='function'&&anyHuman()))return;const key=(g.gid||'')+'|'+g.winner;if(WINCARD_SEEN.has(key))return;let seen=null;try{seen=localStorage.getItem('wr-wincard-'+key)}catch(e){}if(seen){WINCARD_SEEN.add(key);return}
   WINCARD_SEEN.add(key);try{localStorage.setItem('wr-wincard-'+key,'1')}catch(e){}winCardShow(g.winner,winReason(g,g.winner))}catch(e){}}
 function winLine(w){return w==='Draw'?'The war ends in a draw':esc(w)+' have won the war'}
-function endRound(){const g=rg();if(g.winner&&g.report&&g.report.round===g.round&&g.report.winner){PW.report=true;g.placing=null;commit();renderAll();return}   // Jon's Chrome check Dec 26: after a win the round was ended again and again, writing the win line to the log four times a second
+function endRound(){const g=rg();if(g.winner&&g.report&&g.report.round===g.round&&g.report.winner&&g.endedRound===g.round){PW.report=true;g.placing=null;commit();renderAll();return}   // Jon's Chrome check Dec 26: after a win the round was ended again and again, writing the win line to the log four times a second
   END_RND=true;let w=null;try{w=victoryCheck()}finally{END_RND=false}if(w&&!g.winner){g.winner=w;glog(w==='Draw'?'★ Both sides reach their goal at the end of round '+g.round+': THE WAR ENDS IN A DRAW':'★ '+w+' WIN THE WAR at the end of round '+g.round)}
   if(!g.winner&&SXV('tourn')){clockTick();if(clockLeft()<=0){const r=tournWinner();g.winner=r.w;g.winBy='time';glog('★ Time is up: '+(r.w==='Draw'?'THE WAR ENDS IN A DRAW':r.w+' WIN THE WAR')+' ('+r.why+')')}}
   if(!g.winner){const L=roundLimitOf(g);if(L&&g.round>=L){const r=limitWinner();g.winner=r.w;g.winBy='limit';glog('★ Round limit ('+L+') reached: '+(r.w==='Draw'?'THE WAR ENDS IN A DRAW':r.w+' WIN THE WAR')+' ('+r.why+')')}}
-  if(typeof makeReport==='function'){g.report=makeReport();PW.report=true}
+  g.endedRound=g.round;if(typeof makeReport==='function'){g.report=makeReport();PW.report=true}
   if(g.winner){g.placing=null;commit();renderAll();return} // the war is over: no further rounds
   nextRoundStart(g)}
 function nextRoundStart(g){g.round++;g.collected=false;g.raided={};g.arrows=[];g.combat=null;g.refit=null;g.morale=null;g.prod={};g.placing=null;g.moveDone=false;g.pending=null;
@@ -9410,7 +9559,7 @@ function nextRoundStart(g){g.round++;g.collected=false;g.raided={};g.arrows=[];g
 // browser check Dec 26: Continue on a finished game (also after a reload, or a win mid-round) always opens the report, with Keep playing and New game
 function finReady(g){return !!(g&&g.winner&&g.report&&g.report.winner&&!g.kept)}/* Pass 22: once someone keeps playing after a win, Continue just goes back to the game */
 function finOpen(){try{const g=G();if(finReady(g)&&typeof PW!=='undefined'){PW.report=true;renderAll()}}catch(e){}}
-function wonRoundDone(g){return !!(g&&g.winner&&g.report&&g.report.round===g.round&&g.report.winner&&g.phase===7&&!g.placing)}
+function wonRoundDone(g){return !!(g&&g.winner&&g.report&&g.report.round===g.round&&g.report.winner&&g.phase===7&&!g.placing&&g.endedRound===g.round)}   /* finding 96 + J1: only a round that really ended (endRound records it); a win first seen as Production opens goes back to Production */
 function resChip(k,v,sub){return '<span class="rc2 '+k+'"><b>'+v+'</b><small>'+({o:'Oil',i:'Iron',s:'OSR'})[k]+(sub!==undefined?' · '+sub:'')+'</small></span>'}
 // new-player review item 19: each price chip says which resource it is
 function costChips(k){const c=COSTS[k];return '<span class="cost">'+(c[0]?'<i class="o" title="'+c[0]+' oil">'+c[0]+'<small> oil</small></i>':'')+(c[1]?'<i class="i" title="'+c[1]+' iron">'+c[1]+'<small> iron</small></i>':'')+(c[2]?'<i class="s" title="'+c[2]+' OSR (other strategic resources)">'+c[2]+'<small> OSR</small></i>':'')+'</span>'}
@@ -10888,12 +11037,12 @@ function capChip(id){const o=T(id).Owner;let sd=SIDE(o),out=false;try{if(isColla
 function guideFor(g){if(!g)return {t:'Start a game from the loaded scenario.',b:'Start'};
   const n=g.active,P=g.phase;
   if(P===1)return g.collected?{t:'Income collected. Next, plan this round\'s orders.',b:'Open Economy'}:{t:'Collect income for every nation to begin the round.',b:'Open Economy'};
-  if(P===2){if(!g.locked&&n&&cpuNat(n))return {t:'The computer is planning '+NAT[n].name+'\'s orders.',b:'Open Orders'};if(!g.locked)return {t:'Plan orders for '+NAT[n].name+': tap a stack, then tap where it goes ('+ordUsed(n)+'/'+ORDER_LIMIT(n)+').',b:'Open Orders'};const who=g.pickOrder&&g.pickOrder[g.pickIdx];return {t:(who?NAT[who].name:'')+' picks a turn-order slot.',b:'Open Orders'}}
+  if(P===2){if(!g.locked&&n&&cpuNat(n))return {t:'The computer is planning '+NAT[n].name+'\'s orders.',b:'Open Orders'};if(!g.locked&&n&&natLocked('orders',n)){const w=waitingFor('orders').filter(isHumanNat);if(w.length)return {t:NAT[n].name+'\'s orders are locked. Still planning: '+w.map(x=>NAT[x].name).join(', ')+'.',b:'Open Orders'}}if(!g.locked)return {t:'Plan orders for '+NAT[n].name+': tap a stack, then tap where it goes ('+ordUsed(n)+'/'+ORDER_LIMIT(n)+').',b:'Open Orders'};const who=g.pickOrder&&g.pickOrder[g.pickIdx];return {t:(who?NAT[who].name:'')+' picks a turn-order slot.',b:'Open Orders'}}
   if(P===3){if(g.pending)return {t:'A command is pinned: choose which units stay behind.',b:'Open Movement'};if(!g.moveDone){const m=g.turn[g.moveIdx];if(m&&cpuNat(m))return {t:NAT[m].name+' is moving (computer). Watch the map.',b:'Open Movement'};return {t:(m?NAT[m].name:'')+' moves: tap View beside an order, then Accept.',b:'Open Movement'}}return {t:'Movement done. Launch carrier fighters if you want, then start combat.',b:'Open Movement'}}
   if(P===4){const C=g.combat;const left=C&&C.left?C.left.length:0;if(C&&C.battle)return {t:'Battle in '+C.battle.id+': follow the Battle-Board.',b:'Open Combat'};return {t:left?left+' battle'+(left>1?'s':'')+' to fight. Pick one to open its Battle-Board.':'All battles done. Go to Refit.',b:'Open Combat'}}
   if(P===5){const R=g.refit;if(!R)return {t:'Start Refit: land air units, deploy new units, then reorganize.',b:'Open Refit'};return {t:R.step===1?'Land air units: tap a pulsing stack, then a friendly territory.':R.step===2?(poolNats().length?'Place last round\'s purchases on your factories, then deploy.':'Deploy new units: they leave construction and join the map (ships choose a sea zone).'):'Reorganize stacks (split or merge), then go to Morale.',b:'Open Refit'}}
   if(P===6)return {t:'Check stress. Spend Medals / Civilian Goods to cancel stress points; the stress total sets each zone.',b:'Open Morale'};
-  if(P===7)return g.placing?{t:'Place new units: tap a unit in the tray, then tap a glowing factory. '+(()=>{/* finding 47: a scenario can set when new units join */const r=SC&&SC.settings&&SC.settings.rules;const ch=r&&((r.when&&Object.keys(r.when).some(n=>Object.keys(r.when[n]||{}).length))||(r.tb&&Object.values(r.tb).some(o=>o&&o.w&&Object.keys(o.w).length)));return ch?'They join the map when this scenario sets for each unit.':'They stay under construction until next Refit.'})(),b:'Open Production'}:{t:'Buy units, trade and make civilian goods for each nation, then place them.',b:'Open Production'};
+  if(P===7)return g.placing?{t:'Place new units: tap a unit in the tray, then tap a glowing factory. '+(()=>{/* finding 47: a scenario can set when new units join */const r=SC&&SC.settings&&SC.settings.rules;const ch=r&&((r.when&&Object.keys(r.when).some(n=>Object.keys(r.when[n]||{}).length))||(r.tb&&Object.values(r.tb).some(o=>o&&o.w&&Object.keys(o.w).length)));return ch?'They join the map when this scenario sets for each unit.':'They stay under construction until next Refit.'})(),b:'Open Production'}:(()=>{/* Pass 49 item 4, Production: looking at a nation that has locked points to the ones still buying */if(n&&g.prod&&g.prod[n]&&natLocked('prod',n)){const w=waitingFor('prod').filter(isHumanNat);if(w.length)return {t:NAT[n].name+'\'s purchases are locked. Still buying: '+w.map(x=>NAT[x].name).join(', ')+'.',b:'Open Production'}}return {t:'Buy units, trade and make civilian goods for each nation, then place them.',b:'Open Production'}})();
   return {t:'',b:'Open'}}
 function activeNat(){const g=G();if(!g)return null;try{if(g.phase===3)return g.moveDone?null:g.turn[g.moveIdx];if(g.phase===4){const C=g.combat;if(C&&C.battle)return null;return chooserNat()}
   if(g.phase===2&&g.locked)return g.pickOrder&&g.pickOrder[g.pickIdx]||null;if(typeof inPlacement==='function'&&inPlacement())return placeNat();return g.active||null}catch(e){return null}}
@@ -10965,18 +11114,24 @@ const NG_LOCKED_SHOW=true;   // false hides the Custom scenario card from player
 const NG_THEATER_NOTE=false;   // true shows "Not built yet" when a theater button is tapped
 // Custom scenario is the sixth card in the Scenarios group, right after Eastern Front (Jon, Dec 24); its saved-scenario list opens below the cards
 function ngCustomTile(N){if(!PRO_ON){if(!NG_LOCKED_SHOW)return '';return '<button class="ng-tile lock" data-nglocked><b>Custom scenario <span class="ng-lockb">Locked</span></b><small>Play scenarios made in the editor. Needs the pass.</small></button>'}
-  return ngTile('data-ngsetup="custom"',N.setup==='custom'&&!ngBuiltinPicked(N),'Custom scenario','Play one of the scenarios saved in the editor.')}
+  /* Jon Dec 29: every scenario, the ready-made one included, sits behind the Custom scenario square, in a pop-up */const x=N.setup==='custom'&&N.scen?scnGet(N.scen):null;
+  return ngTile('data-ngsetup="custom"',N.setup==='custom'&&!!x,'Custom scenario',x?'Picked: '+esc(x.name)+'. Tap to change.':'Pick a ready-made scenario or one of yours.')}
 // Jon Dec 26 ("why can't I select a scenario from the new game screen?"): saved scenarios, The Shershot included, sit by name right after Global War,
 // ahead of the "Coming later" squares; one tap picks one. Up to three show as tiles; more go in one tile with its own scrolling list.
 /* Jon Dec 28: "put custom scenario back in instead of splitting each individual custom scenario with the main scenarios": ready-made scenarios keep their own square; the player's own sit behind one Custom scenario square. */
 function ngBuiltinPicked(N){const x=N.scen&&scnGet(N.scen);return !!(x&&x.builtin)}
-function ngScenTiles(N){if(!PRO_ON)return '';const L=scnList().filter(x=>x.builtin);if(!L.length)return '';const cs=N.setup==='custom';
+function ngScenTiles(N){return '';if(!PRO_ON)return '';const L=scnList().filter(x=>x.builtin);if(!L.length)return '';const cs=N.setup==='custom';
   if(L.length<=3)return L.map(x=>ngTile('data-ngscenb="'+esc(x.id)+'"',cs&&N.scen===x.id,esc(x.name),x.builtin?'Ready-made scenario.':'Your scenario, with its own settings.')).join('');
   return '<div class="ng-tile ng-scl'+(cs&&N.scen?' on':'')+'"><b>Scenarios</b><div class="ng-sclist">'+L.map(x=>'<button data-ngscenb="'+esc(x.id)+'" class="'+(cs&&N.scen===x.id?'on':'')+'"'+(cs&&N.scen===x.id?' aria-pressed="true"':'')+'>'+esc(x.name)+'</button>').join('')+'</div></div>'}
-function ngCustomHTML(N){if(!PRO_ON)return '';
-  const cs=N.setup==='custom'&&!ngBuiltinPicked(N),L=scnList().filter(x=>!x.builtin);let h='';
-  if(cs)h+='<div class="ng-sub"><div class="lab">PICK A SAVED SCENARIO</div>'+(L.length?'<div class="ng-tiles">'+L.map(x=>ngTile('data-ngscenb="'+esc(x.id)+'"',N.scen===x.id,esc(x.name),'Plays with its own settings.')).join('')+'</div>':'<p class="muted">No saved scenarios yet. Make one under Scenarios on the home screen.</p>')+'</div>';
-  return h}
+function ngCustomHTML(N){if(!PRO_ON||!N.ngPop)return '';
+  /* Jon Dec 29: "all custom scenarios need to show under custom scenario. In like a pop-up menu. After clicking custom scenario." The ready-made scenario is listed first, then the player's own */
+  const B=scnList().filter(x=>x.builtin),O=scnList().filter(x=>!x.builtin);const row=(x,sub)=>'<button class="ng-poprow'+(N.setup==='custom'&&N.scen===x.id?' on':'')+'" data-ngscenb="'+esc(x.id)+'"><b>'+esc(x.name)+'</b><small>'+sub+'</small></button>';
+  return '<div class="ng-pop" data-ngpopbg><div class="ng-popbox" role="dialog" aria-modal="true" aria-label="Pick a scenario"><div class="ng-pophd"><b>Pick a scenario</b><button class="ng-popx" data-ngpopx aria-label="Close">✕</button></div><div class="ng-poplist">'
+    +B.map(x=>row(x,'Ready-made scenario.')).join('')
+    +(O.length?'<div class="lab">YOUR SCENARIOS</div>'+O.map(x=>row(x,'Plays with its own settings.')).join(''):'<p class="muted">No scenarios of your own yet. Make one under Scenarios on the home screen.</p>')
+    +'</div></div></div>'}
+function ngPopClose(N){if(!N||!N.ngPop)return false;const p=N.ngPrev||{};N.ngPop=false;if(!(N.setup==='custom'&&N.scen)){N.setup=p.setup&&p.setup!=='custom'?p.setup:'gw'}N.ngPrev=null;renderAll();return true}
+window.addEventListener('keydown',e=>{if(e.key!=='Escape')return;try{const N=PW.ng;if(N&&N.ngPop){e.preventDefault();e.stopImmediatePropagation();ngPopClose(N)}}catch(err){}},true);/* window, capture: runs before the New game window's own Esc (ngCancel), so Esc closes only the pop-up */
 function ngPickScen(N,id){N.scen=id||'';if(N.scen){scnOwnStash(SC);N.picked.rules=1;setRulesMode('custom');const sc0=scnGet(N.scen);for(const k of ['railHouseRule','longRangeLanding','batchCap']){const st=DEFAULT_SETTINGS.find(q=>q.key===k);const v=k==='batchCap'?!!(sc0&&sc0.rules&&sc0.rules.v&&sc0.rules.v.batchCap):sc0&&sc0.adv&&(k in sc0.adv)?!!sc0.adv[k]:!!(st&&st.value);SC.settings[k]=v;if(SC.customSettings)SC.customSettings[k]=v}}else scnOwnRestore(SC)}
 function newGameHTML(){const N=ngState(),K=N.picked||(N.picked={}),steps=N.mode==='ai'?['Mode','Side','AI level','Rules and map']:['Mode','Rules and map'];const at=Math.min(N.step,steps.length);N.step=at;const name=steps[at-1];
   let b='';
@@ -11000,8 +11155,10 @@ function bindNewGame(el){const N=ngState();const rr=()=>renderAll();
   el.querySelectorAll('[data-nglv]').forEach(b=>b.addEventListener('click',()=>{N.picked.level=1;ngSet(c=>{for(const n of PLAY_NATIONS)if((c[n]||{}).on)c[n].level=b.dataset.nglv});rr()}));
   el.querySelectorAll('[data-ngrules]').forEach(b=>b.addEventListener('click',()=>{N.picked.rules=1;setRulesMode(b.dataset.ngrules);rr()}));
   el.querySelectorAll('[data-ngscen]').forEach(x=>x.addEventListener('change',e=>{e.stopPropagation();N.setup=x.value?'custom':'gw';ngPickScen(N,x.value);rr()}));
-  el.querySelectorAll('[data-ngscenb]').forEach(b=>b.addEventListener('click',()=>{N.setup='custom';ngPickScen(N,b.dataset.ngscenb);rr()}));
-  el.querySelectorAll('[data-ngsetup]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.ngsetup;if(v===N.setup&&!(v==='custom'&&ngBuiltinPicked(N)))return;N.setup=v;if(N.scen)ngPickScen(N,'');N.picked.rules=0;rr();/* CS1 (check thread Pass 44 and 45, 1214 x 590): the list of saved scenarios opens in view, above the window's bottom bar (Back, Start game) */if(v==='custom')try{const sub=document.querySelector('#pw .ng-sub'),bar=document.querySelector('#pw .ng-bar');if(sub){sub.style.scrollMarginBottom=((bar&&bar.offsetHeight)||0)+12+'px';if(sub.scrollIntoView)sub.scrollIntoView({block:'nearest'})}}catch(e){}}));
+  el.querySelectorAll('[data-ngscenb]').forEach(b=>b.addEventListener('click',()=>{N.setup='custom';N.ngPop=false;N.ngPrev=null;ngPickScen(N,b.dataset.ngscenb);rr()}));
+  el.querySelectorAll('[data-ngpopx]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();ngPopClose(N)}));
+  el.querySelectorAll('[data-ngpopbg]').forEach(b=>b.addEventListener('click',e=>{if(e.target===b)ngPopClose(N)}));
+  el.querySelectorAll('[data-ngsetup]').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.ngsetup;if(v==='custom'){N.ngPrev={setup:N.setup};N.ngPop=true;rr();return}N.ngPop=false;if(v===N.setup)return;N.setup=v;if(N.scen)ngPickScen(N,'');N.picked.rules=0;rr();/* CS1 (check thread Pass 44 and 45, 1214 x 590): the list of saved scenarios opens in view, above the window's bottom bar (Back, Start game) */if(v==='custom')try{const sub=document.querySelector('#pw .ng-sub'),bar=document.querySelector('#pw .ng-bar');if(sub){sub.style.scrollMarginBottom=((bar&&bar.offsetHeight)||0)+12+'px';if(sub.scrollIntoView)sub.scrollIntoView({block:'nearest'})}}catch(e){}}));
   el.querySelectorAll('[data-ngtheater]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toast('This one is coming later. Global War and your own scenarios can be played now.')}));
   el.querySelectorAll('[data-nglocked]').forEach(b=>b.addEventListener('click',()=>toast('Custom scenarios need the pass.')));
   el.querySelectorAll('[data-nghard]').forEach(b=>b.addEventListener('change',()=>{N.hard=b.checked}));
@@ -11608,7 +11765,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LOADWIN_OPEN){e.pre
 // ---------- title screen, How to play, Credits (packaging pass, Dec 21) ----------
 // Shown on load (not under automated tests). Tapping the WAR ROOM title in the header brings it back.
 // Credit wording is a DRAFT for Jon to check before release.
-const WR_VERSION='Version 2026-12-29 55cdc93'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-29 55cdc93';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
+const WR_VERSION='Version 2026-12-29 427478b'.indexOf('__')===0?'Version (unbuilt source)':'Version 2026-12-29 427478b';   // U19 (Jon Dec 26): build.py writes the build's own date and commit, shown on the title screen and in bug reports
 // Privacy line (Jon, Dec 22): in step with the "War Room privacy policy (draft)" Doc. PRIVACY_EMAIL is NOT FINAL (Jon: "probably").
 // PRIVACY_URL stays empty until the policy has a public page; then the line links to it.
 const PRIVACY_URL='';const PRIVACY_EMAIL='staxgameproductions@gmail.com';  // Jon Dec 24: "for now"; a War Room address may replace it at launch. The one place to change it.
@@ -11686,7 +11843,7 @@ function scnPro(){return DEFAULT_SETTINGS.filter(st=>st.tier==='pro')}
 function scnDefault(k){const st=DEFAULT_SETTINGS.find(x=>x.key===k);return (k in RULEBOOK_V28)?RULEBOOK_V28[k]:(st?st.value:0)}
 // ready-made scenarios, built into the game: they can be played and duplicated, not changed or deleted
 function scnBuiltins(){const adv={};for(const st of scnPro())adv[st.key]=scnDefault(st.key);Object.assign(adv,{cap_tank:2,cap_bb:2,cap_bmb:2});
-  return [{id:'builtin-shershot',builtin:true,name:'The Shershot',note:'Shershot\'s balance test: the standard war, plus Japan wins for the Axis by holding any 2 of India, Eastern Australia, Hawaii and Alaska, and each nation builds at most 2 tanks, 2 battleships and 2 bombers a turn.',adv,
+  return [{id:'builtin-shershot',builtin:true,name:'Balance Victory',note:'A balance test: the standard war, plus Japan wins for the Axis by holding any 2 of India, Eastern Australia, Hawaii and Alaska, and each nation builds at most 2 tanks, 2 battleships and 2 bombers a turn.',adv,
     rules:Object.assign({},RULES_BOOK,{bothWin:'continue',limitTie:'draw',altWin:[{nat:'Japan',need:2,list:['B18','B24','U6','U4']}]}),terr:{},stacks:{},created:'2026-12-24T00:00:00Z',updated:'2026-12-24T00:00:00Z'}]}
 // finding 36: New game redraws when another tab changes the saved scenarios, so a deleted pick greys out Start
 window.addEventListener('storage',e=>{if(e.key===SCN_KEY&&typeof ngShown==='function'&&ngShown())try{renderAll()}catch(err){}});
@@ -11926,7 +12083,7 @@ const scnCtlText=el=>{if(el.type==='checkbox')return el.checked?'on':'off';if(el
 function scnMarks(pane){const x=SCN_EDIT,w=SCN_WIN,body=pane.querySelector('.scwb');if(!x||!body||w==='review')return;const g=document.createElement('div');const vt=SCN_VTAB;const d=scnDef();g.innerHTML=scnWinHTML(d,w,scnPage(w));SCN_VTAB=vt;
   const G={};g.querySelectorAll('input,select').forEach(el=>{const id=scnCtlId(el);if(id)G[id]=el});body.querySelectorAll('.sdf[data-auto]').forEach(e=>e.remove());let n=0,c=0;
   const tag=(ch,t,id)=>{const e=document.createElement(ch&&id?'button':'small');e.className='sdf'+(ch?' ch':'');e.setAttribute('data-auto','1');e.textContent=t;if(ch&&id){e.setAttribute('data-scndef',id);e.title='Put it back on the default'}return e};
-  const rows=new Map();body.querySelectorAll('input,select').forEach(el=>{const id=scnCtlId(el);if(!id)return;n++;const q=G[id],same=q&&scnCtlVal(q)===scnCtlVal(el);if(!same)c++;const box=el.closest('.sxr,.sxm');
+  const rows=new Map();const pc0=new Set();body.querySelectorAll('input,select').forEach(el=>{const id=scnCtlId(el);if(!id)return;n++;const q=G[id],same=q&&scnCtlVal(q)===scnCtlVal(el);if(!same){/* J2: a new peace's two boxes (stress to break, ends at) count as one change */const pk=/^scnpc=/.test(id)?id.split('|')[0]:'';if(!pk||!pc0.has(pk)){c++;if(pk)pc0.add(pk)}}const box=el.closest('.sxr,.sxm');
     if(box){const r=rows.get(box)||{n:0,ch:[]};r.n++;if(!same)r.ch.push([el,q,id]);rows.set(box,r);return}
     const lab=el.closest('label')||el.parentNode;const e=same?tag(false,'Default'):q?tag(true,'Default: '+scnCtlText(q).slice(0,44),id):tag(true,'Added');if(lab&&lab.classList&&lab.classList.contains('f')||!lab)el.after(e);else lab.after(e)});
   for(const [box,r] of rows){const e=r.ch.length?tag(true,r.ch.length+' changed'+(r.ch[0][1]?': back to default':''),r.ch.map(q=>q[2]).join('\n')):tag(false,'Default');box.appendChild(e)}
@@ -12319,7 +12476,7 @@ function fbInit(){if(FB||!FB_CONFIG)return;if(!window.firebase||!firebase.initia
     BUG_UPLOAD=async(id,text)=>{const t=String(text);await FB.fs.collection('bugLogs').doc(String(id).replace(/[^A-Za-z0-9_-]/g,'_')).set({log:t.length>900000?t.slice(0,900000):t,at:new Date().toISOString(),v:1});return true};bugFlush()}
   catch(e){FB=null;fbFail('firebase-init',e)}}
 function fbFail(kind,e){FB_ERR=String(e&&(e.code||e.message)||e);wrErr(kind,FB_ERR);FB_BUSY=false;renderSide();gateSync()}
-function acctTester(on){const was=PRO_ON;ACCT_PRO=!!on;proRecalc();if(was!==PRO_ON){applyRulesMode();commit();if(PRO_ON)toast('Tester access on: Advanced customization unlocked')}}
+function acctTester(on){const was=PRO_ON;ACCT_PRO=!!on;proRecalc();if(was!==PRO_ON){applyRulesMode();commit();if(PRO_ON)toast('Tester access on: Advanced customization unlocked');/* Pass 49 item 2: the home screen's Scenarios button follows the access that just loaded, no reload */{const t=document.getElementById('title');if(t&&!t.hidden){const p=t.querySelector('.ttl-pane');if(!p||p.hidden)titleShow()}}}}
 async function fbLoadPlayer(){const u=FB_USER;if(!u||!FB)return;const ref=FB.fs.collection('players').doc(u.uid);
   try{let snap=await ref.get();if(!snap.exists){await ref.set({email:u.email||'',name:u.displayName||'',created:new Date().toISOString(),tester:false});snap=await ref.get()}
     if(FB_USER!==u)return;FB_PLAYER=snap.data()||{};acctTester(!!FB_PLAYER.tester)}catch(e){fbFail('account-load',e)}
